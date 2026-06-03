@@ -44,6 +44,7 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | [UX spec](docs/specs/ux.md) | Interaction model, HUD, feedback, player flows. |
 | [Web spec](docs/specs/web.md) | Marketing / landing site. |
 | [Server & database spec](docs/specs/server-database.md) | Online leaderboard (post-pitch milestone). |
+| [Monetization spec](docs/specs/monetization.md) | Business model / F2P evaluation: freemium recommendation, rejected mechanics, open questions (not v1). |
 | [Design system](docs/design/design-system.md) | Palette, type, motion, visual language. |
 | [Wireframes](docs/design/wireframes/README.md) | Screen layouts. |
 | [Pitch deck](docs/pitch/freq_hunter_spec.html) | The styled HTML spec (v0.2). Download + open in a browser to view. |
