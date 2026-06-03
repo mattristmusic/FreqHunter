@@ -84,10 +84,21 @@ in a single user-level profile rather than baked into each plugin instance's sta
 - **Max-XP merge on save:** reconcile on save so two open instances can't lose
   progress.
 - **Not per-instance:** don't bake progression into per-instance plugin state.
+- **Versioned from v1:** the JSON profile **must carry a schema version field from the
+  very first release** (e.g. `schemaVersion`). Shipping unversioned and adding it later
+  is the painful path — without it, a future field change can't tell "old profile" from
+  "corrupt profile," and migration has nothing to branch on. This resolves the prior
+  open question to a baseline: *the schema must be versioned*; the field set it governs
+  is still `TODO:` below.
 - **Next (post-pitch):** an online leaderboard — see [server & database spec](server-database.md).
+  Note the server's per-run **`rulesetVersion` / `rngVersion`** (see
+  [anti-cheat → versioning](server-database.md#versioning--never-silently-rescore-old-runs))
+  are a **separate** concern from this local `schemaVersion` — one versions the *save
+  format*, the others version the *rules a run was played under*.
 
-`TODO:` define the JSON profile schema (fields, versioning) and the app-support
-directory path per platform.
+`TODO:` define the JSON profile **field set** (and the migration policy between
+`schemaVersion`s) and the app-support directory path per platform. (Resolved: the schema
+**is** versioned — see above.)
 
 ## Extensibility (keep future modes modular)
 

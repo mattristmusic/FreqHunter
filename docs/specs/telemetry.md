@@ -1,0 +1,71 @@
+# Telemetry Spec — Curve-Tuning Metrics
+
+> Status: **spec stage.** No telemetry code exists yet. This document captures *intent*
+> and open questions; nothing here is locked. `TODO:` marks decisions still to be made.
+
+## Why this exists
+
+FreqHunter's difficulty is a **fixed, hand-tuned 20-level curve** (🔒 LOCKED — see
+[gameplay → XP economy & level progression](gameplay.md#xp-economy--level-progression)).
+"Hand-tuned" only works if we can *see how the hand-tuning is landing*. Telemetry is the
+instrument that tells us whether the curve is sitting in **flow** (challenge slightly
+above skill) or whether a level is a wall / a snooze — so we can **retune the fixed
+curve between releases**.
+
+> **This is NOT runtime DDA.** Runtime dynamic difficulty adjustment was considered and
+> **dropped for v1** (see
+> [gameplay → fixed ladder](gameplay.md#xp-economy--level-progression) and
+> [design principles → flow state](../design-principles.md#flow-state--a-tuning-goal-not-a-runtime-system)).
+> Telemetry informs **offline, human-driven retuning of the fixed curve** — it never
+> changes difficulty for a player mid-session. Adding a feedback loop from these metrics
+> back into live difficulty would reintroduce DDA and is out of scope.
+
+## What to instrument
+
+To tune the curve toward flow, capture (at minimum) per **level**:
+
+| Metric | What it tells us |
+| --- | --- |
+| **Guess-error distribution** | Octave-distance error per guess, distributed per level — is the level's Q/gain actually discriminable, or is everyone scattering? |
+| **Tier rates** | PERFECT / GOOD / CLOSE / MISS proportions per level — the direct read on whether a level is too easy (PERFECT-heavy) or a wall (MISS-heavy). |
+| **Time-to-commit** | How long players audition before locking a guess — rising sharply at a level signals frustration / difficulty spike. |
+| **Round-to-round drop-off** | Where players quit (which level, which round-in-level) — the retention signal; a cliff = a tuning problem at that level. |
+
+`TODO:` define exact event schema, sampling (every round vs. aggregated), and whether
+metrics are local-only vs. uploaded.
+
+## Distinct from scoring & save data
+
+- These are **analytics aggregates** for tuning, not the player's progression (that's the
+  local profile — [app spec → persistence](app.md#persistence--progression--locked)).
+- They are also distinct from the server's per-run **`rulesetVersion` / `rngVersion`**
+  ([server spec → versioning](server-database.md#versioning--never-silently-rescore-old-runs)),
+  though tuning analysis should be **bucketed by those versions** so a retune's metrics
+  aren't mixed with the old curve's.
+
+## Privacy / legal — shared surface with the server spec
+
+> ⚠️ **GDPR overlap.** If telemetry is uploaded and **associated with an account or any
+> identifier**, it is personal data under the same regime as the leaderboard —
+> see [server & database spec → privacy / legal](server-database.md#privacy--legal). The
+> two must be treated as **one data-protection surface**: consent, privacy policy,
+> deletion, and export obligations apply across both.
+
+> ❓ **OPEN — collection model** (needs a human call; do not resolve here):
+> - Local-only metrics vs. uploaded telemetry.
+> - Anonymous / aggregate-only vs. account-linked.
+> - Opt-in vs. opt-out, and whether the v1 demo collects anything at all.
+
+## Scope
+
+- **Not v1 build scope.** The pitch demo doesn't need a telemetry pipeline; this is here
+  so the curve has an evidence base **once there's a player base to measure** — adjacent
+  to the post-pitch online milestone.
+
+## Related
+
+- [Gameplay spec](gameplay.md) (the curve being tuned) ·
+  [Design principles → flow state](../design-principles.md) ·
+  [DSP spec](dsp.md) (Q/gain mapping) ·
+  [Server & database spec](server-database.md) (shared privacy surface, versioning) ·
+  [Overview](../overview.md)

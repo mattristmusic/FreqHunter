@@ -38,7 +38,10 @@ Mechanics detail for the first group is in
 [gameplay → future systems](specs/gameplay.md#future-systems-post-v1).
 
 - **Live-ops challenges** — daily challenge (shared seed for all players), weekly
-  rotating objectives, limited-time event modes.
+  rotating objectives, limited-time event modes. The **shared daily seed** is flagged as
+  the **natural first online feature** (ahead of a general free-play board): it unifies
+  fair leaderboards, retention, and trivial anti-cheat in one mechanic — see
+  [server & database spec → daily seed](specs/server-database.md#daily-seed--the-natural-first-online-feature).
 - **Game modes** — campaign, challenge, endless, competitive, ranked, multiplayer
   experiments, community challenges, educational missions.
 - **Meta-progression** — skill trees, unlock paths (modes, challenge types, themes,
