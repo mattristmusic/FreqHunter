@@ -37,6 +37,11 @@ the game screen. This doc captures the tokens and rules; layouts live in the
 
 Tier colors: **PERFECT** = green, **GOOD** = cyan, **CLOSE** = amber, **MISS** = magenta.
 
+`TODO:` **colorblind-friendly palette audit:**
+- Verify contrast ratios (WCAG 2.1 AA minimum: 4.5:1 for text, 3:1 for graphics) for standard, deuteranopia, protanopia, and tritanopia vision.
+- If needed, define colorblind-friendly mode that adds icons, patterns, or labels to differentiate tiers (e.g. PERFECT = green + ✓, GOOD = cyan + ◆, CLOSE = amber + ◇, MISS = magenta + ✕).
+- Ensure scopes and visual feedback are not *only* color-coded.
+
 ## Typography
 
 | Family | Role |
@@ -77,6 +82,15 @@ hot-reloadable in Reflex, so tune live during the workshop).
 - Treat it as a **vector-graphics scope**, not a clinical analyzer.
 - **Logarithmic** frequency axis.
 - Glowing cyan trace; crosshair snaps to a frequency on click/drag.
+
+## Sound design & audio assets
+
+`TODO:` define and source:
+- **Feedback sounds** — chime (PERFECT), chord/tone (GOOD), lower tone (CLOSE), buzzer (MISS). Specifications: sample rate, duration, format (WAV/FLAC), volume levels (dBFS), fade in/out (to avoid clicks).
+- **UI hum** — charging hum for XP bar fill, tick for combo counter.
+- **Level-up banner** — full-screen takeover sound.
+- **Ambient/idle** — blinking "insert coin" cursor energy sound (very subtle).
+- **Licensing & attribution** — in-house creation, licensed from library, or royalty-free? Include in credits/docs.
 
 ## Related
 

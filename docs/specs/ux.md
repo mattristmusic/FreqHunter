@@ -50,6 +50,8 @@ See [wireframes](../design/wireframes/README.md) for the layout sketch.
 | **Commit** | Lock in the current crosshair frequency as the guess. |
 | **Source select** | Choose host insert signal vs. internal pink noise (see [DSP spec](dsp.md)). |
 
+`TODO:` define keyboard shortcuts / MIDI CC mappings for Audition, Bypass, Commit, and Source Select so keyboard-only and MIDI-controller players can interact fully.
+
 ## Feedback & juice
 
 - **Perfect hit:** screen-shake + flash + bloom; a satisfying chime.
@@ -72,8 +74,21 @@ Styling/timing of these effects: [design system](../design/design-system.md).
 > ❓ **Negative XP** — does the −5 miss penalty feel motivating or punishing? Affects
 > how a miss is presented. **Undecided** (see [overview](../overview.md)).
 
+## TODOs
+
 `TODO:` first-run / onboarding flow, pause/settings access, and how source selection
 and trim are surfaced without cluttering the cabinet layout.
+
+`TODO:` **accessibility:**
+- Color-blind-friendly palette (cyan/magenta/green is hue-dependent; define deuteranopia/protanopia/tritanopia modes or verify sufficient luminance contrast).
+- Keyboard-only gameplay — is the drag-to-guess interaction viable with keyboard, or do we need click-to-commit as an alternative?
+- Audio cue descriptions / visual indicators for deaf/hard-of-hearing players (buzzer on MISS, chime on PERFECT — what's the visual equivalent?).
+- Motor accessibility — for players with limited precision, is there a larger target / snap-to-grid option?
+- Contrast and readability audit (WCAG 2.1 AA minimum recommended).
+
+`TODO:` guess visualization — when a player commits, does the guess show on the scope (e.g. a crosshair marker, a vertical line, or a band)? Is it cleared on the next round or persists as a memory aid?
+
+`TODO:` tutorial / help system — interactive tooltips, static help screen, or in-game demo round? How do new players learn?
 
 ## Related
 
