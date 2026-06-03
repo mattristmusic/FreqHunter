@@ -80,6 +80,39 @@ fix the scale (Mel / Bark / ERB) and the weight-vs-gate decision; define the aud
 floor. `TODO:` define the frequency range, distribution bounds, and consecutive-target
 de-duplication regardless of strategy.
 
+#### ⚠️ Cross-spec conflict — content-aware selection vs. server-side anti-cheat
+
+> **Constraint (hard):** **target selection for ranked/leaderboard play must be
+> seed-deterministic** — the target frequency must be reproducible from the round seed
+> alone, with no other inputs.
+
+The leaderboard anti-cheat design (see
+[server & database spec → anti-cheat](server-database.md#anti-cheat-)) commits to
+**recomputing each score server-side** from the submitted `(seed + guesses)`. That only
+works if a round is **fully reproducible from the seed**. The content-aware strategies
+above (**B / C / D / E**) make the target depend on the **spectral content of the
+player's insert signal** — material the server never sees. So those strategies are
+**incompatible with server-verified ranked play**: the server can't reproduce a target
+it has no spectrum for.
+
+This does **not** block the experimental strategies for **casual / offline / free-play**
+— it only constrains **ranked** runs. The locked **pink-noise** bed is already
+content-independent and reproducible from a seed, so it satisfies the constraint by
+construction.
+
+> ❓ **OPEN — how ranked runs satisfy seed-determinism** (needs a human decision; do not
+> resolve here):
+> - **(a) Ranked = pink-noise only.** Ranked/leaderboard rounds force the pink-noise
+>   carrier, so log-uniform-on-a-flat-bed is fully seed-deterministic and any
+>   content-aware scheme is moot for ranked. Casual play may still use the insert signal.
+> - **(b) Ranked uses a fixed, server-known carrier.** Ranked rounds run against a
+>   fixed reference signal the server also holds, so a content-aware selector is
+>   reproducible server-side. Heavier (ship/sync a reference asset; pick the strategy).
+>
+> Either way, **content-aware selection over the player's arbitrary insert signal cannot
+> be used for ranked** without breaking recompute. Decision belongs with the same call
+> that picks the selection strategy above.
+
 ## Level → (Q, gain) mapping
 
 > **Canonical source for the Q/gain endpoints.** These two numbers are maintained

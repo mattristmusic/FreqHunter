@@ -17,6 +17,7 @@ before implementation begins.
 | [specs/ux.md](specs/ux.md) | User experience: interaction model, HUD layout, controls, feedback, player flows. |
 | [specs/web.md](specs/web.md) | Marketing / landing website. |
 | [specs/server-database.md](specs/server-database.md) | Online leaderboard backend (API + database). Post-pitch milestone. |
+| [specs/telemetry.md](specs/telemetry.md) | Curve-tuning metrics: guess-error/tier/time-to-commit/drop-off to tune the fixed curve (not runtime DDA). Spec stage. |
 | [design/design-system.md](design/design-system.md) | Visual design system: palette, typography, motion, component language. |
 | [design/wireframes/README.md](design/wireframes/README.md) | Screen-by-screen wireframes. |
 | [pitch/freq_hunter_spec.html](pitch/freq_hunter_spec.html) | The original styled HTML pitch deck (spec v0.2). Kept as the presentation artifact. |
