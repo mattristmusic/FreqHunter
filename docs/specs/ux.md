@@ -29,6 +29,41 @@ controls, and the feedback that makes the loop addictive. Visual styling lives i
 See the [gameplay spec](gameplay.md) for the round state machine, scoring tiers, and
 the streak multiplier rules; [overview.md](../overview.md) for the summary.
 
+## Screen / navigation state machine
+
+The [gameplay spec](gameplay.md#round-state-machine) owns the **round** loop
+(HIDE → LISTEN → GUESS → SCORE). That's the *inner* loop. This section owns the **outer**
+loop — the screens the plugin moves between and how the player gets in and out of a round.
+No doc owned this before; the [wireframes](../design/wireframes/README.md#screens-still-to-wireframe-todo)
+list the screens, but not the flow between them.
+
+The cabinet screens and their transitions (low-fidelity; `TODO:` lock):
+
+```
+  boot ─▶ ATTRACT / TITLE ──play──▶ IN-ROUND ⇄ (round loop)
+            ("insert coin")            │  │
+              ▲   ▲                     │  └─level-up─▶ LEVEL-UP BANNER ─▶ IN-ROUND
+              │   └────────back─────────┤
+              │                         └─pause/gear─▶ SETTINGS / SOURCE-SELECT ─▶ IN-ROUND
+              └──────────────────────── (later) ─────▶ LEADERBOARD (post-pitch)
+```
+
+`TODO:` define:
+
+- **Entry** — does the plugin boot into ATTRACT, or straight into a round? First-run vs.
+  returning-player (ties into the onboarding `TODO:` below).
+- **Pause / settings access** — how the player reaches SETTINGS / source-select mid-session
+  *without* the nested-menu clutter the [cabinet principle](#design-principles) forbids
+  (a gear corner? a hold gesture?), and whether the round pauses while there.
+- **Where source-select & trim live** — the same surfacing `TODO:` flagged below; this is
+  the screen that owns it.
+- **LEVEL-UP banner** — modal takeover that auto-returns to IN-ROUND, or click-to-continue?
+- **LEADERBOARD** — post-pitch screen; reachable from ATTRACT
+  (see [server & database spec](server-database.md)).
+
+This is the home for the [first-run / onboarding flow](#todos) and pause/settings `TODO:`s
+below — they are states in *this* machine, not the round machine.
+
 ## HUD layout
 
 Three zones, cabinet-style:

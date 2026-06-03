@@ -119,10 +119,13 @@ Grouped as the worksheet had them:
 
 ### Product ownership & entitlement
 
-Overlaps the existing entitlement note — license state is **not progression** and is stored
+The **entitlement mechanism** (how a copy is licensed, via IndieKey) is owned by the
+[licensing spec](licensing.md) — license state is **not progression** and is stored
 separately from the global JSON profile
 ([app spec → persistence](app.md#persistence--progression--locked),
-[monetization → entitlement](monetization.md)).
+[licensing → where entitlement is stored](licensing.md#where-entitlement-is-stored--separate-from-progression)).
+The fields below are the *leaderboard account's* record of ownership, distinct from the
+local license artifact.
 
 | Field | Note |
 | --- | --- |
