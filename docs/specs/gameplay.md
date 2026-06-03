@@ -187,14 +187,15 @@ timed progression with a visible "next reward" carrot.
   single most proven "come back tomorrow / one more round" engine in modern games,
   *because the reward is always one round closer*. It earns its place **only** under the
   ethos guardrail below.
-- **🔒 Ethos guardrail (binding even as a future system):** season rewards must be
+- **❓ Ethos guardrail (proposed, pending sign-off):** season rewards should be
   **cosmetic / recognition only** — scope+HUD themes, titles, badges, score-chase
-  prestige. A season track must **never** gate levels, audio sources, training content,
-  or hand out XP/skill shortcuts; doing so would let a player *buy or grind past* the ear
-  training they came for, failing the design hierarchy (Skill/Education) and the product's
-  honest-training promise. Earn-by-playing is a **mechanic**; whether a *paid* premium
-  season track ever exists is a **business-model question** — see
-  [monetization spec](monetization.md), not here.
+  prestige. The argument: a season track that gated levels, audio sources, training
+  content, or handed out XP/skill shortcuts would let a player *buy or grind past* the ear
+  training they came for, working against the design hierarchy (Skill/Education) and the
+  product's honest-training promise. Recorded as the recommended constraint, **not yet
+  locked**. Earn-by-playing is a **mechanic**; whether a *paid* premium season track ever
+  exists is a **business-model question** — see [monetization spec](monetization.md), not
+  here.
 - ❓ **OPEN:** does the track ever expire-and-reset (FOMO pressure) or stay
   catch-up-friendly? Reset cadence and timezone tie into the daily-seed rollover
   (`TODO:` in [server & database spec](server-database.md#daily-seed--the-natural-first-online-feature)).
