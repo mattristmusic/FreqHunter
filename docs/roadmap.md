@@ -29,6 +29,25 @@ on top. See [app spec](specs/app.md) for the integration details each day depend
 - **Pure-Reflex build (future)** — the DSP Core is kept UI-decoupled so it stays
   portable beyond the JUCE shell. See [app spec](specs/app.md).
 
+## Future expansion (modular, optional)
+
+A backlog of systems inspired by the [design principles](design-principles.md). Each is
+**optional and modular** — the architecture should support adding them without
+reworking the v1 core, and each must clear the guiding question ("one more round?").
+Mechanics detail for the first group is in
+[gameplay → future systems](specs/gameplay.md#future-systems-post-v1).
+
+- **Live-ops challenges** — daily challenge (shared seed for all players), weekly
+  rotating objectives, limited-time event modes.
+- **Game modes** — campaign, challenge, endless, competitive, ranked, multiplayer
+  experiments, community challenges, educational missions.
+- **Meta-progression** — skill trees, unlock paths (modes, challenge types, themes,
+  audio content), achievements.
+
+> Scope discipline: none of the above is v1. They serve the session / long-term
+> retention loops and the Competitor / Explorer / Achiever archetypes once the core
+> immediate loop is proven.
+
 ## Open questions blocking decisions
 
 These should be resolved as the relevant day arrives (details in each spec):

@@ -7,6 +7,14 @@
 > mechanics** (state machine, scoring math, XP economy, edge cases) see the
 > [gameplay spec](specs/gameplay.md).
 
+## Design philosophy
+
+FreqHunter is designed like a replayable **arcade / progression game**, not educational
+software — ear training is the skill exercised, but **engagement is the primary design
+concern.** Every feature is judged against one question: *"Does this make the player
+want to play one more round?"* The full lens (design hierarchy, player journey,
+retention loops, archetypes) is in [design-principles.md](design-principles.md).
+
 ## Concept
 
 FreqHunter is a **gamified EQ ear-training audio plugin** styled as a late-'80s
@@ -82,6 +90,8 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   generator is a selectable source that **replaces** the host signal. ([DSP spec](specs/dsp.md))
 - **Persistence** — progression is **global across instances**. v1 is a local JSON
   profile with max-XP merge on save. ([App spec](specs/app.md))
+- **Difficulty model** — a **fixed, hand-tuned 20-level curve**; runtime adaptive
+  difficulty (DDA) was considered and **dropped for v1**. ([Design principles](design-principles.md), [Gameplay spec](specs/gameplay.md))
 
 **❓ Open**
 

@@ -96,6 +96,12 @@ round that *arms* it, or only to subsequent rounds?
 each level's bar start fresh? `TODO:` can the player de-level (e.g. if negative XP
 drops them below a threshold)? Assume **no de-leveling** unless decided otherwise.
 
+> 🔒 **LOCKED — fixed ladder, no runtime DDA:** difficulty is the **hand-tuned fixed
+> 20-level curve**, not runtime dynamic difficulty adjustment. Adaptive difficulty was
+> considered and dropped for v1 (see [design principles → flow state](../design-principles.md#flow-state--a-tuning-goal-not-a-runtime-system)).
+> The fixed curve should be *tuned toward* flow (challenge slightly above skill);
+> voluntary difficulty lives in the future risk/reward modifiers above.
+
 ## End state
 
 - At **level 20**, what happens after the final threshold? `TODO:` define —
@@ -106,6 +112,48 @@ drops them below a threshold)? Assume **no de-leveling** unless decided otherwis
 The mechanics exist to train real critical-listening skill: octave-fair scoring,
 ever-narrower Q, and ever-subtler gain push the ear to localize boosts faster and more
 precisely — the actual product value, not just a score.
+
+## Future systems (post-v1)
+
+These extend the mechanics above and are explicitly **out of v1/pitch scope** —
+captured so the architecture stays ready for them. All are evaluated against the
+[design principles](../design-principles.md) (does it serve a loop/archetype? does it
+make the player want one more round?). v1 ships the fixed-level loop, octave scoring,
+the 3-in-a-row 1.5× streak, and XP/levels — nothing below.
+
+### Combo expansion
+
+Beyond the v1 3-in-a-row streak: accuracy multipliers, speed multipliers, perfect-chain
+bonuses. **Combos should feel valuable but never mandatory** — a player ignoring them
+must still progress.
+
+### Risk vs. reward modifiers
+
+Voluntary, player-chosen ways to **increase difficulty for greater rewards** (this is
+the opt-in counterpart to the *fixed* difficulty ladder — not runtime DDA). Examples:
+smaller boosts, narrower Q, wider frequency range, faster timers, multi-band targets.
+**Higher risk → higher reward.**
+
+### Meta-progression
+
+- **Skill trees** (future): branch practice by competency — e.g. *Frequency Detection,
+  Harmonic Recognition, Speed Challenges, Multi-Band Challenges.*
+- **Unlock paths**: new game modes, new challenge types, new visual themes, new audio
+  content — feeding the Explorer archetype and the session loop.
+
+### Achievements
+
+Recognition for the Achiever/Master archetypes. Candidate categories:
+
+| Category | Examples |
+| --- | --- |
+| **Accuracy** | Perfect Ear · 100% Accuracy · Frequency Sniper |
+| **Consistency** | 10 Streak · 50 Streak · 100 Streak |
+| **Progression** | level milestones |
+| **Exploration** | unlock all challenge types |
+
+> Daily/weekly challenges and additional game modes that build on these live in the
+> [roadmap](../roadmap.md#post-pitch-milestones).
 
 ## Open questions (gameplay-specific)
 

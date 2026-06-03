@@ -9,7 +9,8 @@ before implementation begins.
 | Document | Purpose |
 | --- | --- |
 | [overview.md](overview.md) | **Design source of truth.** Concept, game loop, scoring, difficulty progression, aesthetic. Read this first. |
-| [roadmap.md](roadmap.md) | Build plan: the 7-day workshop sprint to pitch + post-pitch milestones. |
+| [design-principles.md](design-principles.md) | The **decision lens**: design hierarchy, player journey, retention loops, archetypes, the "one more round?" test. |
+| [roadmap.md](roadmap.md) | Build plan: the 7-day workshop sprint to pitch + post-pitch milestones + future expansion. |
 | [specs/gameplay.md](specs/gameplay.md) | **Authoritative mechanics:** round state machine, scoring math, streak/XP economy, level progression. |
 | [specs/dsp.md](specs/dsp.md) | DSP Core: peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping, audio source, real-time safety. |
 | [specs/app.md](specs/app.md) | Plugin application shell: JUCE host, parameter tree, plugin formats, Reflex++ embedding, persistence. |

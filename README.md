@@ -36,7 +36,8 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | Doc | What's in it |
 | --- | --- |
 | [Overview](docs/overview.md) | Concept, game loop, scoring, difficulty — the design source of truth (Markdown). |
-| [Roadmap](docs/roadmap.md) | 7-day workshop sprint to pitch + post-pitch milestones. |
+| [Design principles](docs/design-principles.md) | The decision lens: arcade-first ethos, retention loops, player archetypes, the "one more round?" test. |
+| [Roadmap](docs/roadmap.md) | 7-day workshop sprint to pitch + post-pitch milestones + future expansion. |
 | [Gameplay spec](docs/specs/gameplay.md) | Round state machine, scoring math, streak/XP economy, level progression. |
 | [DSP spec](docs/specs/dsp.md) | Filter, target RNG, level→(Q,gain) mapping, audio source, real-time safety. |
 | [App spec](docs/specs/app.md) | Plugin shell: JUCE host, parameters, formats, Reflex++ embed, persistence. |

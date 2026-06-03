@@ -21,7 +21,8 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `CLAUDE.md` | This file. |
 | `docs/README.md` | Docs index / table of contents. |
 | `docs/overview.md` | **The design source of truth** (Markdown): concept, game loop, scoring, difficulty, decisions. |
-| `docs/roadmap.md` | Build plan: 7-day workshop sprint to pitch + post-pitch milestones. |
+| `docs/design-principles.md` | The **decision lens**: design hierarchy, player journey, retention loops, archetypes, the "one more round?" test. |
+| `docs/roadmap.md` | Build plan: 7-day workshop sprint to pitch + post-pitch milestones + future expansion. |
 | `docs/specs/gameplay.md` | **Authoritative mechanics:** round state machine, scoring math, streak/XP economy, level progression. |
 | `docs/specs/dsp.md` | DSP Core: filter, target RNG, level→(Q,gain), audio source, real-time safety. |
 | `docs/specs/app.md` | Plugin shell & architecture: JUCE host, formats, Reflex++ embed, persistence. |
@@ -115,6 +116,14 @@ This section is aspirational until code lands — update it once the actual proj
 - **Treat the `docs/` Markdown as the design source of truth** (`docs/overview.md` plus the
   per-area specs). The HTML deck is the presentation; the Markdown is canonical. If a request
   conflicts with the specs, surface the conflict rather than silently diverging.
+- **Apply the design lens.** FreqHunter is an arcade/progression game first, educational tool
+  second. Judge features by the hierarchy in `docs/design-principles.md` (Fun > Replayability >
+  Progression > Skill > Education) and the guiding question: *"Does this make the player want
+  to play one more round?"* Don't add educational features that fail that test.
+- **Guard v1 scope.** Most documented systems (achievements, skill trees, daily/weekly, extra
+  modes, risk/reward) are **future**, not v1. The v1 spine is the fixed-loop game with a
+  **fixed, hand-tuned 20-level difficulty curve** — runtime adaptive difficulty (DDA) was
+  considered and dropped. Don't reintroduce it or pull future systems into v1 without asking.
 - **Don't invent project structure.** There is no C++ source yet; verify what exists before
   referencing files like `PluginProcessor` as if they're present in the repo (they're spec
   names for future code).

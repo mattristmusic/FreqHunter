@@ -89,7 +89,24 @@ in a single user-level profile rather than baked into each plugin instance's sta
 `TODO:` define the JSON profile schema (fields, versioning) and the app-support
 directory path per platform.
 
+## Extensibility (keep future modes modular)
+
+v1 is a single game mode (the round loop). The [roadmap](../roadmap.md#future-expansion-modular-optional)
+anticipates future modes (campaign, challenge, endless, ranked, …) and meta-progression
+(skill trees, unlocks, achievements). The architecture should keep these **optional and
+modular** so they can be added without reworking the core:
+
+- Drive modes/challenges from **data** (Reflex Data `PropertySet`s) rather than
+  hard-coded flow, so new modes are largely content + config.
+- Keep the **DSP Core mode-agnostic** — it filters and scores; it shouldn't know which
+  mode is running.
+- Gate future systems behind the **global profile** (unlocks, achievements) rather than
+  per-instance state.
+
+None of this is v1 build scope — it's a constraint on v1 decisions so the future
+backlog stays cheap.
+
 ## Related
 
-- [Overview](../overview.md) · [DSP spec](dsp.md) · [UX spec](ux.md)
+- [Overview](../overview.md) · [Design principles](../design-principles.md) · [DSP spec](dsp.md) · [UX spec](ux.md)
 - [Server & database spec](server-database.md)
