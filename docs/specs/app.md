@@ -12,6 +12,8 @@ architecture and the **migration path** from an existing JUCE prototype to a hyb
 
 Ships as **VST3 / AU / AUv3 / CLAP**. A single C++ stack.
 
+`TODO:` verify format compatibility per platform and macOS/Windows version; document any format-specific limitations or quirks (e.g. does AUv3 on older macOS have sandbox restrictions?). Define which formats are tier-1 (well-tested) vs. tier-2.
+
 ## Migration philosophy
 
 There is already a working **JUCE prototype**. Reflex++ is modular and ships a JUCE
@@ -73,6 +75,16 @@ reads it on redraw.
 > ❓ **OPEN — Reflex licensing:** confirm terms for plugin distribution before
 > committing to the stack. Flag for the pitch.
 
+## System requirements & performance budget
+
+`TODO:` define:
+- **Minimum OS versions** — e.g. macOS 10.13+, Windows 10 Build 1909+.
+- **CPU budget** — target CPU use for DSP + UI (e.g. <2% on a modern quad-core at 48 kHz for both).
+- **GPU requirements** — does Reflex++ GLX have a min GPU capability (e.g. OpenGL 3.2, Metal, Direct3D 11)?
+- **Memory footprint** — target plugin size in RAM (e.g. <50 MB resident).
+- **Plugin load time** — target initialization latency (e.g. <500 ms on typical hardware).
+- **Binary size** — expected `.vst3` / `.component` / `.clap` file size (Reflex is ~2.5 MB per the spec; include all dependencies).
+
 ## Persistence & progression 🔒 LOCKED
 
 Progression is **global across instances**, not per-session. XP, level, and streak live
@@ -97,8 +109,26 @@ in a single user-level profile rather than baked into each plugin instance's sta
   format*, the others version the *rules a run was played under*.
 
 `TODO:` define the JSON profile **field set** (and the migration policy between
-`schemaVersion`s) and the app-support directory path per platform. (Resolved: the schema
+`schemaVersion`s) and the app-support directory path per platform (e.g. macOS `~/Library/Application Support/FreqHunter/`, Windows `%APPDATA%\FreqHunter\`). (Resolved: the schema
 **is** versioned — see above.)
+
+`TODO:` **concurrent instance safety** — define the race-condition prevention strategy:
+- Two instances writing simultaneously (e.g. both commit a round at the same ms): use file-level locking, atomic rename, or read-modify-write?
+- Network shares (user on two machines, shared profile): sync mechanism, or local-only baseline?
+- Clarify: does "max-XP merge on save" mean the instance with lower XP reads the file before writing, or does it use a last-write-wins conflict resolution?
+
+`TODO:` **error recovery:**
+- Corrupted profile file — attempt recovery (e.g. read a backup), or reset to defaults?
+- Permissions error (can't write profile) — warning dialog, silent fallback to in-memory state, or crash?
+- DSP or audio thread crash — can we detect and restart gracefully, or propagate to host?
+
+## Platform-specific details
+
+`TODO:` document per-platform considerations:
+- **macOS** — code signing / notarization strategy (Developer ID certificate, hardened runtime, entitlements).
+- **Windows** — SmartScreen signing, installer strategy (direct `.vst3` download vs. MSI wrapper).
+- **DAW compatibility matrix** — tested hosts (Pro Tools, Logic, Ableton, Reaper, Cubase, FL Studio, etc.); flag any known issues or workarounds.
+- **Sandbox restrictions** — any AUv3 sandbox concerns on iOS, or Mac App Store sandbox limits?
 
 ## Extensibility (keep future modes modular)
 
@@ -116,6 +146,16 @@ modular** so they can be added without reworking the core:
 
 None of this is v1 build scope — it's a constraint on v1 decisions so the future
 backlog stays cheap.
+
+## Release & distribution
+
+`TODO:` define:
+- **Version numbering** — semantic versioning (major.minor.patch), or custom scheme?
+- **Distribution channels** — direct download from website, Plugin Alliance, Splice, other marketplaces?
+- **Update mechanism** — auto-check for updates in-app, or manual check? How are updates installed?
+- **Build & release process** — CI/CD pipeline, sign-off checklist, release notes template.
+- **License & EULA** — commercial, trial, freemium, or open-source? How long is the trial? Activation/serial number scheme?
+- **Installer** — direct file download, DMG (macOS), MSI (Windows), or other?
 
 ## Related
 

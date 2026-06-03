@@ -31,6 +31,8 @@ filter, so it doesn't matter where the audio came from.
 `TODO:` specify filter topology and coefficient formulas (e.g. RBJ cookbook biquad),
 sample-rate handling, and stereo/mono channel strategy.
 
+`TODO:` click-free source switching — define the smoothing algorithm (linear fade, equal-power crossfade, ramped gain?) and time constant (e.g. 10 ms) to switch between host signal and pink noise with no audible click or pop.
+
 ## Target-frequency RNG
 
 - Picks one random frequency per round as the hidden target.
@@ -169,6 +171,14 @@ The DSP Core runs on the audio thread. On that thread:
 - Pre-allocate all buffers; size them on `prepareToPlay`-equivalent.
 - Move spectrum analysis and any I/O to **async workers** off the audio thread.
 - Keep the core **UI-decoupled** so it stays portable between JUCE and Reflex.
+
+## Audio I/O edge cases
+
+`TODO:` define behavior for:
+- **Mono vs. stereo** — support both, or stereo only? If mono, do we upmix or process one channel?
+- **Sample rate changes** — how does the filter respond if the host changes sample rate mid-session? Recalculate coefficients on the fly?
+- **Buffer size changes** — how does spectrum analysis adapt if the host changes buffer size? Pre-allocate for max size?
+- **Plugin suspend/resume** — state of the filter and audio buffers on suspend; do we retain or reset?
 
 ## Open questions
 
