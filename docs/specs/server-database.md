@@ -164,7 +164,7 @@ windows: **all-time · this year · this month · this week.**
 - ❓ **OPEN:** which windows ship, and whether they're derived from the same submission
   store or maintained as rollups.
 
-### Member profile — mostly future, cosmetic/social — ⚠️ overlaps the F2P spec
+### Member profile — mostly future, cosmetic/social — overlaps the F2P spec
 
 > ⚠️ **This group is also a monetization surface, not just a data surface.** Skins are a
 > revenue/ethos question owned by the [monetization spec](monetization.md), and the

@@ -131,6 +131,13 @@ silently:
 - **`gameplay.md`** — if the free tier gates **by level**, the free/paid line lands on the
   20-level curve; flag there that the curve is one continuous design even if the first N
   levels ship free. (No mechanic change — only an entitlement boundary.)
+- **`server-database.md` member-profile fields** — the
+  [candidate account & profile data model](server-database.md#member-profile--mostly-future-cosmeticsocial--overlaps-the-f2p-spec)
+  records **skins** and the self-expression profile (artist name / bio / genre / links) as
+  *storage* questions, but **what's sold, earned, or free is this spec's call**, judged
+  against the ethos filter. Keep the earned-vs-purchased split honest there: *earned*
+  cosmetics may sit with progression, **purchased entitlement must be stored separately**
+  (the `app.md` proposal above) so it can't be spoofed by editing the profile.
 - **`overview.md` → Decisions at a glance** — add an ❓ OPEN entry: *"Business model —
   undecided; see [monetization spec](specs/monetization.md)."* Proposed, since it edits
   the source-of-truth summary.
