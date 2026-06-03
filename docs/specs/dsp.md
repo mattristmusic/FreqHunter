@@ -82,6 +82,10 @@ de-duplication regardless of strategy.
 
 ## Level → (Q, gain) mapping
 
+> **Canonical source for the Q/gain endpoints.** These two numbers are maintained
+> here; other docs (overview, gameplay) link back rather than restating them. The
+> XP-to-advance curve is owned by the [gameplay spec](gameplay.md#xp-economy--level-progression).
+
 Difficulty cranks two knobs across 20 levels:
 
 | Parameter | Level 1 | Level 20 |
@@ -107,6 +111,11 @@ internal **pink-noise generator** is a selectable source.
   ~equally at 200 Hz or 8 kHz. Repeatable, with no dependence on program material.
 - **Own trim:** the noise source has its own level trim so monitoring stays sane.
 - **Click-free:** start/stop and source switching must be click-free (smoothed).
+- **Source-select vs. A/B bypass are orthogonal:** *source select* chooses the carrier
+  (host insert **or** pink noise, replace-style); the UX *Bypass (A/B)* control then
+  toggles the EQ boost on/off for **whichever source is active** (colored vs. clean). In
+  pink-noise mode, bypass A/Bs unfiltered vs. boosted pink noise — it never unmutes the
+  host. See [UX spec → controls](ux.md#controls).
 - White noise is a possible later "easy mode" (brighter = high-freq targets easier).
 
 ## Spectrum analysis → UI

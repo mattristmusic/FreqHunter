@@ -36,6 +36,10 @@ Three zones, cabinet-style — everything readable at a glance, no nested menus 
 └──────────────────────────────────────────────────────────┘
 ```
 
+> Note: the `STREAK x3 (1.5x)` readout is illustrative — whether the 1.5× shows live on
+> the *arming* round (vs. only from the next round) depends on the open streak-definition
+> question in the [gameplay spec](../../specs/gameplay.md#streak--multiplier).
+
 ## Screens still to wireframe (TODO)
 
 - `TODO:` **Title / attract screen** — "insert coin" idle state.
