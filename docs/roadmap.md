@@ -1,0 +1,63 @@
+# Roadmap
+
+The build plan, carried over from the pitch deck. Two horizons: a **7-day workshop
+sprint to a live pitch**, then **post-pitch** product milestones.
+
+> Status: spec stage — no code yet. This is the intended sequence, not a record of
+> completed work.
+
+## To pitch — 7 days
+
+A spike-first plan that stands up the JUCE + Reflex++ integration, then layers the game
+on top. See [app spec](specs/app.md) for the integration details each day depends on.
+
+| Day | Phase | Goal |
+| --- | --- | --- |
+| **1–2** | **SPIKE** | Stand up JUCE + Reflex++ integration from the tutorial ZIP. Get an empty GLX window rendering inside the existing plugin. Prove the embed + hot reload works. |
+| **2–3** | **SCOPE** | Build the spectrum scope as a GLX canvas: log frequency axis, glowing trace, click/drag crosshair that snaps to a frequency. The playfield and demo centerpiece. |
+| **3–4** | **LOOP** | Wire the round loop: plant target → audition → commit → octave-distance scoring → reveal. Hook XP/level/streak as a Reflex Data `PropertySet`. |
+| **4–5** | **JUICE** | Layer the arcade feel: scanlines, bloom on perfect, screen-shake, combo counter, level-up banner, chimes + buzzer. Live-tune via stylesheet hot reload. |
+| **5–6** | **DIFFICULTY** | Implement the 20-level Q/gain interpolation and exponential XP wall. Sanity-check early-level feel so the demo is fun, not frustrating. |
+| **6–7** | **POLISH + REHEARSE** | Tighten the first 3 levels for a clean 90-second live play-through. Prepare a recorded-clip fallback in case the live build misbehaves on the pitch machine. |
+
+## Post-pitch milestones
+
+- **Online leaderboard** — server + database + API, called from Reflex Async. Usernames,
+  score submission, ranked board. Full design in
+  [server & database spec](specs/server-database.md).
+- **Marketing / web presence** — public landing site. See [web spec](specs/web.md).
+- **Pure-Reflex build (future)** — the DSP Core is kept UI-decoupled so it stays
+  portable beyond the JUCE shell. See [app spec](specs/app.md).
+
+## Future expansion (modular, optional)
+
+A backlog of systems inspired by the [design principles](design-principles.md). Each is
+**optional and modular** — the architecture should support adding them without
+reworking the v1 core, and each must clear the guiding question ("one more round?").
+Mechanics detail for the first group is in
+[gameplay → future systems](specs/gameplay.md#future-systems-post-v1).
+
+- **Live-ops challenges** — daily challenge (shared seed for all players), weekly
+  rotating objectives, limited-time event modes.
+- **Game modes** — campaign, challenge, endless, competitive, ranked, multiplayer
+  experiments, community challenges, educational missions.
+- **Meta-progression** — skill trees, unlock paths (modes, challenge types, themes,
+  audio content), achievements.
+
+> Scope discipline: none of the above is v1. They serve the session / long-term
+> retention loops and the Competitor / Explorer / Achiever archetypes once the core
+> immediate loop is proven.
+
+## Open questions blocking decisions
+
+These should be resolved as the relevant day arrives (details in each spec):
+
+- Guess input: click-to-commit vs. drag-to-confirm ([UX](specs/ux.md)).
+- Reveal feedback verbosity ([UX](specs/ux.md)).
+- Whether to keep the −5 miss penalty ([overview](overview.md)).
+- **Reflex licensing terms for plugin distribution** — confirm before committing the
+  stack ([app spec](specs/app.md)).
+
+## Related
+
+- [Overview](overview.md) · [App spec](specs/app.md) · [Server & database spec](specs/server-database.md)

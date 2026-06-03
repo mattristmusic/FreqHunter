@@ -1,0 +1,41 @@
+# FreqHunter — Documentation
+
+This is the documentation tree for **FreqHunter**, a gamified EQ ear-training audio
+plugin. The project is at the **spec stage** — these documents define the product
+before implementation begins.
+
+## How the docs are organized
+
+| Document | Purpose |
+| --- | --- |
+| [overview.md](overview.md) | **Design source of truth.** Concept, game loop, scoring, difficulty progression, aesthetic. Read this first. |
+| [design-principles.md](design-principles.md) | The **decision lens**: design hierarchy, player journey, retention loops, archetypes, the "one more round?" test. |
+| [roadmap.md](roadmap.md) | Build plan: the 7-day workshop sprint to pitch + post-pitch milestones + future expansion. |
+| [specs/gameplay.md](specs/gameplay.md) | **Authoritative mechanics:** round state machine, scoring math, streak/XP economy, level progression. |
+| [specs/dsp.md](specs/dsp.md) | DSP Core: peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping, audio source, real-time safety. |
+| [specs/app.md](specs/app.md) | Plugin application shell: JUCE host, parameter tree, plugin formats, Reflex++ embedding, persistence. |
+| [specs/ux.md](specs/ux.md) | User experience: interaction model, HUD layout, controls, feedback, player flows. |
+| [specs/web.md](specs/web.md) | Marketing / landing website. |
+| [specs/server-database.md](specs/server-database.md) | Online leaderboard backend (API + database). Post-pitch milestone. |
+| [design/design-system.md](design/design-system.md) | Visual design system: palette, typography, motion, component language. |
+| [design/wireframes/README.md](design/wireframes/README.md) | Screen-by-screen wireframes. |
+| [pitch/freq_hunter_spec.html](pitch/freq_hunter_spec.html) | The original styled HTML pitch deck (spec v0.2). Kept as the presentation artifact. |
+
+## Source of truth & conventions
+
+- **[overview.md](overview.md) + the per-area specs are authoritative.** The HTML
+  pitch deck (`pitch/freq_hunter_spec.html`) is the rendered presentation; when it
+  and the Markdown disagree, the Markdown is canonical (it's the maintained copy).
+- Each spec marks decisions as **🔒 LOCKED** or **❓ OPEN**. Don't resolve open
+  questions unilaterally — raise them.
+- `TODO:` markers flag content that hasn't been written yet. Filling them in is
+  expected work, not an oversight to paper over.
+
+## Status legend
+
+Specs use these tags inline:
+
+- **🔒 LOCKED** — decided; change only with explicit sign-off.
+- **❓ OPEN** — undecided; needs a call before implementation.
+- **TODO** — not yet specified.
+- **v1** / **post-pitch** — scope/milestone markers.
