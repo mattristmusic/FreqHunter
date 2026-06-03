@@ -41,6 +41,45 @@ sample-rate handling, and stereo/mono channel strategy.
 `TODO:` define the frequency range (e.g. ~20 Hz–20 kHz, or a tighter musical range),
 the exact distribution, and whether near-duplicate consecutive targets are rejected.
 
+### Selection strategy — design space (Experimental)
+
+> **Status: Experimental / unsettled.** None of the below is locked. Two framing
+> facts constrain the whole problem:
+> 1. **Scoring stays octave/log₂** (locked, pitch-fair) — this section is only about
+>    how the *target frequency* is **drawn**, not how a guess is scored.
+> 2. It mainly matters for the **player's insert signal**. The locked **pink-noise**
+>    bed has equal energy per octave, so on a log axis it's already flat and
+>    **log-uniform random is effectively ideal there.** Any content-aware scheme is
+>    really "what to do when the carrier is real program material," and the selector
+>    is arguably **source-dependent** (pink noise → straight log-uniform).
+
+Candidate approaches, naïve → principled:
+
+| # | Approach | What it does | Trade-off / failure mode | Status |
+| --- | --- | --- | --- | --- |
+| **A** | **Log-uniform random** | Pitch-fair, content-blind. Current spec default. | Can land on a dead spot of the insert signal → the "boost" is inaudible and the round feels unfair. | Planned (v1 default) |
+| **B** | **Raw FFT energy-weighted** | `P(f) ∝ spectral energy`. | **Bass-biased** — most program material rolls off ~−3 to −6 dB/oct, so this over-picks lows and starves the highs, under-training the region pros most need. | Experimental |
+| **C** | **Perceptual-band weighted** | Bin energy into critical/perceptual bands (Mel / Bark / ERB), weight pick probability per band. | Better balance, but raw **Mel spacing** compresses the low end relative to octaves; pure weighting still drifts toward wherever the energy sits. | Experimental |
+| **D** | **Content-gated perceptual sampling** (hybrid) | Sample ~log-uniform, but **mask out bands below an audibility/content floor**, then pick among survivors. | Likely sweet spot: keeps even spectral coverage (good trainer) while refusing dead spots; degrades gracefully to plain log-uniform on pink noise. Cost = computing the per-band floor. | Experimental |
+| **E** | **Masking-threshold-aware** | Psychoacoustic masking model; only pick targets that would be audible above the masker. | Most principled, heaviest — real-time or precompute cost. | Future Research |
+
+**Two open sub-decisions** (recorded, not resolved):
+
+- **Perceptual scale — Mel vs Bark/ERB.** If the rationale is *detectability/masking*,
+  the principled choice is a **critical-band** model (**Bark**, or **ERB** /
+  Glasberg–Moore) — those model cochlear filtering. **Mel** is a *pitch-perception*
+  scale, i.e. the right tool when the goal is musical-pitch fairness — which octave
+  scoring already provides. So "Mel critical-band weighting" mixes two rationales;
+  decide whether the axis is for *perceptual spacing* (Mel) or *detectability* (Bark/ERB).
+- **Weighting vs gating.** Pure weighting (C) biases toward high-energy regions;
+  **gating** (D) — zero out sub-floor bands, then sample log-uniform among the rest —
+  preserves even coverage and only fixes A's dead-spot bug.
+
+`TODO:` choose a selection strategy (and whether it's source-dependent); if perceptual,
+fix the scale (Mel / Bark / ERB) and the weight-vs-gate decision; define the audibility
+floor. `TODO:` define the frequency range, distribution bounds, and consecutive-target
+de-duplication regardless of strategy.
+
 ## Level → (Q, gain) mapping
 
 Difficulty cranks two knobs across 20 levels:
