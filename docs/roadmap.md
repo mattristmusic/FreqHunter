@@ -55,6 +55,8 @@ These should be resolved as the relevant day arrives (details in each spec):
 - Guess input: click-to-commit vs. drag-to-confirm ([UX](specs/ux.md)).
 - Reveal feedback verbosity ([UX](specs/ux.md)).
 - Whether to keep the −5 miss penalty ([overview](overview.md)).
+- Timed rounds vs. untimed, and the streak definition (which tiers count, whether the
+  arming round gets the multiplier) — resolve by the **LOOP** day ([gameplay](specs/gameplay.md#streak--multiplier)).
 - **Reflex licensing terms for plugin distribution** — confirm before committing the
   stack ([app spec](specs/app.md)).
 

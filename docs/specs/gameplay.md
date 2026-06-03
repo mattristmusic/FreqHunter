@@ -47,6 +47,9 @@ distance_octaves = | log2(guess_hz / target_hz) |
 The absolute value means over- and under-guessing by the same musical interval score
 identically. Tier is then the band the distance falls into:
 
+> **Canonical source for the scoring tiers.** The tier/XP table below is maintained
+> here; [overview.md](../overview.md) links back rather than restating it.
+
 | Tier | XP | Condition (octave distance) |
 | --- | --- | --- |
 | **PERFECT** | **+100** | ≤ 1/12 octave (a semitone) |
@@ -85,11 +88,13 @@ round that *arms* it, or only to subsequent rounds?
 - There are **20 levels**. Each level raises difficulty (filter narrows + quiets) and
   the XP wall.
 
+The two difficulty knobs (Q and gain) are owned by the [DSP spec → level mapping](dsp.md#level--q-gain-mapping)
+(Q 0.5→5.0, gain 18→0.5 dB, interpolated per-level). The **XP-to-advance** curve is
+canonical here:
+
 | Parameter | Level 1 | Level 20 | Notes |
 | --- | --- | --- | --- |
-| Q factor | 0.5 (wide) | 5.0 (narrow) | Interpolated per-level — see [dsp.md](dsp.md) |
-| Boost gain | 18 dB | 0.5 dB | Interpolated per-level — see [dsp.md](dsp.md) |
-| XP to advance | ~300 | ~4000 | **Exponential** wall |
+| XP to advance | ~300 | ~4000 | **Exponential** wall (formula `TODO:` below) |
 
 `TODO:` lock the exponential XP-to-advance curve (formula or per-level table from ~300
 → ~4000). `TODO:` define carry-over: does surplus XP roll into the next level, or does

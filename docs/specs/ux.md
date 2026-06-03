@@ -45,7 +45,7 @@ See [wireframes](../design/wireframes/README.md) for the layout sketch.
 | Control | Action |
 | --- | --- |
 | **Audition** | Play the colored (filtered) signal. |
-| **Bypass (A/B)** | Toggle to the clean signal for comparison. |
+| **Bypass (A/B)** | Toggle the EQ boost off to hear the **unfiltered version of the active source** (colored vs. clean). This compares filtered vs. unfiltered audio — it does **not** switch sources, so in pink-noise mode it A/Bs clean vs. boosted pink noise, not the host signal (see [DSP spec → audio source](dsp.md#audio-source--locked)). |
 | **Spectrum click/drag** | Move the crosshair to a candidate frequency. |
 | **Commit** | Lock in the current crosshair frequency as the guess. |
 | **Source select** | Choose host insert signal vs. internal pink noise (see [DSP spec](dsp.md)). |

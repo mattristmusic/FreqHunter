@@ -43,14 +43,10 @@ actual product value).
 
 Scoring is by **octave distance** from the target, so it's **pitch-fair** across the
 spectrum — being 100 Hz off at 200 Hz is a disaster, but trivial at 10 kHz. Distance
-bands map to four tiers:
-
-| Tier | XP | Condition |
-| --- | --- | --- |
-| **PERFECT** | **+100** | within 1/12 octave (a semitone) |
-| **GOOD** | **+50** | within 1/3 octave |
-| **CLOSE** | **+10** | within 1 octave |
-| **MISS** | **−5** | beyond 1 octave |
+bands map to four tiers — PERFECT (+100), GOOD (+50), CLOSE (+10), MISS (−5). The
+**canonical tier/XP table and band thresholds** live in the
+[gameplay spec → scoring](specs/gameplay.md#scoring); this overview no longer restates
+them, to keep a single source of truth.
 
 **Streak bonus:** three correct guesses in a row arm a **1.5× multiplier** on all
 subsequent XP until the next miss. The combo counter is front-and-center HUD candy —
@@ -62,14 +58,12 @@ it's what keeps "one more round" going.
 ## Difficulty progression
 
 Twenty levels. Two knobs get cranked as the player climbs — the filter gets
-**narrower** (harder to localize) and **quieter** (harder to even hear) — while the XP
-wall rises exponentially.
-
-| Parameter | Level 1 | Level 20 | Effect on player |
-| --- | --- | --- | --- |
-| Q factor | 0.5 (wide) | 5.0 (narrow) | Boost localizes to a tighter band — harder to pinpoint |
-| Boost gain | 18 dB | 0.5 dB | Coloration gets subtle — harder to detect at all |
-| XP to advance | ~300 | ~4000 | Exponential wall — mastery takes real reps |
+**narrower** (Q 0.5→5.0, harder to localize) and **quieter** (gain 18→0.5 dB, harder to
+even hear) — while the XP-to-advance wall rises exponentially (~300→~4000). The
+**canonical numbers** live in their owning specs: the Q/gain endpoints in the
+[DSP spec → level mapping](specs/dsp.md#level--q-gain-mapping), the XP curve in the
+[gameplay spec → XP economy](specs/gameplay.md#xp-economy--level-progression). This
+overview gives the endpoints for orientation only.
 
 **Curve note:** interpolate Q and gain **per-level** (linear or eased), not stepped, so
 the ramp feels smooth. The easing is worth A/B-testing during the workshop. See
@@ -98,6 +92,8 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
 - **Guess input** — single click-to-commit, or drag-to-confirm with a hold?
 - **Reveal feedback** — show exact target frequency + distance in cents, or stay vague?
 - **Negative XP** — keep the −5 miss penalty?
+- **Timed rounds** — a per-round timer, or untimed? ([Gameplay spec](specs/gameplay.md#round-state-machine))
+- **Streak definition** — which tiers count toward a streak, and does the round that *arms* it get the 1.5× multiplier? ([Gameplay spec](specs/gameplay.md#streak--multiplier))
 - **Reflex licensing** — confirm terms for plugin distribution before committing the stack.
 
 ## Related specs
