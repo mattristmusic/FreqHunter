@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FREQ HUNTER — Plugin Spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070612;
+    --bg2:#0d0a24;
+    --grid:rgba(0,255,200,.06);
+    --cyan:#19f0d4;
+    --magenta:#ff2e88;
+    --amber:#ffb627;
+    --violet:#7b5cff;
+    --green:#39ff14;
+    --paper:#e9e6ff;
+    --dim:#8a86b8;
+    --line:rgba(123,92,255,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--paper);
+    font-family:'Space Mono',monospace;
+    line-height:1.65;
+    overflow-x:hidden;
+    position:relative;
+  }
+  /* CRT scanlines + vignette */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0,rgba(0,0,0,.18) 1px,transparent 1px,transparent 3px);
+    mix-blend-mode:multiply;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);
+  }
+  .bg-grid{
+    position:fixed;inset:0;z-index:-1;
+    background-color:var(--bg);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+      radial-gradient(circle at 20% 10%,rgba(123,92,255,.25),transparent 45%),
+      radial-gradient(circle at 85% 80%,rgba(255,46,136,.18),transparent 45%);
+    background-size:42px 42px,42px 42px,100% 100%,100% 100%;
+  }
+
+  .wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+
+  /* ===== HERO ===== */
+  header.hero{
+    min-height:92vh;display:flex;flex-direction:column;justify-content:center;
+    padding:80px 0 40px;position:relative;
+  }
+  .kicker{
+    font-family:'VT323',monospace;font-size:1.5rem;letter-spacing:.35em;
+    color:var(--cyan);text-transform:uppercase;margin-bottom:24px;
+    text-shadow:0 0 12px var(--cyan);
+  }
+  .blink{animation:blink 1.1s steps(2,start) infinite}
+  @keyframes blink{to{visibility:hidden}}
+  h1.title{
+    font-family:'Press Start 2P',monospace;
+    font-size:clamp(2.1rem,7vw,5.2rem);line-height:1.15;
+    color:var(--paper);letter-spacing:.02em;margin-bottom:8px;
+    text-shadow:
+      3px 3px 0 var(--magenta),
+      6px 6px 0 var(--violet),
+      0 0 40px rgba(255,46,136,.5);
+  }
+  .subtitle{
+    font-family:'VT323',monospace;font-size:2rem;color:var(--amber);
+    margin-top:20px;text-shadow:0 0 14px rgba(255,182,39,.5);
+  }
+  .lede{
+    max-width:640px;margin-top:26px;font-size:1.05rem;color:var(--dim);
+  }
+  .badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:34px}
+  .badge{
+    font-family:'VT323',monospace;font-size:1.15rem;letter-spacing:.08em;
+    padding:7px 16px;border:2px solid var(--line);border-radius:3px;
+    color:var(--paper);background:rgba(123,92,255,.08);
+  }
+  .badge.c{border-color:var(--cyan);color:var(--cyan)}
+  .badge.m{border-color:var(--magenta);color:var(--magenta)}
+  .badge.a{border-color:var(--amber);color:var(--amber)}
+
+  .pitch-stamp{
+    position:absolute;top:80px;right:0;
+    font-family:'Press Start 2P',monospace;font-size:.7rem;
+    color:var(--green);border:2px dashed var(--green);
+    padding:12px 14px;transform:rotate(7deg);
+    text-shadow:0 0 10px var(--green);
+  }
+
+  /* ===== SECTIONS ===== */
+  section{padding:64px 0;border-top:1px solid var(--line)}
+  .sec-num{
+    font-family:'Press Start 2P',monospace;font-size:.85rem;color:var(--magenta);
+    margin-bottom:14px;display:block;
+  }
+  h2{
+    font-family:'Press Start 2P',monospace;
+    font-size:clamp(1.2rem,3.2vw,1.9rem);line-height:1.3;
+    color:var(--cyan);margin-bottom:28px;text-shadow:0 0 18px rgba(25,240,212,.4);
+  }
+  h3{
+    font-family:'VT323',monospace;font-size:1.65rem;color:var(--amber);
+    margin:24px 0 10px;letter-spacing:.04em;
+  }
+  p{margin-bottom:16px;color:var(--paper)}
+  p.dim{color:var(--dim)}
+  strong{color:var(--green)}
+  a{color:var(--cyan)}
+
+  /* card grid */
+  .grid{display:grid;gap:18px;margin-top:8px}
+  .grid.two{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .grid.three{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{
+    border:2px solid var(--line);border-radius:4px;padding:22px;
+    background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));
+    position:relative;transition:transform .15s,border-color .15s,box-shadow .15s;
+  }
+  .card:hover{transform:translateY(-4px);border-color:var(--cyan);
+    box-shadow:0 0 24px rgba(25,240,212,.25)}
+  .card h4{
+    font-family:'Press Start 2P',monospace;font-size:.8rem;color:var(--magenta);
+    margin-bottom:14px;line-height:1.5;
+  }
+  .card ul{list-style:none;font-size:.95rem;color:var(--dim)}
+  .card li{padding:4px 0 4px 18px;position:relative}
+  .card li::before{content:"▸";position:absolute;left:0;color:var(--cyan)}
+
+  /* table */
+  .tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:.95rem}
+  .tbl th,.tbl td{border:1px solid var(--line);padding:11px 14px;text-align:left}
+  .tbl th{
+    font-family:'VT323',monospace;font-size:1.25rem;letter-spacing:.06em;
+    color:var(--bg);background:var(--cyan);text-transform:uppercase;
+  }
+  .tbl tr:nth-child(even) td{background:rgba(123,92,255,.06)}
+  .tbl td:first-child{color:var(--amber);font-weight:700}
+  .perfect{color:var(--green)} .miss{color:var(--magenta)}
+
+  /* score tiers */
+  .tiers{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:12px}
+  .tier{border:2px solid;border-radius:4px;padding:16px;text-align:center}
+  .tier .lab{font-family:'Press Start 2P',monospace;font-size:.7rem;display:block;margin-bottom:10px}
+  .tier .xp{font-family:'VT323',monospace;font-size:2.4rem;line-height:1}
+  .tier .cond{font-size:.8rem;color:var(--dim);margin-top:8px;display:block}
+  .t1{border-color:var(--green)} .t1 .lab,.t1 .xp{color:var(--green)}
+  .t2{border-color:var(--cyan)} .t2 .lab,.t2 .xp{color:var(--cyan)}
+  .t3{border-color:var(--amber)} .t3 .lab,.t3 .xp{color:var(--amber)}
+  .t4{border-color:var(--magenta)} .t4 .lab,.t4 .xp{color:var(--magenta)}
+
+  /* stack diagram */
+  .stack{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+  .layer{
+    border:2px solid var(--line);border-left:6px solid var(--cyan);
+    padding:14px 18px;background:rgba(13,10,36,.7);
+  }
+  .layer .lname{font-family:'VT323',monospace;font-size:1.45rem;color:var(--cyan)}
+  .layer .ldesc{font-size:.9rem;color:var(--dim)}
+  .layer.j{border-left-color:var(--magenta)} .layer.j .lname{color:var(--magenta)}
+  .layer.r{border-left-color:var(--violet)} .layer.r .lname{color:var(--violet)}
+  .layer.a{border-left-color:var(--amber)} .layer.a .lname{color:var(--amber)}
+
+  /* code */
+  pre{
+    background:#05040f;border:1px solid var(--line);border-radius:4px;
+    padding:18px;overflow-x:auto;margin:14px 0;font-size:.85rem;
+    color:var(--paper);
+  }
+  code{font-family:'Space Mono',monospace;color:var(--green)}
+  .cmt{color:var(--dim)}
+
+  /* timeline */
+  .timeline{position:relative;margin-top:20px;padding-left:30px}
+  .timeline::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--line)}
+  .tl{position:relative;margin-bottom:26px}
+  .tl::before{content:"";position:absolute;left:-26px;top:4px;width:14px;height:14px;
+    background:var(--bg);border:3px solid var(--amber);border-radius:50%}
+  .tl .day{font-family:'Press Start 2P',monospace;font-size:.72rem;color:var(--amber);margin-bottom:6px}
+  .tl .what{color:var(--paper)}
+
+  .open{border-left:4px solid var(--magenta);padding-left:16px;margin:10px 0;color:var(--dim)}
+  .open b{color:var(--paper)}
+  .decided{border-left:4px solid var(--green);padding-left:16px;margin:10px 0;color:var(--dim)}
+  .decided b{color:var(--green)}
+  .decided .tick{color:var(--green);font-family:'Press Start 2P',monospace;font-size:.6rem;margin-right:6px}
+
+  footer{padding:50px 0;text-align:center;border-top:1px solid var(--line)}
+  footer .ins{font-family:'Press Start 2P',monospace;font-size:.85rem;color:var(--green);
+    text-shadow:0 0 12px var(--green)}
+  footer p{color:var(--dim);font-size:.85rem;margin-top:14px}
+
+  ::selection{background:var(--magenta);color:#fff}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="pitch-stamp">PITCH<br>BUILD<br>★ wk 1 ★</div>
+    <div class="kicker">Insert Coin <span class="blink">_</span></div>
+    <h1 class="title">FREQ<br>HUNTER</h1>
+    <div class="subtitle">▸ a gamified EQ ear-training plugin</div>
+    <p class="lede">Train your ears like an arcade cabinet trains your reflexes. The plugin hides an EQ boost at a secret frequency — you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower, ever-subtler targets.</p>
+    <div class="badges">
+      <span class="badge c">VST3 / AU / AUv3 / CLAP</span>
+      <span class="badge m">JUCE prototype → Reflex++</span>
+      <span class="badge a">GPU-native UI</span>
+      <span class="badge">C++ single stack</span>
+    </div>
+  </div>
+</header>
+
+<section id="concept">
+  <div class="wrap">
+    <span class="sec-num">01 / CONCEPT</span>
+    <h2>The Loop</h2>
+    <p>Every round is a four-beat arcade loop: the plugin plants a target, you listen, you guess, you score. Tight enough to be addictive, honest enough to actually train critical listening.</p>
+    <div class="grid three">
+      <div class="card"><h4>1 · HIDE</h4><ul>
+        <li>A peaking filter boosts one random frequency</li>
+        <li>Q + gain set by current level</li>
+        <li>Target stays secret until reveal</li>
+      </ul></div>
+      <div class="card"><h4>2 · LISTEN</h4><ul>
+        <li>Player auditions the colored signal</li>
+        <li>Optional A/B against bypass</li>
+        <li>Logarithmic spectrum on screen</li>
+      </ul></div>
+      <div class="card"><h4>3 · GUESS</h4><ul>
+        <li>Click / drag on the spectrum</li>
+        <li>Crosshair snaps to a frequency</li>
+        <li>Commit to lock the answer</li>
+      </ul></div>
+      <div class="card"><h4>4 · SCORE</h4><ul>
+        <li>Distance in octaves → XP</li>
+        <li>Streak multiplier kicks in</li>
+        <li>Target revealed, next round loads</li>
+      </ul></div>
+      <div class="card"><h4>↻ PROGRESS</h4><ul>
+        <li>XP banks toward next level</li>
+        <li>Level-up tightens Q, drops gain</li>
+        <li>20 levels of difficulty</li>
+      </ul></div>
+      <div class="card"><h4>♪ TRANSFER</h4><ul>
+        <li>Skills map to real mixing decisions</li>
+        <li>Ear gets faster + more precise</li>
+        <li>That's the actual product</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="aesthetic">
+  <div class="wrap">
+    <span class="sec-num">02 / AESTHETIC</span>
+    <h2>Classic Arcade</h2>
+    <p>The whole feel is a late-'80s coin-op cabinet: phosphor glow on black, CRT scanlines, chunky pixel type, and that satisfying chime when you nail a target. The spectrum display <em>is</em> the game screen — think a vector-graphics scope rather than a clinical analyzer.</p>
+    <div class="grid two">
+      <div class="card"><h4>VISUAL LANGUAGE</h4><ul>
+        <li>Deep near-black field with neon grid</li>
+        <li>Phosphor cyan / magenta / amber palette</li>
+        <li>Scanlines + subtle vignette + bloom on hits</li>
+        <li>Pixel display font for HUD; clean mono for readouts</li>
+        <li>Vector-scope spectrum, glowing trace</li>
+      </ul></div>
+      <div class="card"><h4>JUICE & FEEDBACK</h4><ul>
+        <li>Screen-shake + flash on a perfect hit</li>
+        <li>Combo counter ticks up with sound</li>
+        <li>XP bar fills with a charging hum</li>
+        <li>Level-up = full-screen takeover banner</li>
+        <li>Miss = red glitch + buzzer</li>
+      </ul></div>
+    </div>
+    <h3>HUD layout</h3>
+    <p class="dim">Top bar: LEVEL · XP BAR · SCORE · STREAK. Center: the spectrum scope (the playfield). Bottom: AUDITION / BYPASS / COMMIT controls + the last-round result readout. Everything reads at a glance, cabinet-style — no nested menus mid-round.</p>
+  </div>
+</section>
+
+<section id="gameplay">
+  <div class="wrap">
+    <span class="sec-num">03 / GAMEPLAY MECHANICS</span>
+    <h2>Scoring</h2>
+    <p>Scoring is by <strong>octave distance</strong> from the target, so it's pitch-fair across the spectrum — being 100 Hz off at 200 Hz is a disaster, but trivial at 10 kHz. Distance bands map to four tiers:</p>
+    <div class="tiers">
+      <div class="tier t1"><span class="lab">PERFECT</span><span class="xp">+100</span><span class="cond">within 1/12 octave (a semitone)</span></div>
+      <div class="tier t2"><span class="lab">GOOD</span><span class="xp">+50</span><span class="cond">within 1/3 octave</span></div>
+      <div class="tier t3"><span class="lab">CLOSE</span><span class="xp">+10</span><span class="cond">within 1 octave</span></div>
+      <div class="tier t4"><span class="lab">MISS</span><span class="xp">−5</span><span class="cond">beyond 1 octave</span></div>
+    </div>
+    <h3>Streak bonus</h3>
+    <p class="dim">Three correct guesses in a row arms a <strong>1.5× multiplier</strong> on all subsequent XP until you miss. The combo counter is front-and-center HUD candy — it's the thing that keeps "one more round" going.</p>
+
+    <h2 style="margin-top:48px">Difficulty Progression</h2>
+    <p>Twenty levels. Two knobs get cranked as you climb: the filter gets <strong>narrower</strong> (harder to localize) and <strong>quieter</strong> (harder to even hear), while the XP wall rises exponentially.</p>
+    <table class="tbl">
+      <tr><th>Parameter</th><th>Level 1</th><th>Level 20</th><th>Effect on player</th></tr>
+      <tr><td>Q factor</td><td>0.5 (wide)</td><td>5.0 (narrow)</td><td>Boost localizes to a tighter band — harder to pinpoint</td></tr>
+      <tr><td>Boost gain</td><td>18 dB</td><td>0.5 dB</td><td>Coloration gets subtle — harder to detect at all</td></tr>
+      <tr><td>XP to advance</td><td>~300</td><td>~4000</td><td>Exponential wall — mastery takes real reps</td></tr>
+    </table>
+    <p class="dim" style="margin-top:14px">Curve note for the pitch: interpolate Q and gain per-level (linear or eased) so the difficulty ramp feels smooth rather than stepped. Worth A/B-testing the easing during workshop.</p>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="wrap">
+    <span class="sec-num">04 / FULL-STACK METHODOLOGY</span>
+    <h2>The Migration Path</h2>
+    <p>You already have a working JUCE prototype. Reflex++ is explicitly modular and ships a <strong>JUCE integration path</strong>, so we don't throw anything away — we adopt Reflex incrementally. JUCE keeps owning the plugin shell and audio lifecycle; Reflex takes over the UI with a GPU-native, hot-reloadable stack.</p>
+
+    <h3>Layered stack</h3>
+    <div class="stack">
+      <div class="layer j"><div class="lname">JUCE — Plugin Host Shell</div><div class="ldesc">VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle. Owns the window initially. Your existing PluginProcessor DSP lives here.</div></div>
+      <div class="layer"><div class="lname">DSP Core (C++)</div><div class="ldesc">Peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping. Real-time-safe, decoupled from UI. Portable between JUCE and a future pure-Reflex build.</div></div>
+      <div class="layer r"><div class="lname">Reflex++ GLX — Game UI</div><div class="ldesc">Spectrum scope, HUD, arcade feedback. GPU-rendered, no webview. Embedded via Reflex::System::Window inside the JUCE component.</div></div>
+      <div class="layer a"><div class="lname">Reflex++ Data — Game State</div><div class="ldesc">XP, level, streak, thresholds as introspectable PropertySets. Serializes to JSON for save/restore + plugin state persistence.</div></div>
+    </div>
+
+    <h3>Why Reflex++ for the UI</h3>
+    <div class="grid two">
+      <div class="card"><h4>HOT RELOAD</h4><ul>
+        <li>Live stylesheet editing — no recompile</li>
+        <li>Iterate the arcade look in real time</li>
+        <li>Huge during workshop / pitch week</li>
+      </ul></div>
+      <div class="card"><h4>GPU UI, NO WEBVIEW</h4><ul>
+        <li>Glow, scanlines, scope = cheap on GPU</li>
+        <li>One set of state, not two</li>
+        <li>~2.5 MB binary footprint</li>
+      </ul></div>
+      <div class="card"><h4>DATA-DRIVEN STATE</h4><ul>
+        <li>PropertySet → JSON serialization built in</li>
+        <li>Maps cleanly to XPManager fields</li>
+        <li>Save/restore for free</li>
+      </ul></div>
+      <div class="card"><h4>ASYNC WORKERS</h4><ul>
+        <li>Spectrum analysis off the audio thread</li>
+        <li>AttachAwait ties tasks to UI lifetime</li>
+        <li>No stalls, no leaks on view destroy</li>
+      </ul></div>
+    </div>
+
+    <h3>Component mapping: prototype → target</h3>
+    <table class="tbl">
+      <tr><th>Prototype (JUCE)</th><th>Target stack</th><th>Role</th></tr>
+      <tr><td>PluginProcessor</td><td>Keep in JUCE + DSP Core</td><td>Filter, audio I/O, parameter tree</td></tr>
+      <tr><td>SpectrumComponent</td><td>Reflex GLX canvas widget</td><td>Log-scale scope, click/drag guessing, glow trace</td></tr>
+      <tr><td>XPManager</td><td>Reflex Data PropertySet</td><td>XP/level/streak, thresholds, difficulty scaling</td></tr>
+      <tr><td>PluginEditor</td><td>Reflex GLX root view</td><td>HUD layout, feedback, game-state coordination</td></tr>
+    </table>
+
+    <h3>Audio source</h3>
+    <p>The plugin is an insert, so the player's own signal is the primary carrier. We add an <strong>internal pink-noise generator</strong> as a selectable source — when active it <strong>replaces</strong> the host signal entirely, giving a clean, repeatable training bed.</p>
+    <div class="grid two">
+      <div class="card"><h4>WHY PINK</h4><ul>
+        <li>Flat energy per octave — matches octave-based scoring</li>
+        <li>A boost reads ~equally at 200 Hz or 8 kHz: fair</li>
+        <li>Repeatable, no dependence on program material</li>
+      </ul></div>
+      <div class="card"><h4>SIGNAL PATH</h4><ul>
+        <li>Noise feeds the same peaking filter as user signal</li>
+        <li>Replace mode — host signal muted while active</li>
+        <li>Own trim so monitoring level stays sane</li>
+        <li>Click-free start/stop + smoothed source switch</li>
+      </ul></div>
+    </div>
+    <p class="dim">Detection logic is source-agnostic: both paths hit one filter, so the game doesn't care where the audio came from. Pink is the default carrier; white noise is a possible later "easy mode" (brighter = high-freq targets easier).</p>
+
+    <h3>Persistence &amp; progression</h3>
+    <p>Progression is <strong>global across instances</strong>, not per-session. XP, level, and streak live in a single user-level profile rather than baked into each plugin instance's state.</p>
+    <div class="stack">
+      <div class="layer a"><div class="lname">v1 · Local global profile</div><div class="ldesc">One JSON profile in an app-support directory, read/written by every instance via Reflex Data PropertySet → JSON. "Your XP follows you everywhere." Reconcile on save (max-XP merge) so two open instances can't lose progress.</div></div>
+      <div class="layer r"><div class="lname">Next · Online leaderboard</div><div class="ldesc">Server + DB + API, called from Reflex Async (CreateHttpRequest → JSON). Unique usernames, score submission, ranked board. Sketched below as the milestone after pitch.</div></div>
+    </div>
+
+    <h3>Integration shape (from the Reflex JUCE tutorial)</h3>
+    <pre><code><span class="cmt">// Main.cpp — JUCEApplication boots Reflex's hot-reload machinery</span>
+Bootstrap::Global global;   <span class="cmt">// REFLEX_BOOTSTRAP_TYPE_APP defined</span>
+
+<span class="cmt">// MainComponent.cpp — embed a Reflex window in the editor, keep sizes synced</span>
+auto window = New&lt;Reflex::System::Window&gt;();
+embedAndTrackSize(window);
+
+<span class="cmt">// reflex_view_demo.cpp — return your root game view</span>
+GLX::Object&amp; CreateReflexView() {
+    return BuildFreqHunterHUD();   <span class="cmt">// scope + HUD + controls</span>
+}</code></pre>
+    <p class="dim">Reflex links as <code>ReflexTargetLibrary</code> for apps that supply their own entry point — which is exactly the case when JUCE owns <code>main</code>. The DSP pushes spectrum data to the GLX scope via a property; the scope's draw lambda reads it on redraw.</p>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="wrap">
+    <span class="sec-num">05 / WORKSHOP ROADMAP</span>
+    <h2>To Pitch — 7 Days</h2>
+    <div class="timeline">
+      <div class="tl"><div class="day">DAY 1–2 · SPIKE</div><div class="what">Stand up the JUCE + Reflex integration from the tutorial ZIP. Get an empty GLX window rendering inside the existing plugin. Prove the embed + hot reload works.</div></div>
+      <div class="tl"><div class="day">DAY 2–3 · SCOPE</div><div class="what">Build the spectrum scope as a GLX canvas: log frequency axis, glowing trace, click/drag crosshair that snaps to a frequency. This is the playfield and the demo's centerpiece.</div></div>
+      <div class="tl"><div class="day">DAY 3–4 · LOOP</div><div class="what">Wire the round loop: plant target → audition → commit → octave-distance scoring → reveal. Hook XP/level/streak as a Reflex Data PropertySet.</div></div>
+      <div class="tl"><div class="day">DAY 4–5 · JUICE</div><div class="what">Layer the arcade feel: scanlines, bloom on perfect, screen-shake, combo counter, level-up banner, chimes + buzzer. Live-tune via stylesheet hot reload.</div></div>
+      <div class="tl"><div class="day">DAY 5–6 · DIFFICULTY</div><div class="what">Implement the 20-level Q/gain interpolation and exponential XP wall. Sanity-check the early-level feel so the pitch demo lands as fun, not frustrating.</div></div>
+      <div class="tl"><div class="day">DAY 6–7 · POLISH + REHEARSE</div><div class="what">Tighten the first 3 levels for a clean 90-second live play-through. Prepare fallbacks (recorded clip) in case the live build misbehaves on the pitch machine.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="leaderboard">
+  <div class="wrap">
+    <span class="sec-num">06 / LEADERBOARD — POST-PITCH MILESTONE</span>
+    <h2>Going Online</h2>
+    <p>The global leaderboard turns the plugin into a product with a backend. It's scoped <strong>after</strong> pitch week — the local global profile demos the progression story on its own. Here's the architecture so it's clearly thought through, not hand-waved.</p>
+    <div class="stack">
+      <div class="layer"><div class="lname">Client — Reflex Async</div><div class="ldesc">CreateHttpRequest → JSON for submit + fetch. AttachAwait ties requests to UI lifetime so a closed view never fires a stale callback.</div></div>
+      <div class="layer r"><div class="lname">API + Service</div><div class="ldesc">Hosted endpoint for score submit and ranked reads. Owns username uniqueness and rate limiting.</div></div>
+      <div class="layer a"><div class="lname">Database</div><div class="ldesc">Scores, usernames, timestamps. Ranked queries for the board.</div></div>
+    </div>
+    <div class="grid two" style="margin-top:18px">
+      <div class="card"><h4>IDENTITY</h4><ul>
+        <li>Claimed, unique usernames</li>
+        <li>Lightweight registration + auth</li>
+        <li>Profanity filter on names</li>
+      </ul></div>
+      <div class="card"><h4>ANTI-CHEAT</h4><ul>
+        <li>XP is computed client-side → spoofable</li>
+        <li>Robust path: submit round seed + guesses, recompute server-side</li>
+        <li>Decide this BEFORE designing the submit payload</li>
+      </ul></div>
+      <div class="card"><h4>PRIVACY / LEGAL</h4><ul>
+        <li>Usernames = stored user data</li>
+        <li>Privacy policy + GDPR considerations</li>
+      </ul></div>
+      <div class="card"><h4>SCOPE FLAG</h4><ul>
+        <li>Not v1 — roadmap item</li>
+        <li>Local profile carries the pitch demo</li>
+        <li>Backend is the obvious next step</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="open">
+  <div class="wrap">
+    <span class="sec-num">07 / DECISIONS &amp; OPEN QUESTIONS</span>
+    <h2>State of Play</h2>
+    <div class="decided"><span class="tick">LOCKED</span><b>Audio source —</b> user's own signal is primary; internal pink-noise generator as a selectable source that <b>replaces</b> the host signal. Same filter path, click-free switching, own trim.</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>Persistence —</b> global across instances. v1 is a local JSON profile (max-XP merge on save); online leaderboard with usernames is the post-pitch milestone above.</div>
+    <div class="open"><b>Guess input —</b> single click-to-commit, or drag-to-confirm with a hold? Drag gives a "scrubbing for it" feel that suits the arcade vibe.</div>
+    <div class="open"><b>Reveal feedback —</b> show exact target frequency + your distance in cents, or keep it vague to push pure ear training? Lean toward showing it — it teaches.</div>
+    <div class="open"><b>Negative XP —</b> the −5 miss penalty: keep it, or does losing XP feel punishing enough to kill the loop? Worth play-testing both.</div>
+    <div class="open"><b>Reflex licensing —</b> confirm terms for plugin distribution before committing the stack. Flag for the pitch.</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="ins">▶ INSERT COIN TO CONTINUE ◀</div>
+    <p>FREQ HUNTER · gamified EQ ear-training plugin · spec v0.2 · workshop draft</p>
+  </div>
+</footer>
+</body>
+</html>
