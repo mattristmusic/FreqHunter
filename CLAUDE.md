@@ -29,6 +29,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `docs/specs/ux.md` | Interaction model, HUD, controls, feedback, player flows. |
 | `docs/specs/web.md` | Marketing / landing site. |
 | `docs/specs/server-database.md` | Online leaderboard backend (post-pitch milestone). |
+| `docs/specs/monetization.md` | Business model / F2P evaluation: freemium recommendation, rejected mechanics, open questions (not v1). |
 | `docs/specs/telemetry.md` | Curve-tuning metrics (guess-error/tier/time-to-commit/drop-off) to retune the fixed curve toward flow — explicitly **not** runtime DDA. Spec stage. |
 | `docs/design/design-system.md` | Palette, typography, motion, visual language. Design tooling is **Figma**; these tokens are the canonical Figma↔Reflex hand-off contract. |
 | `docs/design/wireframes/README.md` | Screen layouts (ASCII sketch + TODO for images). |

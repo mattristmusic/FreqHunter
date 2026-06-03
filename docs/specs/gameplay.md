@@ -132,6 +132,16 @@ Beyond the v1 3-in-a-row streak: accuracy multipliers, speed multipliers, perfec
 bonuses. **Combos should feel valuable but never mandatory** — a player ignoring them
 must still progress.
 
+- **Loop / archetype:** sharpens the **immediate** loop; serves **Masters** (precision,
+  perfect-chains) and **Competitors** (squeezing a high score out of a run).
+- **Guiding question:** yes — a richer combo system gives a skilled player a reason to
+  push for the *clean* run instead of the merely *correct* one, which is the engine of
+  "one more round." The guardrail is the hierarchy: combos must reward **skill already
+  demonstrated**, never substitute for it.
+- `TODO:` define the expanded multiplier stack (accuracy × speed × chain), its caps, and
+  how it interacts with the v1 1.5× streak multiplier. ❓ whether expanded combos feed
+  **challenge-ladder objectives** (see Seasons below).
+
 ### Risk vs. reward modifiers
 
 Voluntary, player-chosen ways to **increase difficulty for greater rewards** (this is
@@ -159,6 +169,39 @@ Recognition for the Achiever/Master archetypes. Candidate categories:
 
 > Daily/weekly challenges and additional game modes that build on these live in the
 > [roadmap](../roadmap.md#post-pitch-milestones).
+
+### Seasons & challenge ladders (battle-pass-style)
+
+A seasonal, **earn-by-playing** track: a ladder of tiers unlocked by accumulating
+season XP from ordinary play plus rotating objectives (e.g. *land 20 PERFECTs above
+5 kHz*, *clear a daily-seed run with a 10-streak*). It sits on top of the existing
+live-ops challenges ([daily seed](server-database.md#daily-seed--the-natural-first-online-feature),
+weekly objectives) and unlock paths (themes, modes), bundling them into a single
+timed progression with a visible "next reward" carrot.
+
+- **Loop / archetype:** drives the **session** and **long-term** loops; serves
+  **Achievers** (track completion), **Competitors** (ladder placement), and **Explorers**
+  (themed/unlockable tier rewards). The objectives reuse the **combo expansion** and
+  **risk/reward** mechanics above as their challenge content.
+- **Guiding question:** yes — a fresh, finite "play to reach the next tier" track is the
+  single most proven "come back tomorrow / one more round" engine in modern games,
+  *because the reward is always one round closer*. It earns its place **only** under the
+  ethos guardrail below.
+- **❓ Ethos guardrail (proposed, pending sign-off):** season rewards should be
+  **cosmetic / recognition only** — scope+HUD themes, titles, badges, score-chase
+  prestige. The argument: a season track that gated levels, audio sources, training
+  content, or handed out XP/skill shortcuts would let a player *buy or grind past* the ear
+  training they came for, working against the design hierarchy (Skill/Education) and the
+  product's honest-training promise. Recorded as the recommended constraint, **not yet
+  locked**. Earn-by-playing is a **mechanic**; whether a *paid* premium season track ever
+  exists is a **business-model question** — see [monetization spec](monetization.md), not
+  here.
+- ❓ **OPEN:** does the track ever expire-and-reset (FOMO pressure) or stay
+  catch-up-friendly? Reset cadence and timezone tie into the daily-seed rollover
+  (`TODO:` in [server & database spec](server-database.md#daily-seed--the-natural-first-online-feature)).
+  `TODO:` define season length, the tier→reward table, and how season XP relates to the
+  global profile XP (separate counter, presumably — it must not perturb the locked
+  difficulty curve).
 
 ## Open questions (gameplay-specific)
 

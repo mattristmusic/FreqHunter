@@ -17,6 +17,7 @@ before implementation begins.
 | [specs/ux.md](specs/ux.md) | User experience: interaction model, HUD layout, controls, feedback, player flows. |
 | [specs/web.md](specs/web.md) | Marketing / landing website. |
 | [specs/server-database.md](specs/server-database.md) | Online leaderboard backend (API + database). Post-pitch milestone. |
+| [specs/monetization.md](specs/monetization.md) | Business model / F2P evaluation: freemium recommendation, rejected mechanics, open questions. Not v1. |
 | [specs/telemetry.md](specs/telemetry.md) | Curve-tuning metrics: guess-error/tier/time-to-commit/drop-off to tune the fixed curve (not runtime DDA). Spec stage. |
 | [design/design-system.md](design/design-system.md) | Visual design system: palette, typography, motion, component language. |
 | [design/wireframes/README.md](design/wireframes/README.md) | Screen-by-screen wireframes. |
