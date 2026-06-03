@@ -73,7 +73,67 @@ The DSP pushes spectrum data to the GLX scope via a property; the scope's draw l
 reads it on redraw.
 
 > ❓ **OPEN — Reflex licensing:** confirm terms for plugin distribution before
-> committing to the stack. Flag for the pitch.
+> committing to the stack. Flag for the pitch. (This is the *runtime-distribution* right
+> for Reflex — distinct from the *end-user product* license, which is the
+> [licensing spec](licensing.md).)
+
+## Game ↔ DSP control contract
+
+The [integration shape](#integration-shape) above only specifies **one direction** of the
+layer crossing — the DSP pushes spectrum frames *up* to the GLX scope. The **control
+direction** (game logic *down* into the audio-thread DSP) is the other half of the
+contract and is specified here.
+
+- **Round state machine ownership.** The round SM
+  ([gameplay → round state machine](gameplay.md#round-state-machine)) is **game-state
+  logic**, not audio. It lives on the UI/message thread alongside the Reflex Data
+  `PropertySet`, **not** on the audio thread. The DSP Core is a dumb executor: it filters,
+  generates pink noise, and produces spectrum frames; it does not own game flow.
+- **What crosses down.** On **HIDE**, the game logic must hand the DSP: the new **target
+  frequency** (drawn by the [target RNG](dsp.md#target-frequency-rng)) and the level's
+  **(Q, gain)** ([level mapping](dsp.md#level--q-gain-mapping)). On a **source switch** or
+  **trim** change, the new source/trim. On **bypass A/B**, the boost on/off.
+- **Real-time-safe hand-off.** This control path crosses *onto* the audio thread, so it is
+  bound by the same [RT rules](dsp.md#real-time-safety-non-negotiable) as the spectrum
+  path: **no locks, no allocation** on the audio thread. Pass parameter changes via the
+  same class of mechanism as the DSP→UI path (lock-free single-writer queue or
+  double-buffered snapshot), with the DSP applying them at block boundaries and
+  **smoothing** them ([dsp → smoothing](dsp.md#peaking-eq-filter)) to stay click-free.
+
+`TODO:` decide who **draws the target** — the RNG is DSP-Core code, but the *seed* must be
+game-owned (ranked play needs a [seed-deterministic round](dsp.md#-cross-spec-conflict--content-aware-selection-vs-server-side-anti-cheat)).
+Likely: game logic owns the seed and calls the (pure, RT-safe) RNG, then ships the
+resulting target down. `TODO:` pin the exact hand-off primitive (mirror whatever the
+spectrum path uses) and where round-advance is triggered (commit → SCORE → HIDE).
+
+## Parameter tree & host-facing state
+
+JUCE owns the parameter tree and the DAW-facing plugin state. Two host contracts are
+referenced across the docs but never defined; both are specified (as stubs) here.
+
+### DAW automation surface
+
+`TODO:` define the **parameter tree** — the list of host-visible/automatable parameters,
+their ranges, defaults, and labels. Open design question to resolve first: FreqHunter is a
+*game*, not a mixing EQ, so it may intentionally expose **little or nothing** automatable
+(progression is global, not per-session — see below). Candidates to decide on: **Source
+select** (host / pink), **noise trim**, **bypass** (map to the host's standard bypass
+param?). Level/XP/score are progression read-outs, almost certainly **not** host-automatable.
+Record the decision even if it's "expose nothing but bypass" — an empty surface is still a
+contract the formats need.
+
+### Per-instance state (`getState` / `setState`)
+
+Separate from the [global progression profile](#persistence--progression--locked): a DAW
+saves/restores each plugin instance with the session. The profile spec says what does **not**
+go here (progression); this defines what **does**.
+
+`TODO:` define the per-instance state blob: likely **source select**, **noise trim**, and
+**bypass A/B** — the per-track settings a user expects to persist when they reopen a
+project. Explicitly **excluded:** XP / level / streak (those are global, by the
+[persistence rule](#persistence--progression--locked)) and entitlement (that's the
+[licensing spec](licensing.md)). `TODO:` decide whether an in-progress round is restored or
+a fresh round starts on project reload (lean: fresh round).
 
 ## System requirements & performance budget
 
@@ -121,6 +181,21 @@ in a single user-level profile rather than baked into each plugin instance's sta
 - Corrupted profile file — attempt recovery (e.g. read a backup), or reset to defaults?
 - Permissions error (can't write profile) — warning dialog, silent fallback to in-memory state, or crash?
 - DSP or audio thread crash — can we detect and restart gracefully, or propagate to host?
+
+## Licensing & entitlement
+
+Whether this install is a **paid copy, trial, or demo** is checked at load. The full
+mechanism — provider (**[IndieKey](https://indiekey.io/)**), activation flow, offline
+grace, and storage — is owned by the [licensing spec](licensing.md). The shell's job:
+
+- **Check entitlement at load** and select the demo vs. full surface accordingly (what the
+  demo gates is the [monetization free/paid boundary](monetization.md#open-business-model-questions-need-a-human-decision--not-resolved-here)).
+- **Store entitlement separately from the global profile.** License state is **not
+  progression** — it must not live in the [profile JSON](#persistence--progression--locked),
+  so it can't be granted by editing the save file. See
+  [licensing → where entitlement is stored](licensing.md#where-entitlement-is-stored--separate-from-progression).
+- **Not v1 scope** — a demo build (always-Demo) could aid the pitch; activation lands near
+  commercial launch with [monetization](monetization.md) and the release `TODO:`s below.
 
 ## Platform-specific details
 

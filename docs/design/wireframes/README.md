@@ -44,11 +44,11 @@ Three zones, cabinet-style — everything readable at a glance, no nested menus 
 
 - `TODO:` **Title / attract screen** — "insert coin" idle state.
 - `TODO:` **Reveal moment** — target shown, distance feedback (depends on the open
-  reveal-feedback question in the [UX spec](../specs/ux.md)).
+  reveal-feedback question in the [UX spec](../../specs/ux.md)).
 - `TODO:` **Level-up banner** — full-screen takeover.
 - `TODO:` **Settings / source select** — host signal vs. pink noise + trim, without
   cluttering the cabinet layout.
-- `TODO:` **Leaderboard** (post-pitch) — see [server & database spec](../specs/server-database.md).
+- `TODO:` **Leaderboard** (post-pitch) — see [server & database spec](../../specs/server-database.md).
 
 ## Adding wireframe images
 
@@ -60,4 +60,4 @@ Drop image files in this folder (e.g. `hud.png`, `reveal.png`) and embed them he
 
 ## Related
 
-- [UX spec](../specs/ux.md) · [Design system](../design-system.md)
+- [UX spec](../../specs/ux.md) · [Design system](../design-system.md)

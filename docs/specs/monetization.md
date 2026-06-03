@@ -120,11 +120,15 @@ silently:
   This intersects the **🔒 LOCKED** audio-source decision, so it must not change *what*
   the sources are or how detection works — only *entitlement* to them. Needs sign-off
   precisely because it brushes a locked decision.
-- **`app.md` shell** — add a **monetization / entitlement note**: a license/entitlement
-  state (free vs. paid, and any pack unlocks) checked at load. The global JSON profile
-  ([persistence](app.md#persistence--progression--locked)) is the natural place for
-  *earned* cosmetics, but **license entitlement is not progression** and should be stored
-  separately so it can't be spoofed by editing the profile. Also: **distribution channel**
+- **Entitlement mechanism → now owned by the [licensing spec](licensing.md)** (provider:
+  IndieKey). The earlier proposal to add an entitlement note to `app.md` is **applied**:
+  the [app shell checks entitlement at load](app.md#licensing--entitlement) and the
+  [licensing spec](licensing.md#where-entitlement-is-stored--separate-from-progression)
+  owns the rule that **license entitlement is not progression** and is stored separately
+  from the [profile JSON](app.md#persistence--progression--locked) so it can't be spoofed
+  by editing the save file. *Earned* cosmetics may live with progression; *purchased*
+  entitlement does not. (This spec still owns **what's sold vs. free** — licensing only
+  enforces it.) Also: **distribution channel**
   (direct vs. plugin marketplace such as Plugin Alliance / Splice) drives revenue share
   and interacts with the existing ❓ **Reflex licensing** open question — they should be
   decided together.
@@ -162,6 +166,7 @@ silently:
 ## Related
 
 - [Design principles](../design-principles.md) (the lens) ·
+  [Licensing spec](licensing.md) (the entitlement mechanism — IndieKey) ·
   [Gameplay → future systems](gameplay.md#future-systems-post-v1) (the engagement layer:
   seasons, combos, achievements, unlocks) ·
   [App spec](app.md) (shell, persistence, distribution, Reflex licensing) ·

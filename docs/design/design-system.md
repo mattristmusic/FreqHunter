@@ -19,6 +19,26 @@ the game screen. This doc captures the tokens and rules; layouts live in the
 - The pitch deck HTML is the existing reference implementation of the look; Figma work
   should match it unless intentionally evolving it.
 
+### Token export format (Figma → Reflex GLX)
+
+The tables below are the *human-readable* contract, but the **machine format** that the
+Reflex++ GLX UI actually consumes is a separate, currently-undefined contract — and the
+[roadmap's day-4 "live-tune via stylesheet hot reload"](../roadmap.md#to-pitch--7-days)
+depends on it existing.
+
+`TODO:` define:
+
+- **The stylesheet/token file** Reflex GLX loads — its format (Reflex's own stylesheet
+  syntax? a generated JSON/header of tokens?), location, and whether it's **checked into
+  Git** (it should be, as the implemented source of truth).
+- **The naming convention** mapping these token names (`bg`, `cyan`, `magenta`, motion
+  durations…) to Reflex GLX style identifiers, so a value here has exactly one name there.
+- **The Figma → file path** — manual transcription for now, or an export step? (The Figma
+  link itself is the `TODO:` above.) Keep the rule: **when Figma and this file diverge, the
+  file Reflex loads wins** — it's what ships.
+- **Hot-reload mechanics** — what Reflex watches and re-reads live, so palette/motion edits
+  show without recompiling ([app spec → why Reflex](../specs/app.md#why-reflex-for-the-ui)).
+
 ## Palette
 
 | Token | Hex / value | Use |

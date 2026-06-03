@@ -180,10 +180,35 @@ The DSP Core runs on the audio thread. On that thread:
 - **Buffer size changes** — how does spectrum analysis adapt if the host changes buffer size? Pre-allocate for max size?
 - **Plugin suspend/resume** — state of the filter and audio buffers on suspend; do we retain or reset?
 
+## Transport & signal presence
+
+The game runs on the audio thread processing the carrier, but the relationship between the
+**DAW transport** (playing / stopped) and the **playable loop** is its own contract — and
+the most basic "can I play right now?" question. It differs by source:
+
+- **Host-insert carrier:** the player only hears the boost when **audio is flowing**. With
+  the transport stopped (or a silent passage), there's nothing to hunt. `TODO:` define the
+  behavior — does GUESS/commit stay enabled on a frozen last-spectrum, or does the round
+  pause until signal returns? What does the scope show on silence (flat line / "no signal"
+  hint)?
+- **Pink-noise carrier:** the internal generator should run **independently of transport**,
+  so the player can practice with playback stopped (the clean training bed doesn't need the
+  DAW rolling). `TODO:` confirm the generator is driven by the audio callback regardless of
+  transport state, and define what happens if a host stops calling `processBlock` entirely
+  when stopped (some hosts do) — fall back to a UI-thread tick, or accept "needs transport"?
+- **Signal-presence detection:** `TODO:` decide whether to gate the loop on an input-level
+  floor (avoid "scoring" against dead air on the insert path) and how that interacts with
+  the [content-aware target selection](#selection-strategy--design-space-experimental)
+  dead-spot problem.
+
+This is distinct from the per-callback I/O edge cases below (sample rate, buffer size,
+suspend) — it's about *whether there's anything to play*, not how a block is processed.
+
 ## Open questions
 
 - ❓ Interpolation easing for Q/gain (linear vs. eased) — A/B-test.
 - ❓ Target frequency range and distribution bounds.
+- ❓ Transport-stopped behavior on the host-insert carrier (pause vs. frozen spectrum).
 
 ## Related
 
