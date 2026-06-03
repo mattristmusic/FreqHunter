@@ -1,1 +1,63 @@
 # FreqHunter
+
+> 🎯 **A gamified EQ ear-training audio plugin.** Train your ears like an arcade
+> cabinet trains your reflexes: the plugin hides an EQ boost at a secret frequency,
+> you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower,
+> ever-subtler targets.
+
+[![status](https://img.shields.io/badge/status-pre--implementation-orange)](docs/README.md)
+[![spec](https://img.shields.io/badge/spec-v0.2%20workshop%20draft-blueviolet)](docs/overview.md)
+
+---
+
+## ⚠️ Project status
+
+**Pre-implementation / spec stage.** This repository currently contains
+**documentation only** — no source code, build system, or tooling yet. The specs
+below define the product before code lands. If you're here to build or run the
+plugin: it doesn't exist as code yet.
+
+## The loop
+
+Every round is a four-beat arcade loop:
+
+1. **HIDE** — a peaking filter boosts one random frequency (Q + gain set by level); target stays secret.
+2. **LISTEN** — audition the colored signal (optional A/B vs. bypass) on a log-scale spectrum.
+3. **GUESS** — click/drag on the spectrum; a crosshair snaps to a frequency; commit to lock it in.
+4. **SCORE** — scored by **octave distance** from the target (pitch-fair across the spectrum) → XP.
+
+Climb 20 levels as the filter narrows (Q 0.5 → 5.0) and quiets (gain 18 dB → 0.5 dB),
+with an exponential XP wall (~300 → ~4000). Late-'80s arcade coin-op aesthetic throughout.
+
+## Documentation
+
+Start at the **[docs index](docs/README.md)**. Key entry points:
+
+| Doc | What's in it |
+| --- | --- |
+| [Overview](docs/overview.md) | Concept, game loop, scoring, difficulty — the design source of truth (Markdown). |
+| [DSP spec](docs/specs/dsp.md) | Filter, target RNG, level→(Q,gain) mapping, audio source, real-time safety. |
+| [App spec](docs/specs/app.md) | Plugin shell: JUCE host, parameters, formats, Reflex++ embed, persistence. |
+| [UX spec](docs/specs/ux.md) | Interaction model, HUD, feedback, player flows. |
+| [Web spec](docs/specs/web.md) | Marketing / landing site. |
+| [Server & database spec](docs/specs/server-database.md) | Online leaderboard (post-pitch milestone). |
+| [Design system](docs/design/design-system.md) | Palette, type, motion, visual language. |
+| [Wireframes](docs/design/wireframes/README.md) | Screen layouts. |
+| [Pitch deck](docs/pitch/freq_hunter_spec.html) | The styled HTML spec (v0.2). Download + open in a browser to view. |
+
+> 📄 The pitch deck is a self-contained HTML file — GitHub shows it as raw markup.
+> Download it and open in a browser to see the styled version.
+
+## Tech stack (planned)
+
+- **JUCE** — plugin host shell (VST3 / AU / AUv3 / CLAP), parameter tree, DAW lifecycle.
+- **DSP Core (C++)** — peaking EQ, target RNG, difficulty mapping; real-time-safe, UI-decoupled.
+- **Reflex++** — GPU-native game UI (spectrum scope, HUD, arcade juice) embedded inside JUCE.
+
+See the [App spec](docs/specs/app.md) for the migration path from the JUCE prototype.
+
+## Contributing
+
+- Default branch is `main`; work on feature branches.
+- The [docs overview](docs/overview.md) is the design source of truth — surface conflicts rather than diverging silently.
+- Respect **locked** vs. **open** decisions in the specs; don't resolve open questions unilaterally.

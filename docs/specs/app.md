@@ -1,0 +1,95 @@
+# App Spec — Plugin Shell & Architecture
+
+The "app" is the audio plugin itself: the host shell that DAWs load, the parameter
+tree, the embedded game UI, and the persistence layer. This doc covers the overall
+architecture and the **migration path** from an existing JUCE prototype to a hybrid
+**JUCE + Reflex++** stack.
+
+> Status: spec stage. The names below (`PluginProcessor`, `SpectrumComponent`, etc.)
+> are **spec names for future code** — no source tree exists yet.
+
+## Plugin formats
+
+Ships as **VST3 / AU / AUv3 / CLAP**. A single C++ stack.
+
+## Migration philosophy
+
+There is already a working **JUCE prototype**. Reflex++ is modular and ships a JUCE
+integration path, so **nothing is thrown away** — Reflex is adopted incrementally.
+JUCE keeps owning the plugin shell and audio lifecycle; Reflex takes over the UI with
+a GPU-native, hot-reloadable stack.
+
+## Layered architecture
+
+| Layer | Owns | Notes |
+| --- | --- | --- |
+| **JUCE — Plugin Host Shell** | VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle | Owns the window initially. Existing `PluginProcessor` DSP lives here. |
+| **DSP Core (C++)** | Peaking EQ filter, target RNG, level→(Q,gain) mapping | Real-time-safe, UI-decoupled, portable. See [DSP spec](dsp.md). |
+| **Reflex++ GLX — Game UI** | Spectrum scope, HUD, arcade feedback | GPU-rendered, no webview. Embedded via `Reflex::System::Window` in the JUCE component. |
+| **Reflex++ Data — Game State** | XP, level, streak, thresholds | Introspectable `PropertySet`s, serialized to JSON for save/restore. |
+
+## Prototype → target component mapping
+
+| Prototype (JUCE) | Target stack | Role |
+| --- | --- | --- |
+| `PluginProcessor` | Keep in JUCE + DSP Core | Filter, audio I/O, parameter tree |
+| `SpectrumComponent` | Reflex GLX canvas widget | Log-scale scope, click/drag guessing, glow trace |
+| `XPManager` | Reflex Data `PropertySet` | XP/level/streak, thresholds, difficulty scaling |
+| `PluginEditor` | Reflex GLX root view | HUD layout, feedback, game-state coordination |
+
+## Why Reflex++ for the UI
+
+- **Hot reload** — live stylesheet editing, no recompile; iterate the arcade look in
+  real time (huge during workshop / pitch week).
+- **GPU UI, no webview** — glow, scanlines, and the scope are cheap on GPU; one set of
+  state, not two; ~2.5 MB binary footprint.
+- **Data-driven state** — `PropertySet` → JSON serialization is built in and maps
+  cleanly to `XPManager` fields; save/restore for free.
+- **Async workers** — spectrum analysis off the audio thread; `AttachAwait` ties tasks
+  to UI lifetime, so no stalls and no leaks on view destroy.
+
+## Integration shape
+
+From the Reflex JUCE tutorial — JUCE owns `main`, so Reflex links as
+`ReflexTargetLibrary` (the path for apps that supply their own entry point):
+
+```cpp
+// Main.cpp — JUCEApplication boots Reflex's hot-reload machinery
+Bootstrap::Global global;   // REFLEX_BOOTSTRAP_TYPE_APP defined
+
+// MainComponent.cpp — embed a Reflex window in the editor, keep sizes synced
+auto window = New<Reflex::System::Window>();
+embedAndTrackSize(window);
+
+// reflex_view_demo.cpp — return your root game view
+GLX::Object& CreateReflexView() {
+    return BuildFreqHunterHUD();   // scope + HUD + controls
+}
+```
+
+The DSP pushes spectrum data to the GLX scope via a property; the scope's draw lambda
+reads it on redraw.
+
+> ❓ **OPEN — Reflex licensing:** confirm terms for plugin distribution before
+> committing to the stack. Flag for the pitch.
+
+## Persistence & progression 🔒 LOCKED
+
+Progression is **global across instances**, not per-session. XP, level, and streak live
+in a single user-level profile rather than baked into each plugin instance's state.
+
+- **v1 — Local global profile:** one JSON profile in an app-support directory,
+  read/written by every instance via Reflex Data `PropertySet` → JSON. "Your XP
+  follows you everywhere."
+- **Max-XP merge on save:** reconcile on save so two open instances can't lose
+  progress.
+- **Not per-instance:** don't bake progression into per-instance plugin state.
+- **Next (post-pitch):** an online leaderboard — see [server & database spec](server-database.md).
+
+`TODO:` define the JSON profile schema (fields, versioning) and the app-support
+directory path per platform.
+
+## Related
+
+- [Overview](../overview.md) · [DSP spec](dsp.md) · [UX spec](ux.md)
+- [Server & database spec](server-database.md)

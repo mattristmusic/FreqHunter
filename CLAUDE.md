@@ -17,13 +17,24 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 
 | Path | Purpose |
 | --- | --- |
-| `README.md` | One-line stub (`# FreqHunter`). |
-| `freq_hunter_spec.html` | **The source of truth.** A self-contained, styled HTML spec (v0.2, "workshop draft") describing concept, aesthetic, gameplay, architecture, roadmap, and open questions. |
+| `README.md` | Entry point: pitch, status, and links into the docs. |
 | `CLAUDE.md` | This file. |
+| `docs/README.md` | Docs index / table of contents. |
+| `docs/overview.md` | **The design source of truth** (Markdown): concept, game loop, scoring, difficulty, decisions. |
+| `docs/specs/dsp.md` | DSP Core: filter, target RNG, level→(Q,gain), audio source, real-time safety. |
+| `docs/specs/app.md` | Plugin shell & architecture: JUCE host, formats, Reflex++ embed, persistence. |
+| `docs/specs/ux.md` | Interaction model, HUD, controls, feedback, player flows. |
+| `docs/specs/web.md` | Marketing / landing site. |
+| `docs/specs/server-database.md` | Online leaderboard backend (post-pitch milestone). |
+| `docs/design/design-system.md` | Palette, typography, motion, visual language. |
+| `docs/design/wireframes/README.md` | Screen layouts (ASCII sketch + TODO for images). |
+| `docs/pitch/freq_hunter_spec.html` | The original self-contained styled HTML pitch deck (v0.2). Kept as the presentation artifact. |
 
-When the product design is in question, **read `freq_hunter_spec.html`** — it is the
-authoritative design document. It is a standalone HTML file (inline CSS, no build step);
-open it in a browser or read the markup directly.
+When the product design is in question, **read `docs/overview.md`** (and the relevant
+per-area spec) — the Markdown docs are the maintained, authoritative copy. The HTML deck
+at `docs/pitch/freq_hunter_spec.html` is the rendered presentation; when it and the
+Markdown disagree, the Markdown wins. (The HTML is a standalone file with inline CSS —
+GitHub shows it as raw markup, so download and open it in a browser to view it styled.)
 
 ## Product concept (from the spec)
 
@@ -99,8 +110,9 @@ This section is aspirational until code lands — update it once the actual proj
 
 ## Conventions for AI assistants
 
-- **Treat `freq_hunter_spec.html` as the design source of truth.** If a request conflicts with
-  it, surface the conflict rather than silently diverging.
+- **Treat the `docs/` Markdown as the design source of truth** (`docs/overview.md` plus the
+  per-area specs). The HTML deck is the presentation; the Markdown is canonical. If a request
+  conflicts with the specs, surface the conflict rather than silently diverging.
 - **Don't invent project structure.** There is no C++ source yet; verify what exists before
   referencing files like `PluginProcessor` as if they're present in the repo (they're spec
   names for future code).
