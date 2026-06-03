@@ -22,6 +22,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `docs/README.md` | Docs index / table of contents. |
 | `docs/overview.md` | **The design source of truth** (Markdown): concept, game loop, scoring, difficulty, decisions. |
 | `docs/roadmap.md` | Build plan: 7-day workshop sprint to pitch + post-pitch milestones. |
+| `docs/specs/gameplay.md` | **Authoritative mechanics:** round state machine, scoring math, streak/XP economy, level progression. |
 | `docs/specs/dsp.md` | DSP Core: filter, target RNG, level→(Q,gain), audio source, real-time safety. |
 | `docs/specs/app.md` | Plugin shell & architecture: JUCE host, formats, Reflex++ embed, persistence. |
 | `docs/specs/ux.md` | Interaction model, HUD, controls, feedback, player flows. |

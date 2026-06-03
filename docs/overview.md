@@ -1,8 +1,11 @@
 # FreqHunter — Overview
 
-> **Design source of truth.** This document distills the product design from the
-> v0.2 pitch deck ([`pitch/freq_hunter_spec.html`](pitch/freq_hunter_spec.html))
-> into maintainable Markdown. When the deck and this doc disagree, this doc wins.
+> **Design source of truth (summary level).** This document distills the product
+> design from the v0.2 pitch deck
+> ([`pitch/freq_hunter_spec.html`](pitch/freq_hunter_spec.html)) into maintainable
+> Markdown. When the deck and this doc disagree, this doc wins. For the **detailed
+> mechanics** (state machine, scoring math, XP economy, edge cases) see the
+> [gameplay spec](specs/gameplay.md).
 
 ## Concept
 
@@ -89,6 +92,6 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
 
 ## Related specs
 
-- [DSP](specs/dsp.md) · [App / plugin shell](specs/app.md) · [UX](specs/ux.md)
+- [Gameplay](specs/gameplay.md) (detailed mechanics) · [DSP](specs/dsp.md) · [App / plugin shell](specs/app.md) · [UX](specs/ux.md)
 - [Design system](design/design-system.md) · [Wireframes](design/wireframes/README.md)
 - [Web](specs/web.md) · [Server & database](specs/server-database.md)

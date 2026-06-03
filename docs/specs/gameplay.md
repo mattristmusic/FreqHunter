@@ -1,0 +1,121 @@
+# Gameplay Spec — Mechanics & Systems
+
+The detailed game-design rules: the round state machine, scoring math, streak and XP
+economy, and level progression. This is the **authoritative mechanics spec**;
+[overview.md](../overview.md) is the at-a-glance summary, [ux.md](ux.md) covers how it
+*feels* to play, and [dsp.md](dsp.md) covers the audio implementation of difficulty.
+
+> Status: spec stage. Tiers, thresholds, and curves come from the pitch deck; `TODO:`
+> and ❓ mark the numbers/rules still to be locked.
+
+## Round state machine
+
+Each round runs the four-beat loop, then loops back:
+
+```
+        ┌──────────────────────────────────────────────────┐
+        ▼                                                    │
+  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐ │
+  │  HIDE    │──▶│  LISTEN  │──▶│  GUESS   │──▶│  SCORE   │─┘
+  │ plant    │   │ audition │   │ crosshair│   │ reveal + │
+  │ target   │   │ A/B      │   │ + commit │   │ XP + next│
+  └──────────┘   └──────────┘   └──────────┘   └──────────┘
+```
+
+| State | Enter condition | What's true | Exit |
+| --- | --- | --- | --- |
+| **HIDE** | New round begins | Target frequency drawn (secret); filter set to level's (Q, gain). Audio runs but target is hidden. | Auto → LISTEN |
+| **LISTEN** | — | Player auditions colored signal; may A/B against bypass freely. No time limit (`TODO:` confirm). | Player starts guessing |
+| **GUESS** | Player interacts with scope | Crosshair tracks a frequency; not yet locked. Player may keep auditioning. | Player **commits** |
+| **SCORE** | Commit | Octave distance computed → tier → XP applied; streak updated; target revealed. | Auto → HIDE (next round) |
+
+`TODO:` decide whether LISTEN and GUESS are distinct states or one combined "play"
+state (the player can audition and move the crosshair interchangeably until commit).
+`TODO:` is there a per-round timer, or is the game untimed?
+
+## Scoring
+
+Scoring is by **octave distance** from the target, so it's **pitch-fair** across the
+spectrum (being 100 Hz off matters far more at 200 Hz than at 10 kHz).
+
+### Octave-distance formula
+
+```
+distance_octaves = | log2(guess_hz / target_hz) |
+```
+
+The absolute value means over- and under-guessing by the same musical interval score
+identically. Tier is then the band the distance falls into:
+
+| Tier | XP | Condition (octave distance) |
+| --- | --- | --- |
+| **PERFECT** | **+100** | ≤ 1/12 octave (a semitone) |
+| **GOOD** | **+50** | ≤ 1/3 octave |
+| **CLOSE** | **+10** | ≤ 1 octave |
+| **MISS** | **−5** | > 1 octave |
+
+- Bands are **inclusive at the boundary** and checked tightest-first (a guess exactly
+  1/12 octave away is PERFECT, not GOOD). `TODO:` confirm boundary handling.
+- The multiplier (below) applies to the **awarded XP** of the round.
+
+> ❓ **OPEN — Negative XP:** keep the −5 MISS penalty, or does losing XP feel
+> punishing enough to kill the loop? Worth play-testing both. If removed, MISS = 0 XP.
+
+`TODO:` clamp behavior — can total XP/score go negative, or is it floored at 0?
+
+## Streak & multiplier
+
+- **Arming:** three correct guesses **in a row** arm a **1.5× XP multiplier**.
+- **Duration:** the multiplier stays active on all subsequent XP **until the next miss**.
+- **"Correct" definition:** `TODO:` confirm which tiers count toward a streak —
+  presumably PERFECT/GOOD/CLOSE (any non-MISS), with MISS breaking it.
+- **Breaking:** a MISS resets the streak counter to 0 and disarms the multiplier.
+- The combo counter is front-and-center HUD candy — it's the "one more round" hook
+  (see [ux.md](ux.md)).
+
+`TODO:` does the multiplier itself stack/grow beyond 1.5× on longer streaks, or is it a
+flat 1.5× once armed? (Spec says flat 1.5×.) `TODO:` does the multiplier apply to the
+round that *arms* it, or only to subsequent rounds?
+
+## XP economy & level progression
+
+- XP earned per round = `tier_xp × (1.5 if multiplier active else 1.0)`.
+- XP **banks toward the next level**. Reaching the level's XP-to-advance threshold
+  triggers a **level-up** (full-screen banner — see [ux.md](ux.md)).
+- There are **20 levels**. Each level raises difficulty (filter narrows + quiets) and
+  the XP wall.
+
+| Parameter | Level 1 | Level 20 | Notes |
+| --- | --- | --- | --- |
+| Q factor | 0.5 (wide) | 5.0 (narrow) | Interpolated per-level — see [dsp.md](dsp.md) |
+| Boost gain | 18 dB | 0.5 dB | Interpolated per-level — see [dsp.md](dsp.md) |
+| XP to advance | ~300 | ~4000 | **Exponential** wall |
+
+`TODO:` lock the exponential XP-to-advance curve (formula or per-level table from ~300
+→ ~4000). `TODO:` define carry-over: does surplus XP roll into the next level, or does
+each level's bar start fresh? `TODO:` can the player de-level (e.g. if negative XP
+drops them below a threshold)? Assume **no de-leveling** unless decided otherwise.
+
+## End state
+
+- At **level 20**, what happens after the final threshold? `TODO:` define —
+  endless mode at max difficulty, a "victory" state + score chase, or prestige/reset.
+
+## Transfer (design intent)
+
+The mechanics exist to train real critical-listening skill: octave-fair scoring,
+ever-narrower Q, and ever-subtler gain push the ear to localize boosts faster and more
+precisely — the actual product value, not just a score.
+
+## Open questions (gameplay-specific)
+
+- ❓ Negative XP / MISS penalty (above).
+- ❓ Which tiers count toward a streak; whether the arming round gets the multiplier.
+- ❓ Timed rounds vs. untimed.
+- ❓ Guess input model — click-to-commit vs. drag-to-confirm ([ux.md](ux.md)).
+- ❓ Reveal verbosity — exact target Hz + cents distance vs. vague ([ux.md](ux.md)).
+
+## Related
+
+- [Overview](../overview.md) (summary) · [UX spec](ux.md) (feel/interaction) ·
+  [DSP spec](dsp.md) (filter, difficulty mapping) · [Roadmap](../roadmap.md)

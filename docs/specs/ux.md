@@ -26,7 +26,8 @@ controls, and the feedback that makes the loop addictive. Visual styling lives i
 4. **SCORE** — the result tier (PERFECT/GOOD/CLOSE/MISS) fires with feedback, XP
    updates, the target is revealed, and the next round loads.
 
-See [overview.md](../overview.md) for scoring tiers and the streak multiplier.
+See the [gameplay spec](gameplay.md) for the round state machine, scoring tiers, and
+the streak multiplier rules; [overview.md](../overview.md) for the summary.
 
 ## HUD layout
 
