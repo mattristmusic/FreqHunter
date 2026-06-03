@@ -81,8 +81,8 @@ See [wireframes](../design/wireframes/README.md) for the layout sketch.
 | --- | --- |
 | **Audition** | Play the colored (filtered) signal. |
 | **Bypass (A/B)** | Toggle the EQ boost off to hear the **unfiltered version of the active source** (colored vs. clean). This compares filtered vs. unfiltered audio — it does **not** switch sources, so in pink-noise mode it A/Bs clean vs. boosted pink noise, not the host signal (see [DSP spec → audio source](dsp.md#audio-source--locked)). |
-| **Spectrum click/drag** | Move the crosshair to a candidate frequency. |
-| **Commit** | Lock in the current crosshair frequency as the guess. |
+| **Spectrum hover / drag** | Preview the guess: a bell curve tracks the cursor (desktop hover; touch drag). |
+| **Commit** | Lock in the current frequency — a **click** (desktop) or **lift / drop** (touch). |
 | **Source select** | Choose host insert signal vs. internal pink noise (see [DSP spec](dsp.md)). |
 
 `TODO:` define keyboard shortcuts / MIDI CC mappings for Audition, Bypass, Commit, and Source Select so keyboard-only and MIDI-controller players can interact fully.
@@ -95,16 +95,28 @@ See [wireframes](../design/wireframes/README.md) for the layout sketch.
 - **Level-up:** full-screen takeover banner.
 - **Miss:** red glitch + buzzer.
 
+> **Prototype baseline (as built):** the result flashes the guess bell by tier —
+> **PERFECT green · GOOD blue · CLOSE orange · MISS red** — for ~300 ms. (Hue-dependent;
+> see the color-blind accessibility `TODO:` below.)
+
 Styling/timing of these effects: [design system](../design/design-system.md).
 
 ## Open questions
 
-> ❓ **Guess input** — single click-to-commit, or drag-to-confirm with a hold?
-> Drag gives a "scrubbing for it" feel that suits the arcade vibe. **Undecided.**
+> ✅ **Guess input — resolved (from the prototype):** the player **hovers** the scope to
+> preview a bell curve that tracks the cursor, then **clicks to lock** the frequency. On a
+> touchscreen (iOS / AUv3) the equivalent is **drag-and-drop** — drag to move the bell,
+> lift to commit. *Note:* the current prototype also (incorrectly) re-submits a guess on
+> every mouse-drag event; the intended model is **one commit per click / drop**, so the
+> drag-fires-continuously behavior is a bug to fix, not the design.
 
 > ❓ **Reveal feedback** — show the exact target frequency + the player's distance in
 > cents, or keep it vague to push pure ear training? Leaning toward showing it
 > (it teaches), but **undecided.**
+> **Prototype baseline (as built):** reveals the target as a **white bell curve for ~1 s
+> on GOOD / CLOSE / MISS, but not on PERFECT** (your own bell already sits on it). Earlier
+> builds drew a cyan vertical line instead. Still **open**: whether to also surface the
+> exact Hz + cents distance.
 
 > ❓ **Negative XP** — does the −5 miss penalty feel motivating or punishing? Affects
 > how a miss is presented. **Undecided** (see [overview](../overview.md)).
@@ -122,6 +134,10 @@ and trim are surfaced without cluttering the cabinet layout.
 - Contrast and readability audit (WCAG 2.1 AA minimum recommended).
 
 `TODO:` guess visualization — when a player commits, does the guess show on the scope (e.g. a crosshair marker, a vertical line, or a band)? Is it cleared on the next round or persists as a memory aid?
+
+> **Prototype baseline (as built):** the guess shows as a **bell curve** at the cursor (a
+> synthetic shape, *not* the live filter response), and the revealed target shows as a
+> second bell. Both clear after the ~1 s reveal / on the next round (no persistent memory aid).
 
 `TODO:` tutorial / help system — interactive tooltips, static help screen, or in-game demo round? How do new players learn?
 

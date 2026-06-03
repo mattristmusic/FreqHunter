@@ -33,6 +33,13 @@ sample-rate handling, and stereo/mono channel strategy.
 
 `TODO:` click-free source switching — define the smoothing algorithm (linear fade, equal-power crossfade, ramped gain?) and time constant (e.g. 10 ms) to switch between host signal and pink noise with no audible click or pop.
 
+> **Prototype baseline (as built):** the JUCE prototype builds the band with
+> `juce::dsp::IIR::Coefficients::makePeakFilter` (RBJ-cookbook biquad) wrapped in a
+> `ProcessorDuplicator`, followed by a **`juce::dsp::Limiter` at a 0 dB threshold** to
+> catch clipping from the large low-level boosts (up to +18 dB at level 1). One stereo
+> band; coefficients are rebuilt on every target/level change. Parameter changes are
+> **not yet smoothed** — round and source transitions can click.
+
 ## Target-frequency RNG
 
 - Picks one random frequency per round as the hidden target.
@@ -42,6 +49,16 @@ sample-rate handling, and stereo/mono channel strategy.
 
 `TODO:` define the frequency range (e.g. ~20 Hz–20 kHz, or a tighter musical range),
 the exact distribution, and whether near-duplicate consecutive targets are rejected.
+
+> **Prototype baseline (as built):** the prototype draws **content-blind** over
+> 20 Hz–20 kHz: a uniform random is **squared** (`rand²`) before mapping onto the log
+> axis — biasing targets toward **low** frequencies — and any draw landing in
+> **20–50 Hz is rejected 50 % of the time**. No consecutive-target de-duplication. Two
+> things to reconcile with the goals above: (1) the squared bias **deviates from the
+> octave-uniform ideal** (it favors lows instead of staying pitch-fair) — decide whether
+> to keep it; (2) being content-blind, it already satisfies the seed-determinism /
+> anti-cheat constraint below (it never inspects the signal) and is a concrete instance
+> of **Approach A**, not the content-aware strategies.
 
 ### Selection strategy — design space (Experimental)
 
@@ -134,6 +151,11 @@ Difficulty cranks two knobs across 20 levels:
 `TODO:` lock the interpolation function(s). Candidate: linear in level index for a
 first pass; revisit with eased curves (e.g. ease-in on gain so early levels stay
 forgiving). Document the exact formula once chosen.
+
+> **Prototype baseline (as built):** the prototype interpolates **linearly in level
+> index** for both knobs — `Q = 0.5 + (L−1)/19 × (5.0 − 0.5)` and
+> `gain = 18 + (L−1)/19 × (0.5 − 18)` dB — i.e. the "linear first pass" candidate above.
+> No easing yet.
 
 ## Audio source 🔒 LOCKED
 
