@@ -96,6 +96,99 @@ no arbitrary insert signal in the loop.
 > fair, defensible board, and it doubles as retention. `TODO:` decide seed derivation
 > (date → seed) and rollover timezone.
 
+## Candidate account & profile data model
+
+> 📋 **Source: product brain-dump ("Database Fields" worksheet), captured here so it isn't
+> lost — NOT a locked schema.** This is a wishlist of fields, not a commitment to collect
+> any of them. It deliberately spans well past the minimal [Identity](#identity) surface
+> above (a unique username + lightweight auth), so read the **data-minimization flag** at
+> the end before treating anything here as planned. Most of it is **post-pitch**, and
+> several groups are **future**, not even first-online-feature scope.
+
+Grouped as the worksheet had them:
+
+### Account & identity — ⚠️ heavy PII
+
+| Field | Note |
+| --- | --- |
+| First name / surname | Real name — only collect with a reason; the board needs a *username*, not a legal name. |
+| Email address | The one defensible contact/auth field; still personal data. |
+| Postal address | ⚠️ A leaderboard game has **no obvious need** for this — see data-minimization flag. |
+| Gender · Age | ⚠️ Marketing/demographic fields, not gameplay. Age may instead be needed as an **age-gate / minor-consent** signal (GDPR-K / COPPA), which is a *different* requirement from storing a birthdate. |
+| Date of account registration | Cohort/retention analytics; low-risk. |
+
+### Product ownership & entitlement
+
+Overlaps the existing entitlement note — license state is **not progression** and is stored
+separately from the global JSON profile
+([app spec → persistence](app.md#persistence--progression--locked),
+[monetization → entitlement](monetization.md)).
+
+| Field | Note |
+| --- | --- |
+| Serial no. | Ties to the activation/serial scheme that's still a `TODO:` in the [app spec](app.md). |
+| Date purchased (per product) | Implies a **multi-product** catalog — only meaningful if FreqHunter becomes one SKU among several. |
+| Date upgraded | Free→paid / version upgrade timestamp. |
+| Time before first use | Activation-funnel metric (purchase → first launch). |
+
+### Usage — ⚠️ overlaps the telemetry spec
+
+> These are **product analytics**, the same data-protection surface as
+> [telemetry](telemetry.md). Don't build a second, parallel usage pipeline — fold these
+> into that spec's open **collection model** (local-only vs. uploaded, anonymous vs.
+> account-linked, opt-in vs. opt-out) rather than deciding it here.
+
+| Field | Note |
+| --- | --- |
+| Total minutes spent | Engagement headline. |
+| Per-feature stats · features accessed | "Feature" is generic-CRM language; FreqHunter is one game loop. Maps better to **mode / screen usage** if/when there are multiple modes. |
+| Daily / annual logins | Frequency & retention; overlaps telemetry's drop-off signal. |
+
+### Social
+
+| Field | Note |
+| --- | --- |
+| Number of leaderboard shares | Implies a **share** action that isn't specced yet (a viral/retention hook). Capture the field only once sharing exists as a feature. |
+
+### Leaderboard — time windows
+
+The board is currently sketched as **daily-seed-first**, then a general all-time board
+([daily seed](#daily-seed--the-natural-first-online-feature)). The worksheet adds rolling
+windows: **all-time · this year · this month · this week.**
+
+- Useful: rolling windows give lapsed/new players a *reachable* board (you don't have to
+  beat a year-one champion to rank this week) — a real retention lever.
+- Cost: each window is a separate ranked query/index and interacts with the
+  **`rulesetVersion` / `rngVersion`** policy ([versioning](#versioning--never-silently-rescore-old-runs))
+  — a "this week" board must still segregate or freeze scoring per ruleset.
+- ❓ **OPEN:** which windows ship, and whether they're derived from the same submission
+  store or maintained as rollups.
+
+### Member profile — mostly future, cosmetic/social
+
+Aligns with the already-noted **cosmetic-only** unlock direction
+([gameplay → seasons/cosmetics](gameplay.md), [monetization](monetization.md)).
+
+| Field | Note |
+| --- | --- |
+| Skins | Owned cosmetic unlocks (scope/HUD themes) — already a future **Explorer** idea. Ownership belongs with entitlement + earned-unlock state, not the leaderboard row. |
+| Artist name · bio · genre · external links | A **public profile** surface (think a creator card next to a board entry). Net-new feature, **future**, and every free-text field needs the same **profanity/moderation** pass as usernames. |
+
+### ⚠️ Data-minimization & scope flags (read before planning the schema)
+
+- **Collect only what a feature needs.** GDPR data-minimization (and plain risk hygiene)
+  argue against storing postal address / gender / real name for a leaderboard game. Each
+  field added here **enlarges the breach/consent/deletion/export surface** already flagged
+  in [Privacy / legal](#privacy--legal). Tie every field to a concrete feature before it
+  enters a real schema.
+- **Don't quietly turn the anonymous profile into an account.** v1's progression is a
+  **local, account-less, anonymous JSON profile** by design
+  ([app spec](app.md#persistence--progression--locked)). This data model is an **opt-in
+  online account**, a separate store — not an expansion of the local profile.
+- **Single data-protection surface.** Identity, usage, and any account-linked telemetry
+  are governed together (see [Privacy / legal](#privacy--legal) and
+  [telemetry → GDPR overlap](telemetry.md#privacy--legal--shared-surface-with-the-server-spec)).
+
 ## Privacy / legal
 
 - Usernames are stored user data → privacy policy + **GDPR** considerations.
