@@ -164,15 +164,19 @@ windows: **all-time · this year · this month · this week.**
 - ❓ **OPEN:** which windows ship, and whether they're derived from the same submission
   store or maintained as rollups.
 
-### Member profile — mostly future, cosmetic/social
+### Member profile — mostly future, cosmetic/social — ⚠️ overlaps the F2P spec
 
-Aligns with the already-noted **cosmetic-only** unlock direction
-([gameplay → seasons/cosmetics](gameplay.md), [monetization](monetization.md)).
+> ⚠️ **This group is also a monetization surface, not just a data surface.** Skins are a
+> revenue/ethos question owned by the [monetization spec](monetization.md), and the
+> self-expression profile fields are exactly the on-ethos
+> *"sell self-expression / status"* lane that spec calls out. Don't decide *what's sold,
+> earned, or free* here — that's the F2P call. This section only records **where the
+> resulting state would be stored.**
 
 | Field | Note |
 | --- | --- |
-| Skins | Owned cosmetic unlocks (scope/HUD themes) — already a future **Explorer** idea. Ownership belongs with entitlement + earned-unlock state, not the leaderboard row. |
-| Artist name · bio · genre · external links | A **public profile** surface (think a creator card next to a board entry). Net-new feature, **future**, and every free-text field needs the same **profanity/moderation** pass as usernames. |
+| Skins | Owned cosmetic unlocks (scope/HUD themes) — already the monetization spec's [**Cosmetic unlocks** row](monetization.md) (ADOPT-optional, **earned, purchased, or both**) and a future **Explorer** idea. ⚠️ **Storage splits:** *earned* unlocks can live with progression, but **purchased entitlement is not progression** and must be stored separately so it can't be spoofed by editing the profile — the exact split the F2P spec proposes for [`app.md`](monetization.md#cross-spec-proposals--open--proposed-not-applied). Not a leaderboard-row field. |
+| Artist name · bio · genre · external links | A **public profile** surface (think a creator card next to a board entry). Net-new feature, **future**; doubles as the self-expression/status lane the [monetization ethos](monetization.md#the-ethos-filter-the-lens-this-whole-doc-is-judged-against) flags as on-brand to sell. Every free-text field needs the same **profanity/moderation** pass as usernames. |
 
 ### ⚠️ Data-minimization & scope flags (read before planning the schema)
 
