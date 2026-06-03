@@ -9,6 +9,16 @@ the game screen. This doc captures the tokens and rules; layouts live in the
 > ([`../pitch/freq_hunter_spec.html`](../pitch/freq_hunter_spec.html)) and are the
 > canonical design tokens.
 
+## Design tooling
+
+- **Figma** is the design tool for visual design, mockups, and UI exploration.
+  `TODO:` add the Figma project link here once it exists.
+- These Markdown tokens (palette, type, motion) are the **canonical hand-off contract**
+  between Figma and the Reflex++ GLX implementation — keep the Figma styles/variables and
+  this table in sync (when they diverge, this table wins, as it's what gets implemented).
+- The pitch deck HTML is the existing reference implementation of the look; Figma work
+  should match it unless intentionally evolving it.
+
 ## Palette
 
 | Token | Hex / value | Use |

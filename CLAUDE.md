@@ -21,12 +21,13 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `CLAUDE.md` | This file. |
 | `docs/README.md` | Docs index / table of contents. |
 | `docs/overview.md` | **The design source of truth** (Markdown): concept, game loop, scoring, difficulty, decisions. |
+| `docs/roadmap.md` | Build plan: 7-day workshop sprint to pitch + post-pitch milestones. |
 | `docs/specs/dsp.md` | DSP Core: filter, target RNG, level→(Q,gain), audio source, real-time safety. |
 | `docs/specs/app.md` | Plugin shell & architecture: JUCE host, formats, Reflex++ embed, persistence. |
 | `docs/specs/ux.md` | Interaction model, HUD, controls, feedback, player flows. |
 | `docs/specs/web.md` | Marketing / landing site. |
 | `docs/specs/server-database.md` | Online leaderboard backend (post-pitch milestone). |
-| `docs/design/design-system.md` | Palette, typography, motion, visual language. |
+| `docs/design/design-system.md` | Palette, typography, motion, visual language. Design tooling is **Figma**; these tokens are the canonical Figma↔Reflex hand-off contract. |
 | `docs/design/wireframes/README.md` | Screen layouts (ASCII sketch + TODO for images). |
 | `docs/pitch/freq_hunter_spec.html` | The original self-contained styled HTML pitch deck (v0.2). Kept as the presentation artifact. |
 

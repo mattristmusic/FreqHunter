@@ -36,6 +36,7 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | Doc | What's in it |
 | --- | --- |
 | [Overview](docs/overview.md) | Concept, game loop, scoring, difficulty — the design source of truth (Markdown). |
+| [Roadmap](docs/roadmap.md) | 7-day workshop sprint to pitch + post-pitch milestones. |
 | [DSP spec](docs/specs/dsp.md) | Filter, target RNG, level→(Q,gain) mapping, audio source, real-time safety. |
 | [App spec](docs/specs/app.md) | Plugin shell: JUCE host, parameters, formats, Reflex++ embed, persistence. |
 | [UX spec](docs/specs/ux.md) | Interaction model, HUD, feedback, player flows. |

@@ -7,6 +7,10 @@ Screen layouts for the FreqHunter game UI. Styling is defined in the
 > ASCII sketch. **`TODO:` add real wireframe images** (PNG/SVG) per screen and link
 > them here.
 
+> 🎨 **Wireframes and mockups are done in Figma** (see [design system →
+> tooling](../design-system.md#design-tooling)). Export frames to this folder as
+> PNG/SVG and embed them below; keep the Figma link in the design system doc.
+
 ## In-round HUD (the main playfield)
 
 Three zones, cabinet-style — everything readable at a glance, no nested menus mid-round.
