@@ -38,7 +38,7 @@ are the **file names**, and the classes are named as below.
 
 | File | Class | What it does |
 | --- | --- | --- |
-| `PluginProcessor.{h,cpp}` | **`GamifiedEQAudioProcessor`** | JUCE `AudioProcessor`. Runs a `dsp::ProcessorChain<peaking IIR filter, Limiter>`; `updateBoostFilter(freq)` re-derives coefficients from the hidden target, `currentQFactor`, and `boostGainForDifficulty`. State persists via `get/setStateInformation`. |
+| `PluginProcessor.{h,cpp}` | **`GamifiedEQAudioProcessor`** | JUCE `AudioProcessor`. Runs a `dsp::ProcessorChain<peaking IIR filter, Limiter>`; `updateBoostFilter(freq)` re-derives coefficients from the hidden target, `currentQFactor`, and `boostGainForDifficulty`. `get/setStateInformation` are **empty stubs** (no persistence yet). |
 | `XPManager.{h,cpp}` | **`XPManager`** (a `juce::Component`) | XP/level tracking + difficulty scaling. `addXP()`, `getXPProgress()`, `getCurrentLevel()`, and an `onLevelUp(newLevel, newBoostGain)` callback. `getXPThresholdForLevel` is the exponential `300 × r^(L−1)` wall; `getBoostGainForLevel` is the linear 18→0.5 dB ramp. Also paints the XP bar. |
 | `SpectrumComponent.{h,cpp}` | **`SpectrumComponent`** (`Component` + `Timer`) | Log-scale spectrum with hover-preview + click/drag guessing (`onGuessSubmitted(freq)`). Draws a Gaussian "bell" at the guess (`setPeakGainDB`, `setDifficultyMargin`), flashes it for feedback (`flashBell`), and can reveal the target (`revealTargetFrequency`). |
 | `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | HUD + game-state coordination: frequency slider, Submit button, score/streak/target/feedback labels, bypass toggle, debug "Next Level" button. Owns `generateNewTargetFrequency()` (log-uniform 20 Hz–20 kHz, biased low via rejection sampling) and the per-round streak/score logic. |
@@ -59,13 +59,52 @@ throwaway — JUCE keeps the plugin shell and audio while Reflex++ takes over th
 
 The prototype predates several spec decisions; these are **known gaps**, not bugs:
 
-- **Persistence** is per-instance via `get/setStateInformation` — not yet the global,
-  max-XP-merged JSON profile the [app spec](../docs/specs/app.md) defines.
+- **Persistence** is absent — `get/setStateInformation` are empty stubs, so XP/level
+  reset every session; the global, max-XP-merged JSON profile the
+  [app spec](../docs/specs/app.md) defines isn't built.
 - **Difficulty mapping** is plain linear (Q and gain); the [DSP spec](../docs/specs/dsp.md)
   leaves the interpolation curve open (linear vs. eased).
 - **Target RNG** biases toward low frequencies; the DSP spec's selection-strategy `TODO:`
   is still unresolved.
 - **Pink-noise source** and click-free source switching (DSP spec) are not implemented.
+
+## Known rough edges (Phase 3)
+
+Bugs and frayed mechanics in the current prototype — fix candidates, in rough priority
+order. None block reading the code; all are "the experiment cut a corner here."
+
+1. **Drag spams guess submission.** `mouseDown` *and* `mouseDrag` both call
+   `updateGuessFromMouse`, which fires `onGuessSubmitted`. A single click-drag therefore
+   commits a guess on nearly every pixel — scoring, awarding XP, and drawing a new target
+   many times per gesture. It contradicts the intended **hover-preview + click-to-commit**
+   model ([ux.md](../docs/specs/ux.md)). Fix: preview on move/drag, commit only on
+   `mouseUp` (or an explicit Submit).
+2. **Level-1 difficulty is never initialized.** `boostGainForDifficulty` defaults to
+   **12 dB** (and `currentQFactor` to 0.5); the correct level-1 values (18 dB / Q 0.5) are
+   applied only inside `onLevelUp`, which never fires for the *starting* level. So the
+   first level plays at the wrong boost. Fix: push level-1 (Q, gain) from `XPManager` at
+   startup.
+3. **No persistence.** `get/setStateInformation` are empty — progression is lost on
+   reload (see divergences above).
+4. **Dead Score/Streak labels.** `scoreLabel`, `streakLabel`, and the `score` member are
+   initialized once and never updated; the streak is only surfaced inside the feedback
+   string. Wire them up or remove them.
+5. **PERFECT doesn't reveal the target.** GOOD / CLOSE / MISS all call
+   `revealTargetFrequency`; PERFECT doesn't — inconsistent feedback on the best outcome.
+6. **One `Timer`, two jobs.** `flashBell` (300 ms) and `revealTargetFrequency` (1000 ms)
+   share the single component `Timer`; firing both (any non-PERFECT guess) makes the flash
+   colour linger for the full reveal second.
+7. **Target RNG skews low.** `biasedRandVal = randVal²` pushes the log-frequency toward
+   20 Hz, so most targets cluster at the low end (then 20–50 Hz is *additionally*
+   down-weighted by the rejection step). Revisit against the dsp.md distribution `TODO:` —
+   a near-log-uniform draw is probably the intent.
+8. **Filter update isn't real-time-safe.** `updateBoostFilter` runs on the message thread
+   and writes coefficients the audio thread reads with no synchronization, and
+   `makePeakFilter` heap-allocates. Acceptable in a prototype; the spec's
+   [real-time-safety](../docs/specs/dsp.md) contract needs an atomic coefficient swap.
+9. **The "spectrum" shows no spectrum.** `SpectrumComponent` draws a synthetic Gaussian
+   bell at the guess position, not an FFT of the audio. The real analyzer (dsp.md) is
+   unbuilt.
 
 When the hybrid stack and a build system land, update this file and the per-spec status
 banners to match what's actually present.
