@@ -4,8 +4,10 @@ The **DSP Core** is the real-time audio engine: the peaking EQ filter, the
 target-frequency RNG, and the level→(Q, gain) difficulty mapping. It is **decoupled
 from the UI** and portable between the JUCE shell and a future pure-Reflex build.
 
-> Status: spec stage. No DSP code exists yet. This document specifies intended
-> behavior; `TODO:` marks details still to be decided.
+> Status: spec stage. A first cut of the DSP exists in the [JUCE prototype](../../prototype/)
+> (`GamifiedEQAudioProcessor`: a `dsp::ProcessorChain<peaking IIR filter, Limiter>` plus a
+> log-biased target RNG), but no extracted, UI-decoupled DSP Core does yet. This document
+> specifies intended behavior; `TODO:` marks details still to be decided.
 
 ## Responsibilities
 

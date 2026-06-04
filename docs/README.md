@@ -1,8 +1,9 @@
 # FreqHunter — Documentation
 
 This is the documentation tree for **FreqHunter**, a gamified EQ ear-training audio
-plugin. The project is at the **spec stage** — these documents define the product
-before implementation begins.
+plugin. An early **JUCE prototype** exists under [`prototype/`](../prototype/) (source
+only, no build system); these documents define the product it's migrating toward — the
+hybrid JUCE + Reflex++ stack and most systems remain spec-only.
 
 ## How the docs are organized
 
