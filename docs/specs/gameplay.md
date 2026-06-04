@@ -239,17 +239,30 @@ idea all carry over. Only the hidden filter and what "the frequency" *means* cha
 
 **COMBO — "Match the Compound Curve" (the final boss).** A **distinct** mode, not a
 single-point hunt: a hidden **multi-band** curve (several of the filters above stacked) that
-the player must **reconstruct** by placing/dragging multiple nodes. It's the capstone that
-demands every skill the other modes teach — hence "final boss."
+the player must **reconstruct**. It's the capstone that demands every skill the other modes
+teach — hence "final boss."
 
-- **Different interaction** — multiple nodes placed/matched in one round, not one
-  click-to-commit. **Different difficulty knob** — scales by **band count**, on top of each
-  band's own Q/gain subtlety.
-- ❓ **OPEN — COMBO scoring** (not resolved; its own design task): the two candidates are
-  **(a) curve-match error** — one composite accuracy score from aggregate per-band
-  frequency+gain error (closest to "match the curve"); or **(b) per-band octave tiers** —
-  each band scored as a mini single-point hunt, tiers summed/averaged (closer to the v1 loop).
-  Decide alongside the COMBO interaction design.
+- **Interaction — a Duolingo-style tile bank (🔒).** The round hands the player a **bank of
+  filter tiles** — and the bank is **exactly the filters in the hidden curve, no decoys**
+  (e.g. "a CUT, a HIGH SHELF, and an LPF are in play"). The puzzle is **placement, not blind
+  search**: you already know *which* filters and *how many*; you reconstruct *where* and *how
+  much*. This is what makes a multi-band curve tractable instead of overwhelming, and it
+  doubles as scaffolding — naming the filters in play is itself ear-training.
+- **Per-tile control — frequency + gain (🔒).** The player drags each tile onto the spectrum
+  to set its **frequency**, and dials its **boost/cut amount** to match that band's strength.
+  Matching the curve means matching both position *and* shape, not just center frequencies.
+  (Q/slope stays fixed per tile — full per-band Q control is out, to keep the degrees of
+  freedom sane even for a boss.)
+- **Difficulty knob — band count** (number of tiles), on top of each band's own Q/gain
+  subtlety. Decoys are **not** the difficulty lever (the bank is always exact); the count and
+  per-band subtlety carry the ramp. `TODO:` define the band-count progression.
+- ❓ **OPEN — COMBO scoring** (still its own design task; the interaction narrows it but
+  doesn't settle it). Because every tile is a placed filter with a **frequency + gain**, the
+  natural model is **per-tile placement accuracy** — each tile scored on octave distance
+  *and* gain error against its hidden band — **composited** into one curve-match result. Open
+  sub-questions: how frequency error and gain error combine into a tile score, whether tiles
+  get individual tiers or only the composite scores, and how the composite maps to the
+  PERFECT/GOOD/CLOSE/MISS bands (and the streak/XP economy).
 
 > **DSP dependency:** every paid mode needs a filter type the v1 DSP core doesn't have yet
 > (peaking cut, low/high shelf, HPF/LPF, and a multi-band chain for COMBO). Recorded in the
