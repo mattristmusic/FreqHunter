@@ -8,10 +8,15 @@ Guidance for AI assistants (Claude Code and others) working in this repository.
 game where the plugin hides an EQ boost at a secret frequency and the player hunts it down
 on a spectrum display, banking XP across 20 levels of increasing difficulty.
 
-> ⚠️ **Current state: pre-implementation / spec stage.** As of this writing the repository
-> contains **no source code, no build system, and no tooling** — only a product specification.
-> Do not assume a JUCE/C++ project tree exists. If asked to "build" or "run" the plugin,
-> first check the file listing; the implementation has not started yet.
+> ⚠️ **Current state: early JUCE prototype + spec.** The repository contains a working
+> **JUCE prototype** under [`prototype/`](prototype/) — incremental phase snapshots
+> (Phase 0 → Phase 3) of the EQ-game C++: `GamifiedEQAudioProcessor`, `XPManager`,
+> `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`. It is **source-only**: no build
+> system (`.jucer` / `CMakeLists.txt`) is committed, so it does **not** build as-is — the
+> `Source/` files have to be dropped into a JUCE project to compile. The **hybrid
+> JUCE + Reflex++ target stack and most documented systems are still spec-only**; the
+> prototype is the migration starting point, not the shipping app. Before referencing a
+> class as "present," check whether it actually exists in `prototype/` or is still a spec name.
 
 ### Repository contents
 
@@ -19,6 +24,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | --- | --- |
 | `README.md` | Entry point: pitch, status, and links into the docs. |
 | `CLAUDE.md` | This file. |
+| `prototype/` | **JUCE prototype (source-only).** Phase snapshots 0 → 3 of the EQ-game C++ (`GamifiedEQAudioProcessor`, `XPManager`, `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`). No build system committed. See [`prototype/README.md`](prototype/README.md). |
 | `docs/README.md` | Docs index / table of contents. |
 | `docs/overview.md` | **The design source of truth** (Markdown): concept, game loop, scoring, difficulty, decisions. |
 | `docs/design-principles.md` | The **decision lens**: design hierarchy, player journey, retention loops, archetypes, the "one more round?" test. |
@@ -103,12 +109,15 @@ Reflex licensing terms for plugin distribution.
 - Push with `git push -u origin <branch-name>`.
 - Do **not** open a pull request unless the user explicitly requests one.
 
-### When implementation begins
+### Building the prototype / when the full project lands
 
-This section is aspirational until code lands — update it once the actual project tree exists.
+A JUCE prototype lives under `prototype/` but is **source-only** — no `CMakeLists.txt` /
+`.jucer` is committed, so there are **no build/test/run commands yet**. To compile a phase,
+drop its `Source/` files into a JUCE project (Projucer or CMake) that links the JUCE modules
+the code `#include`s (`juce_dsp`, etc.). The phases are incremental snapshots, not a single
+buildable tree — treat **Phase 3** as the latest. When a real build system is committed,
+document the actual build/test/run commands here, replacing this note.
 
-- Expect a **JUCE/CMake C++ project** (or Projucer). When a `CMakeLists.txt` / `.jucer`
-  file appears, document the real build/test/run commands here, replacing this note.
 - Keep the **DSP Core real-time-safe**: no allocations, locks, logging, or blocking calls
   on the audio thread. Move spectrum analysis and any I/O to async workers off the audio thread.
 - Keep DSP **decoupled from the UI** so it stays portable between JUCE and Reflex.
@@ -128,9 +137,11 @@ This section is aspirational until code lands — update it once the actual proj
   modes, risk/reward) are **future**, not v1. The v1 spine is the fixed-loop game with a
   **fixed, hand-tuned 20-level difficulty curve** — runtime adaptive difficulty (DDA) was
   considered and dropped. Don't reintroduce it or pull future systems into v1 without asking.
-- **Don't invent project structure.** There is no C++ source yet; verify what exists before
-  referencing files like `PluginProcessor` as if they're present in the repo (they're spec
-  names for future code).
+- **Don't invent project structure.** A JUCE prototype exists under `prototype/` (source-only
+  phase snapshots), but the hybrid JUCE + Reflex++ target tree does **not** exist yet. Verify
+  what's actually in `prototype/` before referencing a class — the prototype's real names are
+  `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor` / `XPManager` / `SpectrumComponent`
+  (the spec's `PluginProcessor` / `PluginEditor` are the conceptual roles, and the file names).
 - **Respect "locked" vs. "open" decisions** in the spec. Don't resolve open questions
   unilaterally — ask the user.
 - **Keep this file current.** When code, a build system, or tooling is added, update the

@@ -222,12 +222,25 @@ void SpectrumComponent::paint(juce::Graphics& g)
 
 void SpectrumComponent::mouseDown(const juce::MouseEvent& event)
 {
-    updateGuessFromMouse(event);
+    // Press + drag only move the crosshair; the guess commits on release.
+    updatePreviewFromMouse(event);
 }
 
 void SpectrumComponent::mouseDrag(const juce::MouseEvent& event)
 {
-    updateGuessFromMouse(event);
+    updatePreviewFromMouse(event);
+}
+
+void SpectrumComponent::mouseUp(const juce::MouseEvent& event)
+{
+    if (revealTarget)
+        return;
+
+    updatePreviewFromMouse(event);
+
+    // Commit exactly once, on release (hover-preview + click-to-commit).
+    if (onGuessSubmitted)
+        onGuessSubmitted(guessFrequency);
 }
 
 void SpectrumComponent::mouseMove(const juce::MouseEvent& event)
@@ -280,16 +293,15 @@ double SpectrumComponent::xToFrequency(double x, int width)
     return std::pow(10.0, freqLog);
 }
 
-void SpectrumComponent::updateGuessFromMouse(const juce::MouseEvent& event)
+void SpectrumComponent::updatePreviewFromMouse(const juce::MouseEvent& event)
 {
     if (revealTarget)
         return;
     int width = getWidth();
-    double newGuess = xToFrequency(event.x, width);
+    // Clamp to the component so a drag/release captured outside still maps in-range.
+    double x = juce::jlimit(0.0, (double) width, (double) event.x);
+    double newGuess = xToFrequency(x, width);
     guessFrequency = newGuess;
-    hoverX = event.x;
+    hoverX = x;
     repaint();
-    
-    if (onGuessSubmitted)
-        onGuessSubmitted(guessFrequency);
 }

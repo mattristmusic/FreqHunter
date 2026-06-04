@@ -23,6 +23,9 @@ public:
     // Returns the current level [1..20].
     int getCurrentLevel() const { return currentLevel; }
 
+    // Returns the current EQ boost gain (dB) for the active level.
+    float getCurrentBoostGain() const { return currentBoostGain; }
+
     // Callback triggered upon leveling up. Provides (newLevel, newBoostGain).
     std::function<void(int newLevel, float newBoostGain)> onLevelUp;
 

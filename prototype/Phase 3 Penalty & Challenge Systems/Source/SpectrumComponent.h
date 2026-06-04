@@ -17,6 +17,7 @@ public:
     // Mouse events.
     void mouseDown (const juce::MouseEvent& event) override;
     void mouseDrag (const juce::MouseEvent& event) override;
+    void mouseUp (const juce::MouseEvent& event) override;
     void mouseMove (const juce::MouseEvent& event) override;
     void mouseEnter (const juce::MouseEvent& event) override;
     void mouseExit (const juce::MouseEvent& event) override;
@@ -64,8 +65,8 @@ private:
     double frequencyToX(double freq, int width);
     double xToFrequency(double x, int width);
     
-    // Update the guess based on a mouse event.
-    void updateGuessFromMouse(const juce::MouseEvent& event);
+    // Move the guess crosshair to a mouse position (preview only — does not commit).
+    void updatePreviewFromMouse(const juce::MouseEvent& event);
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpectrumComponent)
 };

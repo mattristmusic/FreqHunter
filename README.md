@@ -12,10 +12,11 @@
 
 ## ⚠️ Project status
 
-**Pre-implementation / spec stage.** This repository currently contains
-**documentation only** — no source code, build system, or tooling yet. The specs
-below define the product before code lands. If you're here to build or run the
-plugin: it doesn't exist as code yet.
+**Early prototype + spec.** A working **JUCE prototype** lives under
+[`prototype/`](prototype/) (source-only phase snapshots of the EQ game — see the
+[prototype README](prototype/README.md)). It has **no build system committed**, so it
+doesn't build as-is, and the **hybrid JUCE + Reflex++ target stack and most systems are
+still spec-only**. The docs below define the product the prototype is migrating toward.
 
 ## The loop
 
@@ -48,6 +49,7 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | [Design system](docs/design/design-system.md) | Palette, type, motion, visual language. |
 | [Wireframes](docs/design/wireframes/README.md) | Screen layouts. |
 | [Pitch deck](docs/pitch/freq_hunter_spec.html) | The styled HTML spec (v0.2). Download + open in a browser to view. |
+| [Prototype](prototype/README.md) | The existing JUCE prototype (source-only): phase snapshots, real classes, and how they map to the target stack. |
 
 > 📄 The pitch deck is a self-contained HTML file — GitHub shows it as raw markup.
 > Download it and open in a browser to see the styled version.

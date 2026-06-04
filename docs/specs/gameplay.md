@@ -106,20 +106,42 @@ canonical here:
 
 | Parameter | Level 1 | Level 20 | Notes |
 | --- | --- | --- | --- |
-| XP to advance | ~300 | ~4000 | **Exponential** wall (formula `TODO:` below) |
+| XP to advance | 300 | 4000 | **Exponential** wall (formula + per-level table below) |
 
-`TODO:` lock the exponential XP-to-advance curve (formula or per-level table from ~300
-→ ~4000). `TODO:` define carry-over: does surplus XP roll into the next level, or does
-each level's bar start fresh? `TODO:` can the player de-level (e.g. if negative XP
-drops them below a threshold)? Assume **no de-leveling** unless decided otherwise.
+### XP-to-advance curve
 
-> **Prototype baseline (as built):** the XP-to-advance curve is implemented as a pure
-> exponential — `threshold(L) = 300 × r^(L−1)` with `r = (4000/300)^(1/19) ≈ 1.149`.
-> Surplus XP **rolls over** into the next level (the bar does not reset to empty), and
-> there is **no de-leveling** — within-level XP can drop on a MISS, but the level counter
-> only ever increases. Early prototype builds used a **manual Easy / Medium / Hard
-> difficulty selector**; this was dropped in favor of the automatic XP-driven 20-level
-> progression.
+The threshold to clear level `L` (1-indexed) is a pure geometric ramp from 300 XP at
+level 1 to 4000 XP at level 20 — the curve the prototype already ships:
+
+```
+threshold(L) = 300 × r^(L − 1),   r = (4000 / 300)^(1/19) ≈ 1.14606
+```
+
+Each level's bar is **that level's** threshold (not a running total). Rounded to whole
+XP, the per-level walls are:
+
+| L | XP | L | XP | L | XP | L | XP |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 300 | 6 | 593 | 11 | 1173 | 16 | 2319 |
+| 2 | 344 | 7 | 680 | 12 | 1344 | 17 | 2657 |
+| 3 | 394 | 8 | 779 | 13 | 1540 | 18 | 3045 |
+| 4 | 452 | 9 | 893 | 14 | 1765 | 19 | 3490 |
+| 5 | 518 | 10 | 1023 | 15 | 2023 | 20 | 4000 |
+
+Clearing levels 1→20 from a cold start therefore costs **~25,300 XP** banked across the
+nineteen walls (levels 1–19); level 20's 4000 is the cap — see [End state](#end-state).
+Implementations should compute from the formula rather than hard-coding the table, so the
+endpoints stay tunable; the rounded column is for reference and HUD display.
+
+**Carry-over:** surplus XP **rolls over** into the next level — overflow past a threshold
+seeds the next level's bar rather than being discarded (as built). **De-leveling:**
+**none** — within-level XP can drop on a MISS (floored at 0, per [Scoring](#scoring)), but
+the level counter only ever increases.
+
+> **Prototype baseline (as built):** the curve, roll-over, and no-de-leveling above *are*
+> the prototype implementation. Early prototype builds also exposed a **manual Easy /
+> Medium / Hard difficulty selector**; this was dropped in favor of the automatic
+> XP-driven 20-level progression.
 
 > 🔒 **LOCKED — fixed ladder, no runtime DDA:** difficulty is the **hand-tuned fixed
 > 20-level curve**, not runtime dynamic difficulty adjustment. Adaptive difficulty was
