@@ -11,7 +11,7 @@ usernames, submit scores, and see a ranked board.
 
 | Layer | Role |
 | --- | --- |
-| **Client — Reflex Async** | `CreateHttpRequest` → JSON for submit + fetch. `AttachAwait` ties requests to UI lifetime, so a closed view never fires a stale callback. |
+| **Client — Reflex Async + System** | `System::HttpConnection` (`HttpConnection::Create` → `Request(method, …)`) issues submit/fetch calls, run inside an `Async::Worker` so the network I/O stays off the UI thread; responses parse via `Data::DecodePropertySet(Data::kJSON, …)`. `Async::AttachAwait(view, …)` ties the worker's completion callback to UI lifetime, so a closed view never fires a stale callback. (There is no `CreateHttpRequest` helper — HTTP lives in `System::HttpConnection`; Async provides the worker + `AttachAwait` plumbing.) |
 | **API + Service** | Hosted endpoint for score submission and ranked reads. Owns username uniqueness and rate limiting. |
 | **Database** | Scores, usernames, timestamps. Ranked queries for the board. |
 

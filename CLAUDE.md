@@ -24,6 +24,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | --- | --- |
 | `README.md` | Entry point: pitch, status, and links into the docs. |
 | `CLAUDE.md` | This file. |
+| `Reflex++.pdf` | **Vendor API reference for Reflex++** (the target-stack UI framework). The authority for verifying any `Reflex::`/`GLX::`/`Data::`/`Async::`/`System::` symbol a spec cites. Open in a PDF viewer, or `pdftotext -layout` it for searching. |
 | `prototype/` | **JUCE prototype (source-only).** Phase snapshots 0 → 3 of the EQ-game C++ (`GamifiedEQAudioProcessor`, `XPManager`, `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`). No build system committed. See [`prototype/README.md`](prototype/README.md). |
 | `docs/README.md` | Docs index / table of contents. |
 | `docs/overview.md` | **The design source of truth** (Markdown): concept, game loop, scoring, difficulty, decisions. |

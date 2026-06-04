@@ -12,6 +12,13 @@ architecture and the **migration path** from an existing JUCE prototype to a hyb
 
 Ships as **VST3 / AU / AUv3 / CLAP**. A single C++ stack.
 
+> ⚠️ **Reflex format coverage — verify.** The Reflex++ API reference documents native
+> plugin support for **VST and AU only** ("Native real-time audio and plugin support
+> including VST and AU"). **AUv3 and CLAP are not mentioned in the reference** — confirm
+> Reflex's plugin layer actually targets them before promising all four. (In the hybrid
+> stack JUCE owns the plugin wrapper, so JUCE's format support may cover the gap
+> regardless — but don't assume Reflex contributes AUv3/CLAP.)
+
 `TODO:` verify format compatibility per platform and macOS/Windows version; document any format-specific limitations or quirks (e.g. does AUv3 on older macOS have sandbox restrictions?). Define which formats are tier-1 (well-tested) vs. tier-2.
 
 ## Migration philosophy
@@ -44,9 +51,18 @@ a GPU-native, hot-reloadable stack.
 - **Hot reload** — live stylesheet editing, no recompile; iterate the arcade look in
   real time (huge during workshop / pitch week).
 - **GPU UI, no webview** — glow, scanlines, and the scope are cheap on GPU; one set of
-  state, not two; ~2.5 MB binary footprint.
-- **Data-driven state** — `PropertySet` → JSON serialization is built in and maps
-  cleanly to `XPManager` fields; save/restore for free.
+  state, not two. (Footprint: the API reference promises only "small binaries, low memory
+  usage" — the **~2.5 MB** figure used in [system requirements](#system-requirements--performance-budget)
+  is our own estimate and still needs a real measurement.)
+  - 🔧 **No built-in glow/bloom primitive.** Styling provides `Shadow(width; indent;
+    colour)` and `InnerShadow` (coloured, blurred), opacity, and gradients — there is **no
+    named `glow`/`bloom`/`blur` filter**. The phosphor glow must be *built* from a coloured
+    `Shadow`, additive geometry in a `Canvas`/`ColourCanvas`, or a `GraphicCanvas` — cheap
+    on GPU, but not a one-line toggle. Plan the look around the primitives that exist.
+- **Data-driven state** — `PropertySet` → JSON serialization is built in
+  (`Data::EncodePropertySet`/`DecodePropertySet` with `Data::kJSON`) and maps cleanly to
+  `XPManager` fields; save/restore for free. Note PropertySet keys are integer IDs, so
+  JSON encoding needs a key map (`Data::AcquireKeyMap` + `RegisterKey`) to emit string keys.
 - **Async workers** — spectrum analysis off the audio thread; `AttachAwait` ties tasks
   to UI lifetime, so no stalls and no leaks on view destroy.
 
@@ -70,7 +86,26 @@ GLX::Object& CreateReflexView() {
 ```
 
 The DSP pushes spectrum data to the GLX scope via a property; the scope's draw lambda
-reads it on redraw.
+re-runs and reads it **on `Redraw()`**.
+
+> ⚠️ **Verify against the actual tutorial — these symbols are not in the API reference.**
+> `ReflexTargetLibrary`, `Bootstrap::Global global;`, `REFLEX_BOOTSTRAP_TYPE_APP`,
+> `CreateReflexView()`, and `embedAndTrackSize()` are quoted from the *Reflex JUCE
+> integration tutorial*, **not** the Reflex++ API reference (which documents none of
+> them). Treat the snippet as illustrative until checked against the real tutorial /
+> headers. One known mismatch: the reference documents a lowercase global **instance**
+> `Bootstrap::global` (used as `AcquireProperty<T>(Bootstrap::global, "id")`), so the
+> capitalised `Bootstrap::Global global;` declaration above needs confirming.
+
+> 🔧 **Canvas is not immediate-mode — the scope must drive its own redraws.** GLX canvas
+> callbacks (`SetCanvas` / `SetColourCanvas` / `SetGraphicCanvas`) are **not invoked every
+> frame**; they build cached VBO geometry that is reused until something changes. Pushing a
+> new spectrum property into the scope **does not** refresh the display on its own — the
+> game must call `Redraw()` on the scope object to re-run the draw lambda (typically from
+> `OnClock()` for a continuously-animating trace). This is the concrete shape of the
+> DSP→UI spectrum contract. Note also: **for UI completion/animation timing use GLX clocks**
+> (`GLX::CreateAnimationClock` / `GLX::Object::OnClock`), **not** `Async::CreateClock`/
+> `CreatePeriodic`, which the reference explicitly warns against in UI code.
 
 > ❓ **OPEN — Reflex licensing:** confirm terms for plugin distribution before
 > committing to the stack. Flag for the pitch. (This is the *runtime-distribution* right
@@ -143,7 +178,10 @@ a fresh round starts on project reload (lean: fresh round).
 - **GPU requirements** — does Reflex++ GLX have a min GPU capability (e.g. OpenGL 3.2, Metal, Direct3D 11)?
 - **Memory footprint** — target plugin size in RAM (e.g. <50 MB resident).
 - **Plugin load time** — target initialization latency (e.g. <500 ms on typical hardware).
-- **Binary size** — expected `.vst3` / `.component` / `.clap` file size (Reflex is ~2.5 MB per the spec; include all dependencies).
+- **Binary size** — expected `.vst3` / `.component` / `.clap` file size. The **~2.5 MB**
+  Reflex figure quoted in this spec is an unverified estimate (the API reference only states
+  "small binaries, low memory usage") — measure the real linked footprint, including all
+  dependencies, before quoting it.
 
 ## Persistence & progression 🔒 LOCKED
 
