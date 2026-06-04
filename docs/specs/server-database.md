@@ -7,6 +7,15 @@
 The global leaderboard turns the plugin into a product with a backend: players claim
 usernames, submit scores, and see a ranked board.
 
+> 💰 **Strategic role under the free-to-play model.** Per the locked
+> [monetization model](monetization.md#the-locked-model-free-to-play-skill-honest), the
+> core game is **free** and revenue comes from paid modes + cosmetics. That makes the
+> **free** competitive board more than a post-pitch nicety — it is the **stickiness engine
+> and conversion funnel**: it retains the mass free base ("come back tomorrow") and warms
+> players toward the paid mode unlock and cosmetics. The board itself stays **free and is
+> never monetized** (monetizing the funnel would poison it). It's still post-pitch *build*
+> scope, but it's now business-critical, not optional.
+
 ## Architecture
 
 | Layer | Role |

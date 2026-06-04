@@ -86,6 +86,10 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   profile with max-XP merge on save. ([App spec](specs/app.md))
 - **Difficulty model** — a **fixed, hand-tuned 20-level curve**; runtime adaptive
   difficulty (DDA) was considered and **dropped for v1**. ([Design principles](design-principles.md), [Gameplay spec](specs/gameplay.md))
+- **Business model** — **free-to-play**: the full BOOST game (all 20 levels) is **free**;
+  revenue comes from a one-time unlock for **additional modes** (flagship **CUT**) plus
+  **optional cosmetics**, with a **free competitive leaderboard** as the stickiness engine.
+  Does **not** change v1 scope. ([Monetization spec](specs/monetization.md))
 
 **❓ Open**
 
@@ -100,4 +104,4 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
 
 - [Gameplay](specs/gameplay.md) (detailed mechanics) · [DSP](specs/dsp.md) · [App / plugin shell](specs/app.md) · [UX](specs/ux.md)
 - [Design system](design/design-system.md) · [Wireframes](design/wireframes/README.md)
-- [Web](specs/web.md) · [Server & database](specs/server-database.md) · [Monetization](specs/monetization.md) (business model — undecided) · [Licensing](specs/licensing.md) (entitlement via IndieKey) · [Testing](specs/testing.md)
+- [Web](specs/web.md) · [Server & database](specs/server-database.md) · [Monetization](specs/monetization.md) (business model — free-to-play) · [Licensing](specs/licensing.md) (entitlement via IndieKey) · [Testing](specs/testing.md)

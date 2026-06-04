@@ -201,6 +201,17 @@ smaller boosts, narrower Q, wider frequency range, faster timers, multi-band tar
 - **Unlock paths**: new game modes, new challenge types, new visual themes, new audio
   content — feeding the Explorer archetype and the session loop.
 
+> 💰 **Monetization flag — additional modes are the paid revenue spine.** Under the locked
+> [free-to-play model](monetization.md#the-locked-model-free-to-play-skill-honest), the core
+> **BOOST** game (all 20 levels) is **free**; revenue comes from a one-time unlock for
+> **additional game modes**. The flagship is **CUT** — hunt a *notch/cut* instead of a boost
+> (same hunt-the-frequency loop, inverted target) — which monetization elevates from
+> far-future to a **near-term deliverable** as the revenue backbone. Further modes
+> (multi-band, speed) follow as more content to sell. These modes are still **post-v1**
+> (v1 ships the free BOOST core), but they are no longer "maybe someday" — they're the
+> business model. Mode design itself is still a `TODO:`; what's sold vs. free is the
+> [monetization spec](monetization.md)'s call.
+
 ### Achievements
 
 Recognition for the Achiever/Master archetypes. Candidate categories:
