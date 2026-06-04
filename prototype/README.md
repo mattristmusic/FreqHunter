@@ -27,6 +27,12 @@ tree at a point in development (not a single evolving project). When in doubt, r
 
 ## The real classes (as built, Phase 3)
 
+> These are **prototype implementations** — an experiment to prove the loop is fun, not a
+> committed final design or API. Names, responsibilities, and boundaries are expected to
+> change; the UI classes in particular are slated to be **rebuilt** in Reflex++ (see
+> [the target-stack mapping](#how-it-maps-to-the-target-stack)). Read this section as
+> "what currently exists," not "what ships."
+
 The spec uses the conceptual names `PluginProcessor` / `PluginEditor`; in the code these
 are the **file names**, and the classes are named as below.
 
