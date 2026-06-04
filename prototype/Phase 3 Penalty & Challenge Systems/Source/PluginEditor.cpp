@@ -18,23 +18,27 @@ GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioP
     // XPManager component
     addAndMakeVisible(xpManager);
 
-    // XPManager level-up callback
-    xpManager.onLevelUp = [this](int newLevel, float newBoostGain)
+    // Apply a level's difficulty (Q, boost gain, scope display) to the processor + UI.
+    // Reused as the level-up callback *and* called once at startup to initialise level 1 —
+    // the callback never fires for the starting level, so without this the first level
+    // would play at the default 12 dB instead of the level-1 boost.
+    auto applyDifficultyForLevel = [this](int newLevel, float newBoostGain)
     {
         // Clamp level between 1 and 20
         int levelClamped = juce::jlimit(1, 20, newLevel);
-        
+
         // Compute Q factor from 0.5 at level 1 to 5.0 at level 20
         float newQ = 0.5f + (levelClamped - 1) * ((5.0f - 0.5f) / 19.0f);
         processor.currentQFactor = newQ;
         processor.boostGainForDifficulty = newBoostGain;
         processor.updateBoostFilter(processor.targetFrequency);
-        
-        // Update SpectrumComponent’s peak gain and margin
+
+        // Update SpectrumComponent's peak gain and margin
         spectrumComponent->setPeakGainDB(newBoostGain);
         float newMargin = 1.0f - (levelClamped - 1) * ((1.0f - 0.3f) / 19.0f);
         spectrumComponent->setDifficultyMargin(newMargin);
     };
+    xpManager.onLevelUp = applyDifficultyForLevel;
 
     // SpectrumComponent guess callback: handle streak system & XP
 spectrumComponent->onGuessSubmitted = [this](double guess)
@@ -60,6 +64,7 @@ spectrumComponent->onGuessSubmitted = [this](double guess)
         else
             feedbackLabel.setText("Perfect!", juce::dontSendNotification);
         spectrumComponent->flashBell(juce::Colours::green);
+        spectrumComponent->revealTargetFrequency(processor.targetFrequency);
     }
     else if (diffOctaves <= goodThreshold)
     {
@@ -101,6 +106,11 @@ spectrumComponent->onGuessSubmitted = [this](double guess)
     float xpMultiplier = (currentStreak >= 3) ? 1.5f : 1.0f;
     int xpAward = (int)std::round(baseXP * xpMultiplier);
     xpManager.addXP(xpAward);
+
+    // Keep the on-screen score and streak readouts in sync (score floored at 0).
+    score = juce::jmax(0, score + xpAward);
+    scoreLabel.setText("Score: " + juce::String(score), juce::dontSendNotification);
+    streakLabel.setText("Streak: " + juce::String(currentStreak), juce::dontSendNotification);
 
     // Generate a new target frequency and update the EQ filter.
     processor.targetFrequency = generateNewTargetFrequency();
@@ -144,6 +154,10 @@ spectrumComponent->onGuessSubmitted = [this](double guess)
     processor.updateBoostFilter(processor.targetFrequency);
     targetFrequencyLabel.setText("Target: " + juce::String(processor.targetFrequency, 2) + " Hz",
                                  juce::dontSendNotification);
+
+    // Initialise level-1 difficulty up front (the level-up callback only fires *after* a
+    // level change, never for the starting level).
+    applyDifficultyForLevel(xpManager.getCurrentLevel(), xpManager.getCurrentBoostGain());
 
     setSize(600, 400);
 }

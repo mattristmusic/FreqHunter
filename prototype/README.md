@@ -70,27 +70,26 @@ The prototype predates several spec decisions; these are **known gaps**, not bug
 
 ## Known rough edges (Phase 3)
 
-Bugs and frayed mechanics in the current prototype — fix candidates, in rough priority
-order. None block reading the code; all are "the experiment cut a corner here."
+Bugs and frayed mechanics in the current prototype — in rough priority order. Items 1, 2,
+4, and 5 have been **fixed** in the Phase 3 source; the rest remain open.
 
-1. **Drag spams guess submission.** `mouseDown` *and* `mouseDrag` both call
-   `updateGuessFromMouse`, which fires `onGuessSubmitted`. A single click-drag therefore
-   commits a guess on nearly every pixel — scoring, awarding XP, and drawing a new target
-   many times per gesture. It contradicts the intended **hover-preview + click-to-commit**
-   model ([ux.md](../docs/specs/ux.md)). Fix: preview on move/drag, commit only on
-   `mouseUp` (or an explicit Submit).
-2. **Level-1 difficulty is never initialized.** `boostGainForDifficulty` defaults to
-   **12 dB** (and `currentQFactor` to 0.5); the correct level-1 values (18 dB / Q 0.5) are
-   applied only inside `onLevelUp`, which never fires for the *starting* level. So the
-   first level plays at the wrong boost. Fix: push level-1 (Q, gain) from `XPManager` at
-   startup.
+1. ✅ **Fixed — drag no longer spams guess submission.** `mouseDown` / `mouseDrag` used to
+   both fire `onGuessSubmitted`, so a single click-drag committed a guess on nearly every
+   pixel (re-scoring, re-awarding XP, redrawing the target). Press + drag now only move the
+   crosshair (`updatePreviewFromMouse`); the guess commits exactly once on `mouseUp` —
+   matching the **hover-preview + click-to-commit** model ([ux.md](../docs/specs/ux.md)).
+2. ✅ **Fixed — level-1 difficulty is initialized.** `boostGainForDifficulty` defaulted to
+   **12 dB** while the level-1 boost should be 18 dB; the right value was only applied via
+   `onLevelUp`, which never fires for the *starting* level. The difficulty logic is now a
+   shared `applyDifficultyForLevel` lambda called once at startup with `XPManager`'s
+   level-1 (Q, gain) as well as on every level-up.
 3. **No persistence.** `get/setStateInformation` are empty — progression is lost on
    reload (see divergences above).
-4. **Dead Score/Streak labels.** `scoreLabel`, `streakLabel`, and the `score` member are
-   initialized once and never updated; the streak is only surfaced inside the feedback
-   string. Wire them up or remove them.
-5. **PERFECT doesn't reveal the target.** GOOD / CLOSE / MISS all call
-   `revealTargetFrequency`; PERFECT doesn't — inconsistent feedback on the best outcome.
+4. ✅ **Fixed — Score/Streak labels update.** `scoreLabel` and `streakLabel` were set once
+   and never touched; they now refresh after each guess (score floored at 0, mirroring the
+   XP economy).
+5. ✅ **Fixed — PERFECT reveals the target.** All four tiers (PERFECT / GOOD / CLOSE / MISS)
+   now call `revealTargetFrequency` for consistent feedback.
 6. **One `Timer`, two jobs.** `flashBell` (300 ms) and `revealTargetFrequency` (1000 ms)
    share the single component `Timer`; firing both (any non-PERFECT guess) makes the flash
    colour linger for the full reveal second.
