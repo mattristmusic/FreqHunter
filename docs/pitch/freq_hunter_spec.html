@@ -384,7 +384,7 @@
     <p>Progression is <strong>global across instances</strong>, not per-session. XP, level, and streak live in a single user-level profile rather than baked into each plugin instance's state.</p>
     <div class="stack">
       <div class="layer a"><div class="lname">v1 · Local global profile</div><div class="ldesc">One JSON profile in an app-support directory, read/written by every instance via Reflex Data PropertySet → JSON. "Your XP follows you everywhere." Reconcile on save (max-XP merge) so two open instances can't lose progress.</div></div>
-      <div class="layer r"><div class="lname">Next · Online leaderboard</div><div class="ldesc">Server + DB + API, called from Reflex Async (CreateHttpRequest → JSON). Unique usernames, score submission, ranked board. Sketched below as the milestone after pitch.</div></div>
+      <div class="layer r"><div class="lname">Next · Online leaderboard</div><div class="ldesc">Server + DB + API, called via System::HttpConnection inside an Async::Worker (→ JSON). Unique usernames, score submission, ranked board. Sketched below as the milestone after pitch.</div></div>
     </div>
 
     <h3>Integration shape (from the Reflex JUCE tutorial)</h3>
@@ -424,7 +424,7 @@ GLX::Object&amp; CreateReflexView() {
     <h2>Going Online</h2>
     <p>The global leaderboard turns the plugin into a product with a backend. It's scoped <strong>after</strong> pitch week — the local global profile demos the progression story on its own. Here's the architecture so it's clearly thought through, not hand-waved.</p>
     <div class="stack">
-      <div class="layer"><div class="lname">Client — Reflex Async</div><div class="ldesc">CreateHttpRequest → JSON for submit + fetch. AttachAwait ties requests to UI lifetime so a closed view never fires a stale callback.</div></div>
+      <div class="layer"><div class="lname">Client — Reflex Async + System</div><div class="ldesc">System::HttpConnection (Create → Request) for submit + fetch, run inside an Async::Worker so network I/O stays off the UI thread; responses parsed via Data::DecodePropertySet(kJSON). AttachAwait ties the worker's completion to UI lifetime so a closed view never fires a stale callback.</div></div>
       <div class="layer r"><div class="lname">API + Service</div><div class="ldesc">Hosted endpoint for score submit and ranked reads. Owns username uniqueness and rate limiting.</div></div>
       <div class="layer a"><div class="lname">Database</div><div class="ldesc">Scores, usernames, timestamps. Ranked queries for the board.</div></div>
     </div>

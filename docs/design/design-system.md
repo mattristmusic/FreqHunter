@@ -79,7 +79,12 @@ font assets — `TODO:` bundle equivalents.)
 - **Vignette** — radial darkening toward the edges.
 - **Neon grid** — faint cyan grid on the background field, with violet/magenta radial glows.
 - **Phosphor glow** — text and the scope trace carry a colored glow (`text-shadow` /
-  bloom). Accents glow in their own hue.
+  bloom). Accents glow in their own hue. ⚠️ **Implementation note:** Reflex GLX has **no
+  built-in `glow`/`bloom`/`blur` primitive** — only `Shadow(width; indent; colour)` and
+  `InnerShadow`, opacity, and gradients. The glow is built from a coloured `Shadow` (its
+  `width` acts as a blur radius), additive geometry in a `Canvas`/`ColourCanvas`, or a
+  `GraphicCanvas`. Budget the look around those, not a CSS-style `text-shadow` property.
+  See [app spec → why Reflex](../specs/app.md#why-reflex-for-the-ui).
 - **Cards/panels** — dark gradient fill, thin violet (`line`) borders, cyan border +
   glow on hover/focus.
 

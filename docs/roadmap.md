@@ -22,7 +22,8 @@ on top. See [app spec](specs/app.md) for the integration details each day depend
 
 ## Post-pitch milestones
 
-- **Online leaderboard** — server + database + API, called from Reflex Async. Usernames,
+- **Online leaderboard** — server + database + API, called from a Reflex `Async::Worker`
+  wrapping `System::HttpConnection`. Usernames,
   score submission, ranked board. Full design in
   [server & database spec](specs/server-database.md).
 - **Marketing / web presence** — public landing site. See [web spec](specs/web.md).
