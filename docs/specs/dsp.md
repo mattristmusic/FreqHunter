@@ -42,6 +42,35 @@ sample-rate handling, and stereo/mono channel strategy.
 > band; coefficients are rebuilt on every target/level change. Parameter changes are
 > **not yet smoothed** — round and source transitions can click.
 
+## Filter-type expansion (paid modes) — post-v1
+
+> 🏁 **Post-v1, not core scope.** v1 ships the single peaking-**boost** band above. The
+> paid [game-mode ladder](gameplay.md#game-modes-the-filter-type-ladder) (the
+> [monetization revenue spine](monetization.md#the-model-in-detail-locked)) needs additional
+> filter types in the DSP core. They're recorded here so the core stays ready; none of this
+> changes the free v1 build.
+
+Each paid mode hides a different filter. All are standard biquads except the COMBO chain:
+
+| Mode | Filter the DSP core must add | Notes |
+| --- | --- | --- |
+| **CUT** | Peaking bell with **negative** gain | Same `makePeakFilter` topology as BOOST, gain inverted — cheapest addition. |
+| **LOW / HIGH SHELF** | Low-shelf, high-shelf biquads | RBJ shelf coefficients; the "target" is the **corner** frequency, and **slope/shelf-gain** becomes the level knob. |
+| **HIGH-PASS / LOW-PASS** | HPF / LPF biquads | The "target" is the **cutoff**; **filter order / Q** becomes the level knob. |
+| **COMBO (final boss)** | **Multi-band chain** (several of the above stacked) | Not single-band. Needs a small ordered chain and per-band coefficient management; the heaviest DSP lift. |
+
+- **Reuse, don't fork.** These extend the existing single-band biquad path (RBJ cookbook +
+  smoothing + the 0 dB limiter) rather than a new DSP architecture. Detection/scoring stays
+  **source-agnostic** and (for single-point modes) reuses the octave-distance model; only the
+  coefficient formulas and the level→param mapping differ per mode.
+- **Real-time safety still non-negotiable** ([below](#real-time-safety-non-negotiable)) —
+  the multi-band COMBO chain must allocate its band array **once** (not per round) and rebuild
+  coefficients without locks/allocations on the audio thread, same as the v1 band.
+- `TODO:` per-mode coefficient formulas, the per-mode level→param curves
+  ([level mapping](#level--q-gain-mapping)), and the COMBO chain length / band-count
+  progression. The COMBO **scoring** model is an open gameplay question
+  ([gameplay → COMBO](gameplay.md#game-modes-the-filter-type-ladder)).
+
 ## Target-frequency RNG
 
 - Picks one random frequency per round as the hidden target.

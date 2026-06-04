@@ -201,16 +201,59 @@ smaller boosts, narrower Q, wider frequency range, faster timers, multi-band tar
 - **Unlock paths**: new game modes, new challenge types, new visual themes, new audio
   content — feeding the Explorer archetype and the session loop.
 
-> 💰 **Monetization flag — additional modes are the paid revenue spine.** Under the locked
-> [free-to-play model](monetization.md#the-locked-model-free-to-play-skill-honest), the core
-> **BOOST** game (all 20 levels) is **free**; revenue comes from a one-time unlock for
-> **additional game modes**. The flagship is **CUT** — hunt a *notch/cut* instead of a boost
-> (same hunt-the-frequency loop, inverted target) — which monetization elevates from
-> far-future to a **near-term deliverable** as the revenue backbone. Further modes
-> (multi-band, speed) follow as more content to sell. These modes are still **post-v1**
-> (v1 ships the free BOOST core), but they are no longer "maybe someday" — they're the
-> business model. Mode design itself is still a `TODO:`; what's sold vs. free is the
-> [monetization spec](monetization.md)'s call.
+### Game modes (the filter-type ladder)
+
+The unlock path's headline content is a **ladder of game modes, one per EQ filter type**.
+Each mode hides a *different kind* of EQ move and trains the ear to recognize it, so the
+catalog is simultaneously **more game** (sellable content) and **more training** (a real
+mixing skill per mode). The free core ships one mode (**BOOST**); the rest are the paid
+unlock.
+
+> 💰 **This ladder is the paid revenue spine.** Under the locked
+> [free-to-play model](monetization.md#the-locked-model-free-to-play-skill-honest) the core
+> **BOOST** game (all 20 levels) is **free**; a single one-time purchase unlocks **all** the
+> additional modes below. **CUT** is the flagship / first paid mode and a **near-term**
+> deliverable (it carries the revenue), not a "maybe someday." These modes are still
+> **post-v1** — v1 ships the free BOOST core — but they are the business model, not a wishlist.
+> What's sold vs. free is the [monetization spec](monetization.md)'s call; the mechanics are
+> owned here.
+
+**Single-point hunt modes** — these **reuse the v1 loop almost verbatim**: the player is
+still locating *one* frequency (just hidden by a different filter shape), so click-to-commit,
+octave-distance [scoring](#scoring), and the 20-level [Q/gain curve](#xp-economy--level-progression)
+idea all carry over. Only the hidden filter and what "the frequency" *means* changes:
+
+| Mode | Hidden filter | The frequency to find | Ear skill trained |
+| --- | --- | --- | --- |
+| **BOOST** (free core) | Peaking bell **boost** | Center frequency | Localizing a resonant boost — the base skill. |
+| **CUT** (flagship paid) | Peaking bell **cut** / notch | Center frequency | Hearing a *dip* rather than a bump — the inverse ear. |
+| **LOW SHELF** | Low shelf | Shelf **corner** frequency | Where a broad low-end tilt pivots. |
+| **HIGH SHELF** | High shelf | Shelf **corner** frequency | Where a broad top-end tilt pivots. |
+| **HIGH-PASS (HPF)** | High-pass | **Cutoff** frequency | Where low end starts rolling off. |
+| **LOW-PASS (LPF)** | Low-pass | **Cutoff** frequency | Where top end starts rolling off. |
+
+> `TODO:` per-mode difficulty knob. The single-point modes inherit the 20-level curve, but
+> the *relevant* parameter differs — shelf **slope/gain** and filter **order/Q** (for passes)
+> replace bell gain/Q as the thing that gets subtler with level. Define the per-mode curve
+> when the mode is built.
+
+**COMBO — "Match the Compound Curve" (the final boss).** A **distinct** mode, not a
+single-point hunt: a hidden **multi-band** curve (several of the filters above stacked) that
+the player must **reconstruct** by placing/dragging multiple nodes. It's the capstone that
+demands every skill the other modes teach — hence "final boss."
+
+- **Different interaction** — multiple nodes placed/matched in one round, not one
+  click-to-commit. **Different difficulty knob** — scales by **band count**, on top of each
+  band's own Q/gain subtlety.
+- ❓ **OPEN — COMBO scoring** (not resolved; its own design task): the two candidates are
+  **(a) curve-match error** — one composite accuracy score from aggregate per-band
+  frequency+gain error (closest to "match the curve"); or **(b) per-band octave tiers** —
+  each band scored as a mini single-point hunt, tiers summed/averaged (closer to the v1 loop).
+  Decide alongside the COMBO interaction design.
+
+> **DSP dependency:** every paid mode needs a filter type the v1 DSP core doesn't have yet
+> (peaking cut, low/high shelf, HPF/LPF, and a multi-band chain for COMBO). Recorded in the
+> [DSP spec → filter-type expansion](dsp.md#filter-type-expansion-paid-modes--post-v1).
 
 ### Achievements
 

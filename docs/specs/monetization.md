@@ -117,12 +117,16 @@ mechanic could appear — the core game is free, so monetization mechanics are *
    curve, both [audio sources](dsp.md) — is free. Nothing about the core training is gated,
    timed, or quantity-limited. The free/paid boundary sits **entirely outside** the core
    loop. (No "by-level" or "by-source" gating — see withdrawn proposals below.)
-2. **Paid additional modes — one-time unlock (revenue spine).** Expansion modes are bought
-   once and owned. **CUT** (hunt a *notch* instead of a boost) is the flagship and, per the
-   locked revenue weighting, a **near-term deliverable**, not a far-future maybe — it
-   carries the revenue. Further modes (multi-band, speed, etc.) follow as more content to
-   sell. Entitlement to modes is enforced by the [licensing spec](licensing.md), stored
-   **separately** from progression.
+2. **Paid additional modes — one-time unlock (revenue spine).** The paid catalog is a
+   **filter-type ladder** — one game mode per EQ move, each a sellable chunk of content *and*
+   a distinct ear skill (owned in
+   [gameplay → game modes](gameplay.md#game-modes-the-filter-type-ladder)): **CUT** (notch),
+   **LOW/HIGH SHELF**, **HIGH-PASS/LOW-PASS**, and the **COMBO "match-the-curve" final boss**.
+   A **single one-time purchase unlocks all of them** (🔒 packaging — not sold piecemeal).
+   **CUT** is the flagship / first paid mode and a **near-term deliverable** (it carries the
+   revenue), not a far-future maybe; the rest follow as more content to sell. Entitlement to
+   modes is enforced by the [licensing spec](licensing.md), stored **separately** from
+   progression.
 3. **Cosmetics — optional, upside.** Purchasable (and/or earnable) scope+HUD themes. They
    add ARPPU **without** touching training integrity. The **earned-vs-purchased** split is
    still open (Q4).
