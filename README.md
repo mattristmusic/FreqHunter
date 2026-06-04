@@ -60,6 +60,8 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 - **DSP Core (C++)** — peaking EQ, target RNG, difficulty mapping; real-time-safe, UI-decoupled.
 - **Reflex++** — GPU-native game UI (spectrum scope, HUD, arcade juice) embedded inside JUCE.
 
+https://reflexplusplus.dev/api-reference
+
 See the [App spec](docs/specs/app.md) for the migration path from the JUCE prototype.
 
 ## Contributing
