@@ -66,6 +66,14 @@ identically. Tier is then the band the distance falls into:
 
 `TODO:` clamp behavior — can total XP/score go negative, or is it floored at 0?
 
+> **Prototype baseline (as built):** v1 keeps the flat **−5** MISS. A **dynamic,
+> performance-scaled** penalty was actually built in one prototype iteration (penalty =
+> 5 / 10 / 15 % of the level's XP threshold, chosen from rolling 20-guess accuracy) and
+> then **reverted to the flat −5** in the latest build — evidence the flat penalty is the
+> intended baseline (a performance-scaled penalty drifts toward the adaptive difficulty
+> the project [dropped](#xp-economy--level-progression)). On clamp: the prototype
+> **floors XP at 0** — a MISS never drives the bar negative, and the level is never lost.
+
 ## Streak & multiplier
 
 - **Arming:** three correct guesses **in a row** arm a **1.5× XP multiplier**.
@@ -79,6 +87,10 @@ identically. Tier is then the band the distance falls into:
 `TODO:` does the multiplier itself stack/grow beyond 1.5× on longer streaks, or is it a
 flat 1.5× once armed? (Spec says flat 1.5×.) `TODO:` does the multiplier apply to the
 round that *arms* it, or only to subsequent rounds?
+
+> **Prototype baseline (as built):** any non-MISS tier (PERFECT / GOOD / CLOSE) counts
+> toward the streak; a MISS resets it to 0. The 1.5× applies **from the arming round
+> onward** — the 3rd-in-a-row correct guess is itself multiplied. Flat 1.5×, no growth.
 
 ## XP economy & level progression
 
@@ -101,6 +113,14 @@ canonical here:
 each level's bar start fresh? `TODO:` can the player de-level (e.g. if negative XP
 drops them below a threshold)? Assume **no de-leveling** unless decided otherwise.
 
+> **Prototype baseline (as built):** the XP-to-advance curve is implemented as a pure
+> exponential — `threshold(L) = 300 × r^(L−1)` with `r = (4000/300)^(1/19) ≈ 1.149`.
+> Surplus XP **rolls over** into the next level (the bar does not reset to empty), and
+> there is **no de-leveling** — within-level XP can drop on a MISS, but the level counter
+> only ever increases. Early prototype builds used a **manual Easy / Medium / Hard
+> difficulty selector**; this was dropped in favor of the automatic XP-driven 20-level
+> progression.
+
 > 🔒 **LOCKED — fixed ladder, no runtime DDA:** difficulty is the **hand-tuned fixed
 > 20-level curve**, not runtime dynamic difficulty adjustment. Adaptive difficulty was
 > considered and dropped for v1 (see [design principles → flow state](../design-principles.md#flow-state--a-tuning-goal-not-a-runtime-system)).
@@ -111,6 +131,9 @@ drops them below a threshold)? Assume **no de-leveling** unless decided otherwis
 
 - At **level 20**, what happens after the final threshold? `TODO:` define —
   endless mode at max difficulty, a "victory" state + score chase, or prestige/reset.
+
+> **Prototype baseline (as built):** the prototype simply **clamps at level 20** and
+> holds the XP bar full — no victory screen, endless mode, or prestige yet.
 
 ## Transfer (design intent)
 
@@ -208,7 +231,8 @@ timed progression with a visible "next reward" carrot.
 - ❓ Negative XP / MISS penalty (above).
 - ❓ Which tiers count toward a streak; whether the arming round gets the multiplier.
 - ❓ Timed rounds vs. untimed.
-- ❓ Guess input model — click-to-commit vs. drag-to-confirm ([ux.md](ux.md)).
+- ✅ Guess input model — **resolved** (from the prototype): hover-preview + click-to-commit
+  on desktop, drag-and-drop on touch ([ux.md](ux.md)).
 - ❓ Reveal verbosity — exact target Hz + cents distance vs. vague ([ux.md](ux.md)).
 
 ## Related
