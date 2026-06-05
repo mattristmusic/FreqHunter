@@ -105,35 +105,57 @@ no arbitrary insert signal in the loop.
 > fair, defensible board, and it doubles as retention. `TODO:` decide seed derivation
 > (date → seed) and rollover timezone.
 
-## Ranking metric — skill rating, not raw XP
+## Ranking metric — peak high score (per window)
 
-How the board is **sorted**. Ranking by raw XP just rewards whoever **grinded longest**;
-the board should rank by **ability**. So the leaderboard's sort key is a **skill rating**
-(golf-handicap style): derived from **accuracy** — octave error and tier distribution,
-**weighted by level difficulty** — and **able to fall as well as rise**, so it tracks the
-player's *current* ear, not their lifetime hours.
+How the board is **sorted**. The leaderboard is a **high-score table**: each window ranks
+players by their **best single run** in that window — the **peak**, not an average or a
+lifetime total. This is half of a deliberate two-axis split:
 
-- **A measurement, not a difficulty driver.** This rating only *ranks the board*. It must
-  **never** feed back into the [locked fixed 20-level curve](gameplay.md#xp-economy--level-progression)
-  — adjusting challenge to the player is runtime DDA, which is
-  [locked out for v1](gameplay.md#xp-economy--level-progression). It measures skill; it does
-  not change the game.
-- **Recompute-friendly.** Like the score itself, the rating must be derived **server-side**
-  from the verified `(seed + guesses)` ([anti-cheat](#anti-cheat-)), never trusted from the
-  client.
-- `TODO:` define the formula — inputs (per-round octave error, tier mix, level weighting),
-  the sample window / recency decay (a golf handicap uses "best N of last M" rather than a
-  lifetime average), the rating scale, and cold-start handling for new accounts.
+- **Leaderboard = peak.** Chase one great run; a single brilliant round can rank you.
+  Classic arcade high-score chase — volatile by design.
+- **[Badges = consistency](#rank-titles--consistency-badges-the-consistency-axis).** Sustained
+  performance is recognised in the badge/title track instead, so the board never has to
+  compromise between "rewards a lucky peak" and "rewards steady play" — each axis owns one.
 
-## Rank titles on the board
+What a run's **score** is:
 
-The single-player **[studio-rank title](gameplay.md#studio-rank-titles-career-ladder)**
-(Assistant Engineer → … → Mastering Engineer, mapped to **level** milestones) is
-**displayed as a badge beside the board entry** — the "earn a badge on the leaderboard"
-hook. It rides alongside the **skill-rating** sort above as the **second of two signals**:
-the *title* is a **progression** marker (how far up the curve), the *rank position* is a
-**skill** marker (how sharp the ear is now). Titles are **cosmetic/recognition only** and
-**never affect ranking position** — they're shown, not scored.
+- **Difficulty-weighted, not raw XP.** Ranking by cumulative XP would just reward whoever
+  **grinded longest**; ranking a single run's **difficulty-weighted score** (octave accuracy
+  × level weighting) keeps the peak **skill-honest** — you can't grind your way to a high
+  peak, you have to *play* one.
+- **Recompute-friendly.** The peak score must be derived **server-side** from the verified
+  `(seed + guesses)` ([anti-cheat](#anti-cheat-)), never trusted from the client; the shared
+  [daily seed](#daily-seed--the-natural-first-online-feature) makes peaks directly comparable.
+- **Trade-off (acknowledged):** a peak board rewards a single lucky-feeling run more than a
+  handicap board would. Mitigations: difficulty-weighting, the shared daily seed, and the
+  anti-cheat [sanity bounds](#submission-integrity-beyond-recompute). Players who want their
+  *steadiness* recognised get it through consistency badges, not the board.
+- `TODO:` define the per-run score formula (octave-error → points, level weighting).
+
+## Rank titles & consistency badges (the consistency axis)
+
+Where **sustained** performance is recognised — the counterweight to the
+[peak high-score board](#ranking-metric--peak-high-score-per-window). Two things ride here,
+both **displayed beside the board entry** as badges and **never affecting rank position**
+(shown, not scored):
+
+- **[Studio-rank title](gameplay.md#studio-rank-titles-career-ladder)** (Assistant Engineer
+  → … → Mastering Engineer) — mapped to **level** milestones. Progression you only earn by
+  playing consistently over time, and it's **sticky** (levels never fall).
+- **Consistency badges** — keyed to a **skill rating**: a golf-handicap-style measure of
+  **sustained accuracy** (octave error + tier mix, weighted by level difficulty, computed
+  over a "best N of last M" window so it tracks *current* steadiness and can fall as well as
+  rise). Unlike the board's single-run peak, this rewards being *reliably* sharp. Candidate
+  badges: reach/hold a rating tier, keep a rating floor across a window, low guess-error
+  variance. The rating must be recomputed **server-side** from verified `(seed + guesses)`
+  ([anti-cheat](#anti-cheat-)), never client-trusted.
+- **Not a difficulty driver.** The skill rating only *earns badges*; it must **never** feed
+  back into the [locked fixed 20-level curve](gameplay.md#xp-economy--level-progression) —
+  that would be runtime DDA, [locked out for v1](gameplay.md#xp-economy--level-progression).
+- `TODO:` rating formula, scale, cold-start handling, and the concrete badge thresholds.
+
+So the board answers "**who had the single best run?**"; the badges answer "**who's
+consistently good?**" — peak vs. consistency, one axis each.
 
 ## Leaderboard time windows
 
@@ -153,10 +175,10 @@ place this week). Planned windows:
   fresh, winnable board (retention); long windows preserve prestige for the all-time best.
   The two ends serve different archetypes — Competitors chase the live weekly, Achievers the
   permanent all-time.
-- **Ranking within each window** uses the same [skill-rating sort](#ranking-metric--skill-rating-not-raw-xp).
-  `TODO:` decide how a window **aggregates** many runs into one standing — best single rating
-  in the window, an average, or cumulative daily-challenge placements — since that choice
-  decides whether a window rewards **consistency** or a **single peak**.
+- **Ranking within each window = peak.** Each window ranks by your **best single run** inside
+  it, per [Ranking metric](#ranking-metric--peak-high-score-per-window) — so a window needs no
+  averaging/cumulative mode. (The consistency dimension is owned by
+  [badges](#rank-titles--consistency-badges-the-consistency-axis), not the board.)
 - **Cost / caveat:** each window is a separate ranked query/index and must still respect the
   **`rulesetVersion` / `rngVersion`** policy ([versioning](#versioning--never-silently-rescore-old-runs))
   — a "this week" board still segregates or freezes scoring per ruleset.

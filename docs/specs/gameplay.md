@@ -307,14 +307,22 @@ pre-L1 "Runner/Intern" entry tier and a post-L20 prestige rank):
 
 - **Loop / archetype:** serves **Achievers** (a named milestone ladder) and **Competitors**
   (a badge to wear on the [board](server-database.md)). It's the single-player **career**
-  identity — deliberately *distinct from* the leaderboard's **skill** ranking.
+  identity, and the **consistency** half of the recognition split below.
 - **Where it shows:** in-HUD as the player's current rank, and beside their name on the
-  [leaderboard](server-database.md#rank-titles-on-the-board) once online.
-- **Two-signal model (by design):** titles measure **progression** (levels = investment,
-  only ever rises); the **leaderboard sorts by a separate skill rating** (accuracy, can
-  fall) — see [server & database → ranking metric](server-database.md#ranking-metric--skill-rating-not-raw-xp).
-  A top **title** means "climbed the whole curve"; a top **board rank** means "has the
-  sharpest ear *right now*." Same player can be high on one and not the other.
+  [leaderboard](server-database.md#rank-titles--consistency-badges-the-consistency-axis) once online.
+- **Two axes — peak vs. consistency (by design).** Recognition is split so the two player
+  satisfactions don't fight over one board:
+  - **Leaderboard = peak.** The [board](server-database.md#ranking-metric--peak-high-score-per-window)
+    ranks by your **best single run** (high score) — volatile, one great round can rank you.
+  - **Badges = consistency.** This title ladder + **consistency badges** reward *sustained*
+    performance, not a spike. Titles come from accumulated **levels** (climbed only by
+    playing consistently over time; sticky, never lost); **consistency badges** key off a
+    handicap-style **skill rating** (sustained accuracy, "best N of last M", can fall) — e.g.
+    *reach/hold a rating tier, keep a rating floor across a window, low guess-error variance.*
+    `TODO:` concrete consistency-badge criteria (owned by the
+    [server spec](server-database.md#rank-titles--consistency-badges-the-consistency-axis)).
+  A top **board entry** means "had the single sharpest run"; a top **badge** means "is
+  reliably sharp, round after round." Same player can own one without the other.
 
 ### Achievements
 
