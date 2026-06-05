@@ -284,6 +284,38 @@ teach — hence "final boss."
 > (peaking cut, low/high shelf, HPF/LPF, and a multi-band chain for COMBO). Recorded in the
 > [DSP spec → filter-type expansion](dsp.md#filter-type-expansion-paid-modes--post-v1).
 
+### Studio-rank titles (career ladder)
+
+A cosmetic **title ladder themed on the recording-studio career path**, mapped to the
+player's **level milestones** — a visible "where am I in my craft" badge riding the existing
+20-level progression. No new rating math: the title is a *display* over the level you've
+reached. Titles are **recognition only** — they never gate content or grant an advantage
+(the same [ethos guardrail](#seasons--challenge-ladders-battle-pass-style) that keeps
+progression honest), and because the [level counter never decreases](#xp-economy--level-progression),
+a title once earned is **sticky**.
+
+**Proposed mapping** — 5 tiers over 20 levels (`TODO:` finalize names/bands; consider a
+pre-L1 "Runner/Intern" entry tier and a post-L20 prestige rank):
+
+| Levels | Title |
+| --- | --- |
+| 1–4 | **Assistant Engineer** |
+| 5–8 | **Engineer** |
+| 9–12 | **Mix Engineer** |
+| 13–16 | **Producer** |
+| 17–20 | **Mastering Engineer** |
+
+- **Loop / archetype:** serves **Achievers** (a named milestone ladder) and **Competitors**
+  (a badge to wear on the [board](server-database.md)). It's the single-player **career**
+  identity — deliberately *distinct from* the leaderboard's **skill** ranking.
+- **Where it shows:** in-HUD as the player's current rank, and beside their name on the
+  [leaderboard](server-database.md#rank-titles-on-the-board) once online.
+- **Two-signal model (by design):** titles measure **progression** (levels = investment,
+  only ever rises); the **leaderboard sorts by a separate skill rating** (accuracy, can
+  fall) — see [server & database → ranking metric](server-database.md#ranking-metric--skill-rating-not-raw-xp).
+  A top **title** means "climbed the whole curve"; a top **board rank** means "has the
+  sharpest ear *right now*." Same player can be high on one and not the other.
+
 ### Achievements
 
 Recognition for the Achiever/Master archetypes. Candidate categories:

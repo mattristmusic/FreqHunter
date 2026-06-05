@@ -105,6 +105,36 @@ no arbitrary insert signal in the loop.
 > fair, defensible board, and it doubles as retention. `TODO:` decide seed derivation
 > (date → seed) and rollover timezone.
 
+## Ranking metric — skill rating, not raw XP
+
+How the board is **sorted**. Ranking by raw XP just rewards whoever **grinded longest**;
+the board should rank by **ability**. So the leaderboard's sort key is a **skill rating**
+(golf-handicap style): derived from **accuracy** — octave error and tier distribution,
+**weighted by level difficulty** — and **able to fall as well as rise**, so it tracks the
+player's *current* ear, not their lifetime hours.
+
+- **A measurement, not a difficulty driver.** This rating only *ranks the board*. It must
+  **never** feed back into the [locked fixed 20-level curve](gameplay.md#xp-economy--level-progression)
+  — adjusting challenge to the player is runtime DDA, which is
+  [locked out for v1](gameplay.md#xp-economy--level-progression). It measures skill; it does
+  not change the game.
+- **Recompute-friendly.** Like the score itself, the rating must be derived **server-side**
+  from the verified `(seed + guesses)` ([anti-cheat](#anti-cheat-)), never trusted from the
+  client.
+- `TODO:` define the formula — inputs (per-round octave error, tier mix, level weighting),
+  the sample window / recency decay (a golf handicap uses "best N of last M" rather than a
+  lifetime average), the rating scale, and cold-start handling for new accounts.
+
+## Rank titles on the board
+
+The single-player **[studio-rank title](gameplay.md#studio-rank-titles-career-ladder)**
+(Assistant Engineer → … → Mastering Engineer, mapped to **level** milestones) is
+**displayed as a badge beside the board entry** — the "earn a badge on the leaderboard"
+hook. It rides alongside the **skill-rating** sort above as the **second of two signals**:
+the *title* is a **progression** marker (how far up the curve), the *rank position* is a
+**skill** marker (how sharp the ear is now). Titles are **cosmetic/recognition only** and
+**never affect ranking position** — they're shown, not scored.
+
 ## Candidate account & profile data model
 
 > 📋 **Source: product brain-dump ("Database Fields" worksheet), captured here so it isn't
