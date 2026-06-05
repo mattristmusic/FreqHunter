@@ -6,6 +6,11 @@
 > build system here** (no `.jucer` / `CMakeLists.txt`), so it does not build as-is. To
 > compile, drop a phase's `Source/` files into a JUCE project that links the modules the
 > code `#include`s (`juce_dsp`, etc.).
+>
+> **Related:** The [`ux-iteration/`](../ux-iteration/) folder contains interactive UI
+> prototypes and design mockups validated against the [UX spec](../docs/specs/ux.md) and
+> [design system](../docs/design/design-system.md) — these inform the Reflex++ UI
+> implementation before code begins.
 
 ## Layout — incremental phase snapshots
 
