@@ -256,13 +256,29 @@ teach — hence "final boss."
 - **Difficulty knob — band count** (number of tiles), on top of each band's own Q/gain
   subtlety. Decoys are **not** the difficulty lever (the bank is always exact); the count and
   per-band subtlety carry the ramp. `TODO:` define the band-count progression.
-- ❓ **OPEN — COMBO scoring** (still its own design task; the interaction narrows it but
-  doesn't settle it). Because every tile is a placed filter with a **frequency + gain**, the
-  natural model is **per-tile placement accuracy** — each tile scored on octave distance
-  *and* gain error against its hidden band — **composited** into one curve-match result. Open
-  sub-questions: how frequency error and gain error combine into a tile score, whether tiles
-  get individual tiers or only the composite scores, and how the composite maps to the
-  PERFECT/GOOD/CLOSE/MISS bands (and the streak/XP economy).
+- **Scoring — per-tile, two axes, summed.** Every tile is a placed filter with a
+  **frequency** *and* a **gain**, so it's scored on **both**:
+  - **Frequency axis** — reuse the canonical [octave-distance bands](#scoring) verbatim
+    (≤1/12 oct PERFECT, ≤1/3 GOOD, ≤1 CLOSE, else MISS). Pitch-fair, already the v1 model.
+  - **Gain axis** — a parallel set of **dB-error** bands. `TODO:` tune the thresholds
+    (starting point: ≤1 dB PERFECT, ≤3 dB GOOD, ≤6 dB CLOSE, else MISS).
+  - **Round composite (🔒) — sum per-tile XP.** Each tile awards its tier's XP and the round
+    pays the **sum**, so a bigger curve is both harder *and* worth proportionally more (a
+    4-band round tops out at +400) — the "final boss pays out big" feel. COMBO XP therefore
+    scales with band count by design.
+  - ❓ **OPEN — per-tile combine rule (left to playtest).** How a tile's frequency tier and
+    gain tier fold into one tile result is **deliberately unresolved** — to be tested in
+    gameplay. Candidates: **worse-of-the-two** (a band is only as good as its weaker axis;
+    strict, transparent), **average** (partial credit across axes; gentler), or
+    **frequency-primary with gain as a ±1-step modifier** (keeps frequency dominant). Pick
+    after play-testing feel.
+  - `TODO:` COMBO ↔ economy. Does summed COMBO XP feed the BOOST
+    [20-level walls](#xp-economy--level-progression) or a **separate COMBO progression**
+    (presumably band-count tiers)? And does a clean COMBO round arm/extend the
+    [3-in-a-row streak](#streak--multiplier)? Decide when COMBO is built — it **must not**
+    perturb the locked BOOST curve.
+  - `TODO:` SCORE-beat reveal — overlay the **target curve** on the player's placed curve
+    with per-band accuracy markers (the COMBO analog of the single-point target reveal).
 
 > **DSP dependency:** every paid mode needs a filter type the v1 DSP core doesn't have yet
 > (peaking cut, low/high shelf, HPF/LPF, and a multi-band chain for COMBO). Recorded in the
