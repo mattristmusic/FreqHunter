@@ -7,6 +7,15 @@
 The global leaderboard turns the plugin into a product with a backend: players claim
 usernames, submit scores, and see a ranked board.
 
+> 💰 **Strategic role under the free-to-play model.** Per the locked
+> [monetization model](monetization.md#the-locked-model-free-to-play-skill-honest), the
+> core game is **free** and revenue comes from paid modes + cosmetics. That makes the
+> **free** competitive board more than a post-pitch nicety — it is the **stickiness engine
+> and conversion funnel**: it retains the mass free base ("come back tomorrow") and warms
+> players toward the paid mode unlock and cosmetics. The board itself stays **free and is
+> never monetized** (monetizing the funnel would poison it). It's still post-pitch *build*
+> scope, but it's now business-critical, not optional.
+
 ## Architecture
 
 | Layer | Role |
@@ -96,6 +105,89 @@ no arbitrary insert signal in the loop.
 > fair, defensible board, and it doubles as retention. `TODO:` decide seed derivation
 > (date → seed) and rollover timezone.
 
+## Ranking metric — peak high score (per window)
+
+How the board is **sorted**. The leaderboard is a **high-score table**: each window ranks
+players by their **best single run** in that window — the **peak**, not an average or a
+lifetime total. This is half of a deliberate two-axis split:
+
+- **Leaderboard = peak.** Chase one great run; a single brilliant round can rank you.
+  Classic arcade high-score chase — volatile by design.
+- **[Badges = consistency](#rank-titles--consistency-badges-the-consistency-axis).** Sustained
+  performance is recognised in the badge/title track instead, so the board never has to
+  compromise between "rewards a lucky peak" and "rewards steady play" — each axis owns one.
+
+What a run's **score** is:
+
+- **Difficulty-weighted, not raw XP.** Ranking by cumulative XP would just reward whoever
+  **grinded longest**; ranking a single run's **difficulty-weighted score** (octave accuracy
+  × level weighting) keeps the peak **skill-honest** — you can't grind your way to a high
+  peak, you have to *play* one.
+- **Recompute-friendly.** The peak score must be derived **server-side** from the verified
+  `(seed + guesses)` ([anti-cheat](#anti-cheat-)), never trusted from the client; the shared
+  [daily seed](#daily-seed--the-natural-first-online-feature) makes peaks directly comparable.
+- **Trade-off (acknowledged):** a peak board rewards a single lucky-feeling run more than an
+  averaged board would. Mitigations: difficulty-weighting, the shared daily seed, and the
+  anti-cheat [sanity bounds](#submission-integrity-beyond-recompute). Players who want their
+  *steadiness* recognised get it through consistency badges, not the board.
+- `TODO:` define the per-run score formula (octave-error → points, level weighting).
+
+## Rank titles & consistency badges (the consistency axis)
+
+Where **sustained** performance is recognised — the counterweight to the
+[peak high-score board](#ranking-metric--peak-high-score-per-window). Two things ride here,
+both **displayed beside the board entry** as badges and **never affecting rank position**
+(shown, not scored):
+
+- **[Studio-rank title](gameplay.md#studio-rank-titles-career-ladder)** (Assistant Engineer
+  → … → Mastering Engineer) — mapped to **level** milestones. Progression you only earn by
+  playing consistently over time, and it's **sticky** (levels never fall).
+- **Consistency badges** — earned from **simple, countable in-game events**, not a computed
+  rating. Candidates, all built on signals the game already produces:
+  - **Streak milestones** — extend the v1 [3-in-a-row streak](gameplay.md#streak--multiplier)
+    into badge territory (e.g. 10 / 25 / 50 non-MISS guesses in a row).
+  - **Daily-challenge attendance** — played the [daily seed](#daily-seed--the-natural-first-online-feature)
+    *N days running* (pure consistency + retention).
+  - **Clean rounds** — a full round / session with no MISS (or all-PERFECT).
+  - **Repeat placement** — finished a window's top-N for several windows running.
+  - `TODO:` pick the concrete thresholds.
+
+So the board answers "**who had the single best run?**"; the badges answer "**who keeps
+showing up sharp?**" — peak vs. consistency, one axis each. These badges overlap the
+[Achievements](gameplay.md#achievements) system — build them as **one badge layer, not two**.
+
+## Leaderboard time windows
+
+The board isn't one list — it's the same ranking shown over **multiple time scales**, so
+every player keeps a **reachable** board (you shouldn't have to beat a year-one champion to
+place this week). Planned windows:
+
+| Window | Role |
+| --- | --- |
+| **Daily** | The [daily-seed challenge](#daily-seed--the-natural-first-online-feature) — same targets for everyone that day; ships **first**. |
+| **Weekly** | Rolling 7-day board — the main "come back this week" retention lever. |
+| **Monthly** | Rolling-30-day / calendar-month board. |
+| **Yearly** | Calendar-year board. |
+| **All-time** | The permanent hall-of-fame board. |
+
+- **Why all of them:** short windows reset often, so lapsed and new players keep getting a
+  fresh, winnable board (retention); long windows preserve prestige for the all-time best.
+  The two ends serve different archetypes — Competitors chase the live weekly, Achievers the
+  permanent all-time.
+- **Ranking within each window = peak.** Each window ranks by your **best single run** inside
+  it, per [Ranking metric](#ranking-metric--peak-high-score-per-window) — so a window needs no
+  averaging/cumulative mode. (The consistency dimension is owned by
+  [badges](#rank-titles--consistency-badges-the-consistency-axis), not the board.)
+- **Cost / caveat:** each window is a separate ranked query/index and must still respect the
+  **`rulesetVersion` / `rngVersion`** policy ([versioning](#versioning--never-silently-rescore-old-runs))
+  — a "this week" board still segregates or freezes scoring per ruleset.
+- **Build order:** the **daily** window (daily seed) is the
+  [natural first online feature](#daily-seed--the-natural-first-online-feature); the rolling
+  weekly / monthly / yearly / all-time set arrives with the general board, not at day one.
+- ❓ **OPEN:** whether windows are derived on-read from one submission store or maintained as
+  **rollups**; rolling vs. calendar boundaries (rolling-7-day vs. Mon–Sun); rollover timezone
+  (shared with the daily-seed rollover `TODO:`); and which window is the **default view**.
+
 ## Candidate account & profile data model
 
 > 📋 **Source: product brain-dump ("Database Fields" worksheet), captured here so it isn't
@@ -155,17 +247,10 @@ local license artifact.
 
 ### Leaderboard — time windows
 
-The board is currently sketched as **daily-seed-first**, then a general all-time board
-([daily seed](#daily-seed--the-natural-first-online-feature)). The worksheet adds rolling
-windows: **all-time · this year · this month · this week.**
-
-- Useful: rolling windows give lapsed/new players a *reachable* board (you don't have to
-  beat a year-one champion to rank this week) — a real retention lever.
-- Cost: each window is a separate ranked query/index and interacts with the
-  **`rulesetVersion` / `rngVersion`** policy ([versioning](#versioning--never-silently-rescore-old-runs))
-  — a "this week" board must still segregate or freeze scoring per ruleset.
-- ❓ **OPEN:** which windows ship, and whether they're derived from the same submission
-  store or maintained as rollups.
+Promoted out of the worksheet into its own decided section — see
+**[Leaderboard time windows](#leaderboard-time-windows)**
+(daily · weekly · monthly · yearly · all-time). The worksheet's rolling-window wishlist is
+now the planned set there.
 
 ### Member profile — mostly future, cosmetic/social — overlaps the F2P spec
 

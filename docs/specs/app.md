@@ -222,18 +222,25 @@ in a single user-level profile rather than baked into each plugin instance's sta
 
 ## Licensing & entitlement
 
-Whether this install is a **paid copy, trial, or demo** is checked at load. The full
-mechanism — provider (**[IndieKey](https://indiekey.io/)**), activation flow, offline
-grace, and storage — is owned by the [licensing spec](licensing.md). The shell's job:
+Whether this install has **additional modes unlocked** (paid/trial) or is running the
+**free core** is checked at load. Under the
+[locked free-to-play model](monetization.md#the-locked-model-free-to-play-skill-honest)
+the free core is the full BOOST game — entitlement gates **additional modes**, never the
+core. The full mechanism — provider (**[IndieKey](https://indiekey.io/)**), activation
+flow, offline grace, and storage — is owned by the [licensing spec](licensing.md). The
+shell's job:
 
-- **Check entitlement at load** and select the demo vs. full surface accordingly (what the
-  demo gates is the [monetization free/paid boundary](monetization.md#open-business-model-questions-need-a-human-decision--not-resolved-here)).
+- **Check entitlement at load** and select the **free-core vs. modes-unlocked** surface
+  accordingly (the free surface is the entire BOOST core; a license unlocks additional
+  modes — the [monetization free/paid boundary](monetization.md#the-model-in-detail-locked),
+  now locked).
 - **Store entitlement separately from the global profile.** License state is **not
   progression** — it must not live in the [profile JSON](#persistence--progression--locked),
   so it can't be granted by editing the save file. See
   [licensing → where entitlement is stored](licensing.md#where-entitlement-is-stored--separate-from-progression).
-- **Not v1 scope** — a demo build (always-Demo) could aid the pitch; activation lands near
-  commercial launch with [monetization](monetization.md) and the release `TODO:`s below.
+- **Not v1 scope** — v1 *is* the free core build (ships unlicensed, no demo to gate);
+  activation lands near commercial launch when there are paid modes to unlock, with
+  [monetization](monetization.md) and the release `TODO:`s below.
 
 ## Platform-specific details
 
@@ -267,7 +274,9 @@ backlog stays cheap.
 - **Distribution channels** — direct download from website, Plugin Alliance, Splice, other marketplaces?
 - **Update mechanism** — auto-check for updates in-app, or manual check? How are updates installed?
 - **Build & release process** — CI/CD pipeline, sign-off checklist, release notes template.
-- **License & EULA** — commercial, trial, freemium, or open-source? How long is the trial? Activation/serial number scheme?
+- **License & EULA** — the model is 🔒 [free-to-play](monetization.md) (free core + paid
+  modes); still `TODO:` the EULA terms, the mode-unlock trial length (if any), and the
+  activation/serial scheme.
 - **Installer** — direct file download, DMG (macOS), MSI (Windows), or other?
 
 ## Related

@@ -36,8 +36,8 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `docs/specs/ux.md` | Interaction model, HUD, controls, feedback, player flows. |
 | `docs/specs/web.md` | Marketing / landing site. |
 | `docs/specs/server-database.md` | Online leaderboard backend (post-pitch milestone). |
-| `docs/specs/monetization.md` | Business model / F2P evaluation: freemium recommendation, rejected mechanics, open questions (not v1). |
-| `docs/specs/licensing.md` | Entitlement mechanism: how a copy is unlocked (demo/trial/paid) via **IndieKey**; license state stored separately from progression. Owns the entitlement contract other specs link to. |
+| `docs/specs/monetization.md` | Business model (🔒 **free-to-play**, locked): the full core BOOST game is free; revenue is a one-time unlock for **additional modes** (flagship **CUT**) + optional cosmetics, with a **free leaderboard** for stickiness. Rejected mechanics + remaining open questions. Not v1. |
+| `docs/specs/licensing.md` | Entitlement mechanism: how a copy is unlocked (free core / trial / **modes-unlocked**) via **IndieKey**; license state stored separately from progression. Owns the entitlement contract other specs link to. |
 | `docs/specs/testing.md` | Verification strategy: unit tests (scoring/curve math), DSP correctness, real-time-safety checks, plugin validators, regression. |
 | `docs/specs/telemetry.md` | Curve-tuning metrics (guess-error/tier/time-to-commit/drop-off) to retune the fixed curve toward flow — explicitly **not** runtime DDA. Spec stage. |
 | `docs/design/design-system.md` | Palette, typography, motion, visual language. Design tooling is **Figma**; these tokens are the canonical Figma↔Reflex hand-off contract. |

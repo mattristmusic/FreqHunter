@@ -46,19 +46,23 @@ backend so there's no self-run license server).
 
 ## Entitlement model
 
-The states the plugin can be in at load:
+The states the plugin can be in at load. Under the
+[locked free-to-play model](monetization.md#the-locked-model-free-to-play-skill-honest),
+the unlicensed state is the **full free game**, not a crippled demo — licensing gates
+**additional modes**, never the core training:
 
 | State | Meaning | Source |
 | --- | --- | --- |
-| **Unlicensed / Demo** | No valid license; runs the free demo surface (see [monetization → freemium](monetization.md)). | Default on first run. |
-| **Trial** | Time-limited full access. | IndieKey trial; carries an expiry. |
-| **Licensed** | Paid; full plugin unlocked. | Activated IndieKey license. |
-| **Lapsed / Invalid** | Was licensed, now failing validation (expired trial, deactivated seat, tamper). | Re-check on load. |
+| **Unlicensed (free core)** | No paid license; runs the **complete free BOOST game** — all 20 levels, both audio sources. Additional modes (CUT, …) are locked. | Default on first run; the normal state for most players. |
+| **Trial** | Time-limited access to the **paid additional modes**; reverts to the free core on expiry (audio is never yanked — the core game keeps working). | IndieKey trial; carries an expiry. |
+| **Licensed** | Paid; **additional modes unlocked** (one-time purchase). The free core is unchanged. | Activated IndieKey license. |
+| **Lapsed / Invalid** | A modes license now failing validation (expired trial, deactivated seat, tamper). **Falls back to the free core — never a hard wall.** | Re-check on load. |
 
-`TODO:` decide what the **free/demo surface actually gates** — this is the
-[monetization free/paid boundary call](monetization.md#open-business-model-questions-need-a-human-decision--not-resolved-here)
-(by levels, by audio source, or time-limited trial), not a separate decision. Whatever
-that call is, this spec only enforces it; it does not pick it.
+> **Resolved (🔒):** what the free surface includes vs. what a license unlocks is the
+> [monetization free/paid boundary](monetization.md#open-business-model-questions), now
+> **locked**: the free surface is the **entire BOOST core**; a license unlocks **additional
+> modes**. There is no demo build to gate and no part of the core curve to lock. This spec
+> only **enforces** that split; it does not pick it.
 
 ## Activation flow
 
@@ -127,8 +131,10 @@ how the app shell **queries** entitlement at load (see
 
 ## Scope
 
-- **Not v1 build scope.** The pitch demo doesn't need activation; v1 is the game loop. A
-  **demo build** (always-Demo state) could, however, aid the pitch.
+- **Not v1 build scope.** v1 *is* the free core game and needs no activation — under the
+  [free-to-play model](monetization.md) the free build is the product, not a crippled demo,
+  so it ships unlicensed by default and the pitch runs on it directly. Licensing only
+  becomes necessary once there are **paid modes to unlock**.
 - Licensing lands at/just before **commercial launch**, alongside the
   [monetization](monetization.md) decisions and the
   [app.md release & distribution](app.md#release--distribution) `TODO:`s.

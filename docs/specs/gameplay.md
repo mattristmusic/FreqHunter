@@ -201,6 +201,128 @@ smaller boosts, narrower Q, wider frequency range, faster timers, multi-band tar
 - **Unlock paths**: new game modes, new challenge types, new visual themes, new audio
   content — feeding the Explorer archetype and the session loop.
 
+### Game modes (the filter-type ladder)
+
+The unlock path's headline content is a **ladder of game modes, one per EQ filter type**.
+Each mode hides a *different kind* of EQ move and trains the ear to recognize it, so the
+catalog is simultaneously **more game** (sellable content) and **more training** (a real
+mixing skill per mode). The free core ships one mode (**BOOST**); the rest are the paid
+unlock.
+
+> 💰 **This ladder is the paid revenue spine.** Under the locked
+> [free-to-play model](monetization.md#the-locked-model-free-to-play-skill-honest) the core
+> **BOOST** game (all 20 levels) is **free**; a single one-time purchase unlocks **all** the
+> additional modes below. **CUT** is the flagship / first paid mode and a **near-term**
+> deliverable (it carries the revenue), not a "maybe someday." These modes are still
+> **post-v1** — v1 ships the free BOOST core — but they are the business model, not a wishlist.
+> What's sold vs. free is the [monetization spec](monetization.md)'s call; the mechanics are
+> owned here.
+
+**Single-point hunt modes** — these **reuse the v1 loop almost verbatim**: the player is
+still locating *one* frequency (just hidden by a different filter shape), so click-to-commit,
+octave-distance [scoring](#scoring), and the 20-level [Q/gain curve](#xp-economy--level-progression)
+idea all carry over. Only the hidden filter and what "the frequency" *means* changes:
+
+| Mode | Hidden filter | The frequency to find | Ear skill trained |
+| --- | --- | --- | --- |
+| **BOOST** (free core) | Peaking bell **boost** | Center frequency | Localizing a resonant boost — the base skill. |
+| **CUT** (flagship paid) | Peaking bell **cut** / notch | Center frequency | Hearing a *dip* rather than a bump — the inverse ear. |
+| **LOW SHELF** | Low shelf | Shelf **corner** frequency | Where a broad low-end tilt pivots. |
+| **HIGH SHELF** | High shelf | Shelf **corner** frequency | Where a broad top-end tilt pivots. |
+| **HIGH-PASS (HPF)** | High-pass | **Cutoff** frequency | Where low end starts rolling off. |
+| **LOW-PASS (LPF)** | Low-pass | **Cutoff** frequency | Where top end starts rolling off. |
+
+> `TODO:` per-mode difficulty knob. The single-point modes inherit the 20-level curve, but
+> the *relevant* parameter differs — shelf **slope/gain** and filter **order/Q** (for passes)
+> replace bell gain/Q as the thing that gets subtler with level. Define the per-mode curve
+> when the mode is built.
+
+**COMBO — "Match the Compound Curve" (the final boss).** A **distinct** mode, not a
+single-point hunt: a hidden **multi-band** curve (several of the filters above stacked) that
+the player must **reconstruct**. It's the capstone that demands every skill the other modes
+teach — hence "final boss."
+
+- **Interaction — a Duolingo-style tile bank (🔒).** The round hands the player a **bank of
+  filter tiles** — and the bank is **exactly the filters in the hidden curve, no decoys**
+  (e.g. "a CUT, a HIGH SHELF, and an LPF are in play"). The puzzle is **placement, not blind
+  search**: you already know *which* filters and *how many*; you reconstruct *where* and *how
+  much*. This is what makes a multi-band curve tractable instead of overwhelming, and it
+  doubles as scaffolding — naming the filters in play is itself ear-training.
+- **Per-tile control — frequency + gain (🔒).** The player drags each tile onto the spectrum
+  to set its **frequency**, and dials its **boost/cut amount** to match that band's strength.
+  Matching the curve means matching both position *and* shape, not just center frequencies.
+  (Q/slope stays fixed per tile — full per-band Q control is out, to keep the degrees of
+  freedom sane even for a boss.)
+- **Difficulty knob — band count** (number of tiles), on top of each band's own Q/gain
+  subtlety. Decoys are **not** the difficulty lever (the bank is always exact); the count and
+  per-band subtlety carry the ramp. `TODO:` define the band-count progression.
+- **Scoring — per-tile, two axes, summed.** Every tile is a placed filter with a
+  **frequency** *and* a **gain**, so it's scored on **both**:
+  - **Frequency axis** — reuse the canonical [octave-distance bands](#scoring) verbatim
+    (≤1/12 oct PERFECT, ≤1/3 GOOD, ≤1 CLOSE, else MISS). Pitch-fair, already the v1 model.
+  - **Gain axis** — a parallel set of **dB-error** bands. `TODO:` tune the thresholds
+    (starting point: ≤1 dB PERFECT, ≤3 dB GOOD, ≤6 dB CLOSE, else MISS).
+  - **Round composite (🔒) — sum per-tile XP.** Each tile awards its tier's XP and the round
+    pays the **sum**, so a bigger curve is both harder *and* worth proportionally more (a
+    4-band round tops out at +400) — the "final boss pays out big" feel. COMBO XP therefore
+    scales with band count by design.
+  - ❓ **OPEN — per-tile combine rule (left to playtest).** How a tile's frequency tier and
+    gain tier fold into one tile result is **deliberately unresolved** — to be tested in
+    gameplay. Candidates: **worse-of-the-two** (a band is only as good as its weaker axis;
+    strict, transparent), **average** (partial credit across axes; gentler), or
+    **frequency-primary with gain as a ±1-step modifier** (keeps frequency dominant). Pick
+    after play-testing feel.
+  - `TODO:` COMBO ↔ economy. Does summed COMBO XP feed the BOOST
+    [20-level walls](#xp-economy--level-progression) or a **separate COMBO progression**
+    (presumably band-count tiers)? And does a clean COMBO round arm/extend the
+    [3-in-a-row streak](#streak--multiplier)? Decide when COMBO is built — it **must not**
+    perturb the locked BOOST curve.
+  - `TODO:` SCORE-beat reveal — overlay the **target curve** on the player's placed curve
+    with per-band accuracy markers (the COMBO analog of the single-point target reveal).
+
+> **DSP dependency:** every paid mode needs a filter type the v1 DSP core doesn't have yet
+> (peaking cut, low/high shelf, HPF/LPF, and a multi-band chain for COMBO). Recorded in the
+> [DSP spec → filter-type expansion](dsp.md#filter-type-expansion-paid-modes--post-v1).
+
+### Studio-rank titles (career ladder)
+
+A cosmetic **title ladder themed on the recording-studio career path**, mapped to the
+player's **level milestones** — a visible "where am I in my craft" badge riding the existing
+20-level progression. No new rating math: the title is a *display* over the level you've
+reached. Titles are **recognition only** — they never gate content or grant an advantage
+(the same [ethos guardrail](#seasons--challenge-ladders-battle-pass-style) that keeps
+progression honest), and because the [level counter never decreases](#xp-economy--level-progression),
+a title once earned is **sticky**.
+
+**Proposed mapping** — 5 tiers over 20 levels (`TODO:` finalize names/bands; consider a
+pre-L1 "Runner/Intern" entry tier and a post-L20 prestige rank):
+
+| Levels | Title |
+| --- | --- |
+| 1–4 | **Assistant Engineer** |
+| 5–8 | **Engineer** |
+| 9–12 | **Mix Engineer** |
+| 13–16 | **Producer** |
+| 17–20 | **Mastering Engineer** |
+
+- **Loop / archetype:** serves **Achievers** (a named milestone ladder) and **Competitors**
+  (a badge to wear on the [board](server-database.md)). It's the single-player **career**
+  identity, and the **consistency** half of the recognition split below.
+- **Where it shows:** in-HUD as the player's current rank, and beside their name on the
+  [leaderboard](server-database.md#rank-titles--consistency-badges-the-consistency-axis) once online.
+- **Two axes — peak vs. consistency (by design).** Recognition is split so the two player
+  satisfactions don't fight over one board:
+  - **Leaderboard = peak.** The [board](server-database.md#ranking-metric--peak-high-score-per-window)
+    ranks by your **best single run** (high score) — volatile, one great round can rank you.
+  - **Badges = consistency.** This title ladder + **consistency badges** reward *sustained*
+    performance, not a spike. Titles come from accumulated **levels** (climbed only by
+    playing consistently over time; sticky, never lost); **consistency badges** come from
+    simple countable events — extended **streaks**, daily-challenge **attendance**, clean
+    (no-MISS) rounds, repeat board placement. `TODO:` concrete criteria (owned by the
+    [server spec](server-database.md#rank-titles--consistency-badges-the-consistency-axis)).
+  A top **board entry** means "had the single sharpest run"; a top **badge** means "is
+  reliably sharp, round after round." Same player can own one without the other.
+
 ### Achievements
 
 Recognition for the Achiever/Master archetypes. Candidate categories:
