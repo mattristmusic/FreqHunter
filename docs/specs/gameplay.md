@@ -316,10 +316,9 @@ pre-L1 "Runner/Intern" entry tier and a post-L20 prestige rank):
     ranks by your **best single run** (high score) — volatile, one great round can rank you.
   - **Badges = consistency.** This title ladder + **consistency badges** reward *sustained*
     performance, not a spike. Titles come from accumulated **levels** (climbed only by
-    playing consistently over time; sticky, never lost); **consistency badges** key off a
-    handicap-style **skill rating** (sustained accuracy, "best N of last M", can fall) — e.g.
-    *reach/hold a rating tier, keep a rating floor across a window, low guess-error variance.*
-    `TODO:` concrete consistency-badge criteria (owned by the
+    playing consistently over time; sticky, never lost); **consistency badges** come from
+    simple countable events — extended **streaks**, daily-challenge **attendance**, clean
+    (no-MISS) rounds, repeat board placement. `TODO:` concrete criteria (owned by the
     [server spec](server-database.md#rank-titles--consistency-badges-the-consistency-axis)).
   A top **board entry** means "had the single sharpest run"; a top **badge** means "is
   reliably sharp, round after round." Same player can own one without the other.

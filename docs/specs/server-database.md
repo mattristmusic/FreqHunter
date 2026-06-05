@@ -126,8 +126,8 @@ What a run's **score** is:
 - **Recompute-friendly.** The peak score must be derived **server-side** from the verified
   `(seed + guesses)` ([anti-cheat](#anti-cheat-)), never trusted from the client; the shared
   [daily seed](#daily-seed--the-natural-first-online-feature) makes peaks directly comparable.
-- **Trade-off (acknowledged):** a peak board rewards a single lucky-feeling run more than a
-  handicap board would. Mitigations: difficulty-weighting, the shared daily seed, and the
+- **Trade-off (acknowledged):** a peak board rewards a single lucky-feeling run more than an
+  averaged board would. Mitigations: difficulty-weighting, the shared daily seed, and the
   anti-cheat [sanity bounds](#submission-integrity-beyond-recompute). Players who want their
   *steadiness* recognised get it through consistency badges, not the board.
 - `TODO:` define the per-run score formula (octave-error → points, level weighting).
@@ -142,20 +142,19 @@ both **displayed beside the board entry** as badges and **never affecting rank p
 - **[Studio-rank title](gameplay.md#studio-rank-titles-career-ladder)** (Assistant Engineer
   → … → Mastering Engineer) — mapped to **level** milestones. Progression you only earn by
   playing consistently over time, and it's **sticky** (levels never fall).
-- **Consistency badges** — keyed to a **skill rating**: a golf-handicap-style measure of
-  **sustained accuracy** (octave error + tier mix, weighted by level difficulty, computed
-  over a "best N of last M" window so it tracks *current* steadiness and can fall as well as
-  rise). Unlike the board's single-run peak, this rewards being *reliably* sharp. Candidate
-  badges: reach/hold a rating tier, keep a rating floor across a window, low guess-error
-  variance. The rating must be recomputed **server-side** from verified `(seed + guesses)`
-  ([anti-cheat](#anti-cheat-)), never client-trusted.
-- **Not a difficulty driver.** The skill rating only *earns badges*; it must **never** feed
-  back into the [locked fixed 20-level curve](gameplay.md#xp-economy--level-progression) —
-  that would be runtime DDA, [locked out for v1](gameplay.md#xp-economy--level-progression).
-- `TODO:` rating formula, scale, cold-start handling, and the concrete badge thresholds.
+- **Consistency badges** — earned from **simple, countable in-game events**, not a computed
+  rating. Candidates, all built on signals the game already produces:
+  - **Streak milestones** — extend the v1 [3-in-a-row streak](gameplay.md#streak--multiplier)
+    into badge territory (e.g. 10 / 25 / 50 non-MISS guesses in a row).
+  - **Daily-challenge attendance** — played the [daily seed](#daily-seed--the-natural-first-online-feature)
+    *N days running* (pure consistency + retention).
+  - **Clean rounds** — a full round / session with no MISS (or all-PERFECT).
+  - **Repeat placement** — finished a window's top-N for several windows running.
+  - `TODO:` pick the concrete thresholds.
 
-So the board answers "**who had the single best run?**"; the badges answer "**who's
-consistently good?**" — peak vs. consistency, one axis each.
+So the board answers "**who had the single best run?**"; the badges answer "**who keeps
+showing up sharp?**" — peak vs. consistency, one axis each. These badges overlap the
+[Achievements](gameplay.md#achievements) system — build them as **one badge layer, not two**.
 
 ## Leaderboard time windows
 
