@@ -135,6 +135,38 @@ the *title* is a **progression** marker (how far up the curve), the *rank positi
 **skill** marker (how sharp the ear is now). Titles are **cosmetic/recognition only** and
 **never affect ranking position** — they're shown, not scored.
 
+## Leaderboard time windows
+
+The board isn't one list — it's the same ranking shown over **multiple time scales**, so
+every player keeps a **reachable** board (you shouldn't have to beat a year-one champion to
+place this week). Planned windows:
+
+| Window | Role |
+| --- | --- |
+| **Daily** | The [daily-seed challenge](#daily-seed--the-natural-first-online-feature) — same targets for everyone that day; ships **first**. |
+| **Weekly** | Rolling 7-day board — the main "come back this week" retention lever. |
+| **Monthly** | Rolling-30-day / calendar-month board. |
+| **Yearly** | Calendar-year board. |
+| **All-time** | The permanent hall-of-fame board. |
+
+- **Why all of them:** short windows reset often, so lapsed and new players keep getting a
+  fresh, winnable board (retention); long windows preserve prestige for the all-time best.
+  The two ends serve different archetypes — Competitors chase the live weekly, Achievers the
+  permanent all-time.
+- **Ranking within each window** uses the same [skill-rating sort](#ranking-metric--skill-rating-not-raw-xp).
+  `TODO:` decide how a window **aggregates** many runs into one standing — best single rating
+  in the window, an average, or cumulative daily-challenge placements — since that choice
+  decides whether a window rewards **consistency** or a **single peak**.
+- **Cost / caveat:** each window is a separate ranked query/index and must still respect the
+  **`rulesetVersion` / `rngVersion`** policy ([versioning](#versioning--never-silently-rescore-old-runs))
+  — a "this week" board still segregates or freezes scoring per ruleset.
+- **Build order:** the **daily** window (daily seed) is the
+  [natural first online feature](#daily-seed--the-natural-first-online-feature); the rolling
+  weekly / monthly / yearly / all-time set arrives with the general board, not at day one.
+- ❓ **OPEN:** whether windows are derived on-read from one submission store or maintained as
+  **rollups**; rolling vs. calendar boundaries (rolling-7-day vs. Mon–Sun); rollover timezone
+  (shared with the daily-seed rollover `TODO:`); and which window is the **default view**.
+
 ## Candidate account & profile data model
 
 > 📋 **Source: product brain-dump ("Database Fields" worksheet), captured here so it isn't
@@ -194,17 +226,10 @@ local license artifact.
 
 ### Leaderboard — time windows
 
-The board is currently sketched as **daily-seed-first**, then a general all-time board
-([daily seed](#daily-seed--the-natural-first-online-feature)). The worksheet adds rolling
-windows: **all-time · this year · this month · this week.**
-
-- Useful: rolling windows give lapsed/new players a *reachable* board (you don't have to
-  beat a year-one champion to rank this week) — a real retention lever.
-- Cost: each window is a separate ranked query/index and interacts with the
-  **`rulesetVersion` / `rngVersion`** policy ([versioning](#versioning--never-silently-rescore-old-runs))
-  — a "this week" board must still segregate or freeze scoring per ruleset.
-- ❓ **OPEN:** which windows ship, and whether they're derived from the same submission
-  store or maintained as rollups.
+Promoted out of the worksheet into its own decided section — see
+**[Leaderboard time windows](#leaderboard-time-windows)**
+(daily · weekly · monthly · yearly · all-time). The worksheet's rolling-window wishlist is
+now the planned set there.
 
 ### Member profile — mostly future, cosmetic/social — overlaps the F2P spec
 
