@@ -284,9 +284,41 @@ no-op there; the green-zone/trim UI is about the **insert path**. The **noise tr
 trim. Source select + input trim + green-zone meter live together in the UX
 **source/settings drawer** (see [UX spec → controls](ux.md#controls)).
 
-`TODO:` lock the meter ballistics (peak vs. true-peak, attack/release), the exact
-green-zone bounds, the safety-limiter threshold/character, and whether auto-gain ships in
-v1 or is a fast-follow.
+### Auto-gain — market scan / candidates to port
+
+> Our need is **narrower** than a general auto-leveler: not program-loudness *riding*, just
+> "set the insert so the worst-case +18 dB boost has headroom," measured **between rounds**
+> and **frozen during** one. So the bar is low — we likely build a thin controller on a
+> portable measurement primitive rather than lift a whole leveler.
+
+**Portable building blocks (license-clean, suitable to port in):**
+
+- **JUCE-native (zero new deps) — recommended v1.** `juce::dsp::BallisticsFilter`
+  (peak/RMS envelope follower) → compare to the green-zone target → `juce::dsp::Gain`
+  (smoothed). This is enough for headroom auto-set and keeps the DSP Core dependency-free.
+- **[libebur128](https://github.com/jiixyj/libebur128) (MIT)** — the standard BS.1770 /
+  EBU R128 **LUFS measurement** library. The clean port-in **if** we later want
+  loudness-accurate targeting; pairs naturally with the K-weighting discussed in the RNG
+  section. Measurement only — the auto-gain controller on top is trivial.
+- **chowdsp_utils / Signalsmith DSP (BSD/MIT)** — permissive DSP utility libs with level
+  detectors / envelope followers if we want more than JUCE provides.
+
+**Reference products (proprietary — behavioural/UX reference only, *not* portable):**
+
+- **HoRNet TheNormalizer / AutoGain / AutoGain Pro / LU Meter MK2** — closest behavioural
+  match: target a peak/RMS/LUFS level, internal or external reference, "continuous" vs.
+  one-shot modes. Good model for our between-rounds-vs-continuous choice.
+- **Mastering The Mix GAIN** and **Sonible smart:gain** — gain-staging to a **target zone**
+  (the green-zone metaphor); **"God Particle"** (Cradle) for the meter aesthetic.
+
+> ⚠️ **Licensing guardrail:** for a closed commercial plugin, pull only **MIT/BSD** (the
+> building blocks above) or JUCE-native — **avoid GPL** levelers (e.g. the GPL-3.0
+> `rms-leveler`), which would force the whole plugin open. Proprietary plugins can't be
+> ported at all (closed source) — they inform the UX/algorithm target, nothing more.
+
+`TODO:` evaluate JUCE-native vs. libebur128 for the auto-gain primitive; lock the meter
+ballistics (peak vs. true-peak, attack/release), the exact green-zone bounds, the
+safety-limiter threshold/character, and whether auto-gain ships in v1 or is a fast-follow.
 
 ## Smoothing & transitions
 
