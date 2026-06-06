@@ -97,11 +97,12 @@ round that *arms* it, or only to subsequent rounds?
 - XP earned per round = `tier_xp × (1.5 if multiplier active else 1.0)`.
 - XP **banks toward the next level**. Reaching the level's XP-to-advance threshold
   triggers a **level-up** (full-screen banner — see [ux.md](ux.md)).
-- There are **20 levels**. Each level raises difficulty (filter narrows + quiets) and
+- There are **20 levels**. Each level raises difficulty (filter widens + quiets) and
   the XP wall.
 
 The two difficulty knobs (Q and gain) are owned by the [DSP spec → level mapping](dsp.md#level--q-gain-mapping)
-(Q 0.5→5.0, gain 18→0.5 dB, interpolated per-level). The **XP-to-advance** curve is
+(Q 5.0→0.5, gain 18→0.5 dB, interpolated per-level — narrow+loud at L1 is the easiest to
+localize, wide+quiet at L20 the hardest). The **XP-to-advance** curve is
 canonical here:
 
 | Parameter | Level 1 | Level 20 | Notes |
@@ -160,7 +161,7 @@ the level counter only ever increases.
 ## Transfer (design intent)
 
 The mechanics exist to train real critical-listening skill: octave-fair scoring,
-ever-narrower Q, and ever-subtler gain push the ear to localize boosts faster and more
+ever-wider Q (less pitch to grab onto), and ever-subtler gain push the ear to localize boosts faster and more
 precisely — the actual product value, not just a score.
 
 ## Future systems (post-v1)
@@ -191,7 +192,7 @@ must still progress.
 
 Voluntary, player-chosen ways to **increase difficulty for greater rewards** (this is
 the opt-in counterpart to the *fixed* difficulty ladder — not runtime DDA). Examples:
-smaller boosts, narrower Q, wider frequency range, faster timers, multi-band targets.
+smaller boosts, wider Q (less pitch to localize), wider frequency range, faster timers, multi-band targets.
 **Higher risk → higher reward.**
 
 ### Meta-progression

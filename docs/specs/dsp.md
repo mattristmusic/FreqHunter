@@ -45,22 +45,46 @@ sample-rate handling, and stereo/mono channel strategy.
 ## Target-frequency RNG
 
 - Picks one random frequency per round as the hidden target.
-- Should be drawn on a **logarithmic / octave-uniform** distribution so targets are
-  pitch-fair (consistent with octave-based scoring), not linearly biased toward highs.
-- Bounded to a sensible audible range.
+- **v1 default: octave-uniform** (log-uniform) so targets are **pitch-fair**
+  (consistent with octave-based scoring), not linearly biased toward highs. The
+  prototype's `rand²` low-bias is **dropped** (see baseline note below).
+- **Bounded to a tighter, less-extreme musical range** — the deep sub-bass and
+  extreme "air" extremes are removed (they feel unfair to hunt) rather than drawing the
+  full 20 Hz–20 kHz. Generous soft bounds (e.g. ~30 Hz–18 kHz) with the exact taper a
+  **playtest** decision; see the weighting note below.
+- **Consecutive-target de-duplication 🔒 LOCKED:** reject a redraw landing within
+  **1/3 octave** of the previous round's target, so back-to-back rounds never feel like
+  a repeat.
 
-`TODO:` define the frequency range (e.g. ~20 Hz–20 kHz, or a tighter musical range),
-the exact distribution, and whether near-duplicate consecutive targets are rejected.
+### Perceptual weighting — playtest decision (content-blind, ranked-safe)
 
-> **Prototype baseline (as built):** the prototype draws **content-blind** over
-> 20 Hz–20 kHz: a uniform random is **squared** (`rand²`) before mapping onto the log
-> axis — biasing targets toward **low** frequencies — and any draw landing in
-> **20–50 Hz is rejected 50 % of the time**. No consecutive-target de-duplication. Two
-> things to reconcile with the goals above: (1) the squared bias **deviates from the
-> octave-uniform ideal** (it favors lows instead of staying pitch-fair) — decide whether
-> to keep it; (2) being content-blind, it already satisfies the seed-determinism /
-> anti-cheat constraint below (it never inspects the signal) and is a concrete instance
-> of **Approach A**, not the content-aware strategies.
+> **Key clarification:** a **fixed perceptual weighting curve** (critical-band spacing,
+> equal-loudness taper, K-weighting, …) is **content-blind** — it never inspects the
+> signal — so it stays **seed-deterministic and ranked-safe**. This is a smarter
+> **Approach A**, *not* one of the content-aware strategies (B/C/D/E below), which weight
+> by the *signal's own energy* and therefore break server-side recompute. The choice of
+> whether (and which) fixed curve to layer on top of the octave-uniform base is left to
+> **playtesting** — candidates, with their effect on the draw:
+
+| Basis | Effect on the distribution | Extremes |
+| --- | --- | --- |
+| **Octave-uniform** (v1 default) | Equal probability per octave; pitch-fair. | Sub-bass & air equally likely (mitigated by the tighter bounds). |
+| **Critical-band uniform** (Bark / ERB) | Equal probability per *cochlear* band; below ~500 Hz bands are ~constant-width, so this thins the **deep lows** and concentrates targets in the mid/upper-mid where pitch discrimination is sharpest. | Thins deep lows; mildly favors HF. |
+| **Equal-loudness / A-weighting taper** | Rolls off **both** sub-bass **and** extreme top. | Most directly "less extreme." |
+| **K-weighting** (BS.1770) | High-pass ~38 Hz **+ a +4 dB HF shelf** → kills sub-bass but **lifts the air band**, pushing targets *up*. | ⚠️ Fights the "less extreme" goal — favors the top end. |
+
+`TODO:` (playtest) pick whether to keep plain octave-uniform or layer a fixed perceptual
+curve, and lock the exact range bounds / taper shape from playtest feedback.
+
+> **Prototype baseline (as built — diverges from the above, fix on migration):** the
+> prototype draws **content-blind** over 20 Hz–20 kHz: a uniform random is **squared**
+> (`rand²`) before mapping onto the log axis — biasing targets toward **low**
+> frequencies — and any draw landing in **20–50 Hz is rejected 50 % of the time**. No
+> consecutive-target de-duplication. The v1 spec **drops** both hacks: the `rand²`
+> low-bias gives way to the octave-uniform base, and the 20–50 Hz coin-flip gives way to
+> a clean tighter lower bound. Being content-blind, the prototype already satisfies the
+> seed-determinism / anti-cheat constraint below (it never inspects the signal) — a
+> concrete instance of **Approach A**, not the content-aware strategies.
 
 ### Selection strategy — design space (Experimental)
 
@@ -142,22 +166,41 @@ construction.
 
 Difficulty cranks two knobs across 20 levels:
 
-| Parameter | Level 1 | Level 20 |
+| Parameter | Level 1 (easiest) | Level 20 (hardest) |
 | --- | --- | --- |
-| Q factor | 0.5 (wide) | 5.0 (narrow) |
+| Q factor | 5.0 (narrow) | 0.5 (wide) |
 | Boost gain | 18 dB | 0.5 dB |
 
-- **Interpolate per-level** (linear or eased), **not stepped**, so the ramp feels smooth.
-- Easing curve is worth A/B-testing during the workshop.
+**Why Q *widens* with difficulty (inverted from the prototype).** Both knobs must push
+difficulty the **same** direction, and they don't if Q narrows as you climb:
 
-`TODO:` lock the interpolation function(s). Candidate: linear in level index for a
-first pass; revisit with eased curves (e.g. ease-in on gain so early levels stay
-forgiving). Document the exact formula once chosen.
+- **Narrow, high-Q boost** → a concentrated resonant *tone* with a clear pitch the ear
+  latches onto → **easy to localize** the center.
+- **Wide, low-Q boost** → a broad, featureless tonal *tilt* with no pitch center →
+  **hard to localize** even when audible.
+- **Gain** is the *detection* axis: loud (18 dB) is obvious, quiet (0.5 dB) is subtle.
 
-> **Prototype baseline (as built):** the prototype interpolates **linearly in level
-> index** for both knobs — `Q = 0.5 + (L−1)/19 × (5.0 − 0.5)` and
-> `gain = 18 + (L−1)/19 × (0.5 − 18)` dB — i.e. the "linear first pass" candidate above.
-> No easing yet.
+So **L1 = narrow + loud** (an obvious ringing tone, easiest) and **L20 = wide + quiet**
+(a subtle broad tilt, hardest). Both knobs now agree. This **reverses the prototype's**
+Q direction (and the old "narrower = harder" rationale, which conflated detection with
+localization). Difficulty is **stimulus-only** — the scoring tiers stay **fixed** across
+all levels (owned by [gameplay.md](gameplay.md#scoring)); we do *not* also tighten the
+accuracy window per level, to avoid double-penalizing.
+
+- **Interpolate per-level** (linear baseline), **not stepped**, so the ramp feels smooth.
+
+`TODO:` (A/B during the workshop) — (1) revisit eased curves (e.g. ease-in on gain so
+early levels stay forgiving); (2) **rebalance the endpoints** so the hardest level is
+*hard-but-doable* — a Q 0.5 / 0.5 dB boost may be effectively inaudible, and an 18 dB
+Q 5.0 boost may ring harshly (consider capping the narrow end ~3–4). Document the exact
+formula once tuned.
+
+> **Prototype baseline (as built — diverges, fix on migration):** the prototype
+> interpolates **linearly in level index** but in the **opposite Q direction** —
+> `Q = 0.5 + (L−1)/19 × (5.0 − 0.5)` (narrow at L20) and
+> `gain = 18 + (L−1)/19 × (0.5 − 18)` dB. The gain ramp matches the spec; the **Q ramp
+> is reversed** and must be flipped to `Q = 5.0 + (L−1)/19 × (0.5 − 5.0)` to match the
+> table above. No easing yet.
 
 ## Audio source 🔒 LOCKED
 
@@ -230,8 +273,10 @@ suspend) — it's about *whether there's anything to play*, not how a block is p
 
 ## Open questions
 
-- ❓ Interpolation easing for Q/gain (linear vs. eased) — A/B-test.
-- ❓ Target frequency range and distribution bounds.
+- ❓ Interpolation easing for Q/gain (linear baseline vs. eased) — A/B-test.
+- ❓ Q/gain endpoint rebalance so the hardest level stays hard-but-doable — A/B-test.
+- ❓ Perceptual weighting curve for the target draw (plain octave-uniform vs. a fixed
+  content-blind curve) and the exact tighter range bounds — **playtest**.
 - ❓ Transport-stopped behavior on the host-insert carrier (pause vs. frozen spectrum).
 
 ## Related
