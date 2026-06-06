@@ -30,17 +30,34 @@ filter, so it doesn't matter where the audio came from.
 - Parameter changes should be **smoothed** to avoid zipper noise / clicks, especially
   on round transitions and source switches.
 
-`TODO:` specify filter topology and coefficient formulas (e.g. RBJ cookbook biquad),
-sample-rate handling, and stereo/mono channel strategy.
+**Topology 🔒 LOCKED:** a single **RBJ-cookbook peaking/bell biquad** (Direct Form I or
+TDF-II), exactly the prototype's `juce::dsp::IIR::Coefficients::makePeakFilter`. Cheap,
+well-understood, and already proven in the prototype.
 
-`TODO:` click-free source switching — define the smoothing algorithm (linear fade, equal-power crossfade, ramped gain?) and time constant (e.g. 10 ms) to switch between host signal and pink noise with no audible click or pop.
+- **Coefficients** are recomputed from `(sampleRate, targetHz, Q, gainDb)` whenever the
+  target, level, or sample rate changes (off the audio thread or on a control-rate tick;
+  the *apply* is smoothed — see [Smoothing & transitions](#smoothing--transitions)).
+- **Sample rate:** recompute coefficients on every `prepareToPlay`/spec change so the
+  band stays at the right Hz across rate changes. Target frequencies are stored in **Hz**
+  (rate-independent); coefficients are the only rate-dependent state.
+- **Channels — dual-mono:** the band is a *symmetric* EQ, so both channels share one set
+  of coefficients applied independently (the prototype's `ProcessorDuplicator`). No
+  mid/side processing. Mono in → one channel; stereo in → both. See
+  [Audio I/O edge cases](#audio-io-edge-cases).
+
+> **Clipping is handled by gain staging, not a limiter.** See
+> [Input gain staging & headroom](#input-gain-staging--headroom) — a brick-wall limiter
+> after the boost would squash the boosted peak, i.e. **attenuate the very cue the player
+> is hunting**, corrupting the training signal. The prototype's always-on limiter is
+> demoted to a rarely-hit safety net.
 
 > **Prototype baseline (as built):** the JUCE prototype builds the band with
-> `juce::dsp::IIR::Coefficients::makePeakFilter` (RBJ-cookbook biquad) wrapped in a
-> `ProcessorDuplicator`, followed by a **`juce::dsp::Limiter` at a 0 dB threshold** to
-> catch clipping from the large low-level boosts (up to +18 dB at level 1). One stereo
-> band; coefficients are rebuilt on every target/level change. Parameter changes are
-> **not yet smoothed** — round and source transitions can click.
+> `makePeakFilter` (RBJ biquad) wrapped in a `ProcessorDuplicator`, followed by a
+> **`juce::dsp::Limiter` at a 0 dB threshold** as the *primary* clip catch for the large
+> low-level boosts (up to +18 dB at level 1). One stereo band; coefficients are rebuilt
+> on every target/level change. Two things to fix on migration: (1) parameter changes are
+> **not yet smoothed** — round and source transitions can click (see below); (2) the
+> always-on limiter should be replaced by input gain staging + a safety-net limiter.
 
 ## Target-frequency RNG
 
@@ -120,10 +137,12 @@ Candidate approaches, naïve → principled:
   **gating** (D) — zero out sub-floor bands, then sample log-uniform among the rest —
   preserves even coverage and only fixes A's dead-spot bug.
 
-`TODO:` choose a selection strategy (and whether it's source-dependent); if perceptual,
-fix the scale (Mel / Bark / ERB) and the weight-vs-gate decision; define the audibility
-floor. `TODO:` define the frequency range, distribution bounds, and consecutive-target
-de-duplication regardless of strategy.
+`TODO:` *(this Experimental section only — the **v1 default is settled above**: octave-uniform
+base, content-blind, with the optional fixed perceptual curve a playtest item.)* If a
+**content-aware** strategy (B–E) is ever pursued for casual/offline play: choose it (and
+whether it's source-dependent); if perceptual, fix the scale (Mel / Bark / ERB) and the
+weight-vs-gate decision, and define the audibility floor. *(Frequency range, bounds, and
+1/3-octave de-dup are already locked above and apply regardless of strategy.)*
 
 #### ⚠️ Cross-spec conflict — content-aware selection vs. server-side anti-cheat
 
@@ -220,6 +239,73 @@ internal **pink-noise generator** is a selectable source.
   host. See [UX spec → controls](ux.md#controls).
 - White noise is a possible later "easy mode" (brighter = high-freq targets easier).
 
+## Input gain staging & headroom
+
+**The problem.** The boost reaches **+18 dB** (level 1). On the pink-noise bed we control
+the level, so headroom is trivial. But on the **player's insert signal** the input level is
+unknown — if it peaks near 0 dBFS, a +18 dB boost at a frequency the signal already has
+energy in will **clip**. The prototype caught this with an always-on 0 dB limiter.
+
+**Why a limiter is the wrong primary tool.** A brick-wall limiter after the boost
+**squashes the boosted peak** — which *is the cue the player is hunting*. It reduces the
+apparent boost, pumps, and distorts the spectral shape the round is built on. For a
+**detection trainer**, the anti-clip mechanism must **not alter the spectral cue.** So
+clipping is handled **before** the filter, by gain staging.
+
+**The headroom identity.** Post-boost peak ≈ `inputPeak_dBFS + boostGain_dB`. To survive
+the worst case (level 1, +18 dB) for *any* target position, the input into the filter must
+sit at roughly **`peak ≤ −(boostGain + margin)` dBFS** (≈ −19 dBFS at level 1). There's no
+free lunch: faithfully showing a +18 dB boost without clipping *requires* the input to have
+~18 dB of headroom. Makeup gain on the output would re-introduce the clip at the boosted
+band, so in hunt mode the monitored level sits intentionally conservative (the player uses
+their monitor controller).
+
+**The mechanism (3 layers, primary → safety):**
+
+1. **Input trim 🔒 + target "green-zone" meter** *(primary, manual).** A user-facing
+   **input trim** before the filter, paired with a **headroom meter** that shows the input
+   level against a **green target zone** ("God Particle"-style): below green = too quiet
+   (poor monitoring / S-N); **in green = safe headroom** for the worst-case boost; above
+   green = will clip / safety net engaging. The zone's top is pinned to the worst case
+   (level-1 +18 dB, set once so the player never re-trims per level); its bottom is a
+   comfortable monitoring floor. This *teaches* gain staging instead of hiding the problem.
+2. **Auto-gain assist** *(optional, opt-in).** A "set it for me" mode that measures input
+   peak between rounds and applies a smoothed trim into the green zone. **Frozen during a
+   round** so it never tracks/pumps mid-hunt (which would alter the cue); re-measured at
+   the next HIDE. Real-time-safe: peak tracking + a smoothed gain multiply, no allocation.
+3. **Safety-net limiter/soft-clip** *(last resort).** The prototype's limiter is **kept but
+   demoted** — a gentle true-peak catch for transient overshoots the trim didn't cover, not
+   the always-on workhorse. If it engages often, the meter should be nudging the player to
+   trim down rather than relying on it.
+
+Pink-noise carrier: generated with built-in headroom, so layers 1–2 are essentially a
+no-op there; the green-zone/trim UI is about the **insert path**. The **noise trim**
+(locked in [Audio source](#audio-source--locked)) is the pink-bed analogue of the input
+trim. Source select + input trim + green-zone meter live together in the UX
+**source/settings drawer** (see [UX spec → controls](ux.md#controls)).
+
+`TODO:` lock the meter ballistics (peak vs. true-peak, attack/release), the exact
+green-zone bounds, the safety-limiter threshold/character, and whether auto-gain ships in
+v1 or is a fast-follow.
+
+## Smoothing & transitions
+
+Three distinct transitions must be click-free; each wants a different primitive:
+
+- **Filter coefficient changes** (new target / level): **don't** hard-swap coefficients
+  (zipper noise). Either **crossfade the dry→wet** over a short ramp or **smooth the
+  gain/Q parameters** toward their new values (one-pole, ~10–30 ms) and rebuild
+  coefficients per control tick. Baseline: smoothed parameters, ~20 ms.
+- **Boost on/off** (Bypass A/B, and `boostActive`): **ramp the wet mix** in/out over
+  ~10–20 ms rather than toggling the processor, so A/B comparison is click-free.
+- **Source switch** (insert ⇄ pink noise, replace-style): the two carriers are
+  uncorrelated, so use an **equal-power (cosine) crossfade**, ~10–20 ms, to avoid the
+  amplitude dip a linear fade gives between uncorrelated signals. Pink-noise start/stop
+  uses the same equal-power ramp.
+
+All ramps are pre-sized and allocation-free (see [Real-time safety](#real-time-safety-non-negotiable)).
+The prototype does **none** of this yet (hard swaps) — it's the top migration fix.
+
 ## Spectrum analysis → UI
 
 - The scope needs a **log-frequency spectrum** trace.
@@ -227,8 +313,25 @@ internal **pink-noise generator** is a selectable source.
   property/buffer the GLX scope reads on redraw. See [App spec](app.md) for the
   Reflex data plumbing.
 
-`TODO:` specify FFT size, window, smoothing/averaging, and the audio→UI hand-off
-mechanism (lock-free ring buffer or double-buffered snapshot).
+**Baseline parameters** (tunable, but concrete so the prototype can be built):
+
+- **FFT size: 4096** at ≤ 48 kHz (≈ 11.7 Hz bin spacing). A good display compromise —
+  enough low-end resolution without lag. Scale up (8192) at high sample rates to hold
+  resolution if needed. Power-of-two for a radix-2 FFT.
+- **Window: Hann**, with **~50–75 % overlap** so the trace stays smooth between frames.
+- **Display mapping:** linear bins are **re-binned onto a log-frequency axis** for the
+  scope (many FFT bins per octave up high, few down low — average/interpolate into the
+  display's log bins). Magnitudes in **dB**.
+- **Averaging:** **exponential time-smoothing** per display bin (attack faster than
+  release, e.g. ~50 ms / ~250 ms) so the trace is readable, not jittery. Optional light
+  spectral smoothing (e.g. 1/24-oct) on top.
+
+**Audio → UI hand-off (lock-free):** the audio thread only **copies samples** into a
+**single-producer/single-consumer ring buffer** (no FFT on the audio thread). An **async
+worker** drains it, runs the windowed FFT + averaging, and publishes the finished
+magnitude frame as a **double-buffered snapshot** (atomic pointer/index swap) that the GLX
+scope reads on redraw. No locks, no allocation on either real-time path. This is the
+[App spec](app.md) Reflex data plumbing.
 
 ## Real-time safety (non-negotiable)
 
@@ -241,11 +344,22 @@ The DSP Core runs on the audio thread. On that thread:
 
 ## Audio I/O edge cases
 
-`TODO:` define behavior for:
-- **Mono vs. stereo** — support both, or stereo only? If mono, do we upmix or process one channel?
-- **Sample rate changes** — how does the filter respond if the host changes sample rate mid-session? Recalculate coefficients on the fly?
-- **Buffer size changes** — how does spectrum analysis adapt if the host changes buffer size? Pre-allocate for max size?
-- **Plugin suspend/resume** — state of the filter and audio buffers on suspend; do we retain or reset?
+- **Mono vs. stereo — support both.** The band is dual-mono (one coefficient set per
+  channel), so mono and stereo are the same code path with a different channel count. No
+  upmix, no downmix; process whatever channels the host gives us. The prototype is
+  stereo-only (`isBusesLayoutSupported` rejects non-stereo) — relax this to also accept
+  mono on migration.
+- **Sample-rate changes — recompute coefficients.** Filter coefficients are the only
+  rate-dependent state; rebuild them (and the FFT sizing) on every `prepareToPlay`/spec
+  change. Targets are stored in Hz, so the hidden target survives a rate change unmoved.
+- **Buffer-size changes — pre-allocate for the max block, decouple the FFT.** Size all
+  scratch buffers for `maximumBlockSize` on prepare. The spectrum FFT is **decoupled from
+  the host block** by the SPSC ring buffer (analysis runs on its own fixed FFT size), so
+  host buffer-size changes don't perturb it.
+- **Suspend/resume — reset audio state, retain game state.** On suspend/resume, **reset
+  filter delay lines and ramps** (avoid stale ringing or a click on resume) and clear the
+  analysis ring. **Game/progression state is untouched** — it lives outside the DSP Core
+  (see [App spec → persistence](app.md)) and never resets on a transport/suspend event.
 
 ## Transport & signal presence
 
@@ -253,20 +367,26 @@ The game runs on the audio thread processing the carrier, but the relationship b
 **DAW transport** (playing / stopped) and the **playable loop** is its own contract — and
 the most basic "can I play right now?" question. It differs by source:
 
-- **Host-insert carrier:** the player only hears the boost when **audio is flowing**. With
-  the transport stopped (or a silent passage), there's nothing to hunt. `TODO:` define the
-  behavior — does GUESS/commit stay enabled on a frozen last-spectrum, or does the round
-  pause until signal returns? What does the scope show on silence (flat line / "no signal"
-  hint)?
-- **Pink-noise carrier:** the internal generator should run **independently of transport**,
-  so the player can practice with playback stopped (the clean training bed doesn't need the
-  DAW rolling). `TODO:` confirm the generator is driven by the audio callback regardless of
-  transport state, and define what happens if a host stops calling `processBlock` entirely
-  when stopped (some hosts do) — fall back to a UI-thread tick, or accept "needs transport"?
-- **Signal-presence detection:** `TODO:` decide whether to gate the loop on an input-level
-  floor (avoid "scoring" against dead air on the insert path) and how that interacts with
-  the [content-aware target selection](#selection-strategy--design-space-experimental)
-  dead-spot problem.
+- **Host-insert carrier — freeze, don't fail (baseline).** When audio stops (transport
+  stopped or a silent passage), the scope **freezes the last spectrum** and shows a
+  **"no signal — playback stopped"** hint; the round does **not** auto-pause or auto-fail,
+  and **GUESS/commit stay enabled** on the frozen trace (the player may already have heard
+  enough). The boost keeps being computed, so it's audible again the instant signal
+  returns. The hint also nudges the player toward the **pink-noise** bed for
+  transport-independent practice.
+- **Pink-noise carrier — transport-independent.** The generator is driven by the **audio
+  callback** and ignores transport state, so the player can practice with playback
+  stopped. Caveat: a few hosts stop calling `processBlock` entirely when the transport is
+  stopped — with no callback there's no way to *produce audio*, so for those hosts
+  pink-noise practice needs the track **monitored / record-armed** (most hosts keep
+  processing then). A UI-thread tick can keep the **game timer/state** alive but cannot
+  generate audio without the callback, so it's a game-state fallback only, not an audio one.
+- **Signal-presence detection — gate the insert path.** Gate commit/scoring on an
+  **input-level floor** so the player can't "score" against dead air on the insert path
+  (this reuses the input meter from [gain staging](#input-gain-staging--headroom)). Since
+  v1 target selection is **content-blind** (octave-uniform, not energy-aware), the
+  dead-spot interaction that worried the content-aware strategies **doesn't arise for v1** —
+  the floor is purely a "is there anything playing?" gate, not a per-band content check.
 
 This is distinct from the per-callback I/O edge cases below (sample rate, buffer size,
 suspend) — it's about *whether there's anything to play*, not how a block is processed.
@@ -277,7 +397,10 @@ suspend) — it's about *whether there's anything to play*, not how a block is p
 - ❓ Q/gain endpoint rebalance so the hardest level stays hard-but-doable — A/B-test.
 - ❓ Perceptual weighting curve for the target draw (plain octave-uniform vs. a fixed
   content-blind curve) and the exact tighter range bounds — **playtest**.
-- ❓ Transport-stopped behavior on the host-insert carrier (pause vs. frozen spectrum).
+- ❓ Gain-staging tuning: meter ballistics + green-zone bounds, safety-limiter
+  threshold/character, and whether auto-gain ships in v1 or is a fast-follow.
+- ✅ Transport-stopped behavior — baseline set (freeze last spectrum + hint, guess stays
+  enabled); revisit feel in playtest.
 
 ## Related
 

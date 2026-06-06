@@ -55,8 +55,9 @@ The cabinet screens and their transitions (low-fidelity; `TODO:` lock):
 - **Pause / settings access** — how the player reaches SETTINGS / source-select mid-session
   *without* the nested-menu clutter the [cabinet principle](#design-principles) forbids
   (a gear corner? a hold gesture?), and whether the round pauses while there.
-- **Where source-select & trim live** — the same surfacing `TODO:` flagged below; this is
-  the screen that owns it.
+- **Where source-select & trim live** — ✅ resolved: a **left-edge source/input drawer**
+  (source select + input trim + green-zone meter + noise trim), opened between rounds. See
+  [Source & input drawer](#source--input-drawer). This screen owns it.
 - **LEVEL-UP banner** — modal takeover that auto-returns to IN-ROUND, or click-to-continue?
 - **LEADERBOARD** — post-pitch screen; reachable from ATTRACT
   (see [server & database spec](server-database.md)).
@@ -83,9 +84,33 @@ See [wireframes](../design/wireframes/README.md) for the layout sketch.
 | **Bypass (A/B)** | Toggle the EQ boost off to hear the **unfiltered version of the active source** (colored vs. clean). This compares filtered vs. unfiltered audio — it does **not** switch sources, so in pink-noise mode it A/Bs clean vs. boosted pink noise, not the host signal (see [DSP spec → audio source](dsp.md#audio-source--locked)). |
 | **Spectrum hover / drag** | Preview the guess: a bell curve tracks the cursor (desktop hover; touch drag). |
 | **Commit** | Lock in the current frequency — a **click** (desktop) or **lift / drop** (touch). |
-| **Source select** | Choose host insert signal vs. internal pink noise (see [DSP spec](dsp.md)). |
+| **Source select** | Choose host insert signal vs. internal pink noise (see [DSP spec](dsp.md)). Lives in the source/input drawer below. |
+| **Input trim** | Set the insert level into the safe **green zone** so the worst-case boost has headroom (see [DSP spec → gain staging](dsp.md#input-gain-staging--headroom)). Lives in the drawer. |
 
 `TODO:` define keyboard shortcuts / MIDI CC mappings for Audition, Bypass, Commit, and Source Select so keyboard-only and MIDI-controller players can interact fully.
+
+## Source & input drawer
+
+Source select and level trim are **setup**, not moment-to-moment play, so they don't belong
+on the always-visible cabinet face (the [read-at-a-glance principle](#design-principles)
+forbids mid-round menu clutter). They live in a **left-edge drawer** that slides out over
+the playfield and is meant to be set **between rounds**, then tucked away:
+
+- **Source select** — host **Insert** ⇄ **Pink noise** (replace-style; see
+  [DSP spec → audio source](dsp.md#audio-source--locked)).
+- **Input trim + green-zone meter** — a **"God Particle"-style headroom meter** with a
+  green target band: below = too quiet, **in green = safe headroom** for the worst-case
+  (+18 dB) boost, above = clipping / safety net engaging. The player drags the trim until
+  the meter sits in green. This is the UI for the DSP
+  [gain-staging](dsp.md#input-gain-staging--headroom) system, and it's why the game can drop
+  the prototype's always-on limiter (which would squash the very boost being hunted).
+  Optional **auto-gain** "set it for me" button.
+- **Noise trim** — level for the pink-noise bed (its own trim; see DSP audio source).
+
+This drawer is the screen the [navigation machine](#screen--navigation-state-machine)
+calls SETTINGS / SOURCE-SELECT. On the **insert** path the green-zone is the main event; on
+the **pink-noise** path headroom is handled internally, so the drawer is mostly source +
+noise trim.
 
 ## Feedback & juice
 
@@ -123,8 +148,8 @@ Styling/timing of these effects: [design system](../design/design-system.md).
 
 ## TODOs
 
-`TODO:` first-run / onboarding flow, pause/settings access, and how source selection
-and trim are surfaced without cluttering the cabinet layout.
+`TODO:` first-run / onboarding flow and pause/settings access. (Source selection + trim
+surfacing is resolved — see [Source & input drawer](#source--input-drawer).)
 
 `TODO:` **accessibility:**
 - Color-blind-friendly palette (cyan/magenta/green is hue-dependent; define deuteranopia/protanopia/tritanopia modes or verify sufficient luminance contrast).
