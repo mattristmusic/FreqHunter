@@ -284,6 +284,90 @@ teach — hence "final boss."
 > (peaking cut, low/high shelf, HPF/LPF, and a multi-band chain for COMBO). Recorded in the
 > [DSP spec → filter-type expansion](dsp.md#filter-type-expansion-paid-modes--post-v1).
 
+### Two axes of "mode" — filter-type × play-format
+
+"Mode" gets overloaded, so the offering is best understood as **two independent axes**, and
+the onboarding / mode picker should present them as two axes rather than one flat list:
+
+- **Filter-type** — *what* you hunt: **BOOST** (free core), then the paid
+  [filter-type ladder](#game-modes-the-filter-type-ladder) (CUT, shelves, passes, COMBO).
+  Each is a distinct ear skill, and that is what makes it sellable "more game."
+- **Play-format** — *how* you play a given hunt: the **standard** untimed XP progression
+  (the v1 loop), or the timed **Speed Run** competitive format below. A format changes the
+  *pressure and goal*, not the filter being hidden.
+
+A player chooses *what* to hunt and *how* to play it. Not every cell of the grid needs to
+ship, but keeping the axes explicit is what lets onboarding, the mode picker, and the
+[board](server-database.md) stay coherent as modes and formats are added. The free/paid line
+sits on the **filter-type** axis (BOOST free, other filters paid); **formats are free**
+(see [monetization](monetization.md#the-locked-model-free-to-play-skill-honest)).
+
+### Speed Run (competitive play-format)
+
+A timed **score-attack format** layered on the single-point hunt — same click-to-commit, same
+[octave-distance scoring](#scoring); the **clock** is the new pressure. It is a **free**
+competitive surface (a *format* on the free BOOST core, not a paid filter-mode), and it feeds
+the **[board](server-database.md) + [badges](server-database.md#rank-titles--consistency-badges-the-consistency-axis)**,
+**not** the locked BOOST 20-level progression — the same "must not perturb the curve"
+guardrail the COMBO mode carries.
+
+- **Loop / archetype:** sharpens the **immediate** loop and (via the daily) drives the
+  **session / long-term** loops; serves **Competitors** (the board) and **Masters** (fast
+  recognition), and lands the **Optimization** stage of the [player journey](../design-principles.md#player-journey)
+  (*"chases higher scores, faster completion"*).
+- **Guiding question:** yes — short, restartable, clock-tensioned runs are the most coin-op
+  "one more round" reflex there is.
+
+**Difficulty — escalating sweep (gauntlet).** A run ramps through the locked 20-level
+[Q/gain curve](#xp-economy--level-progression) — starts wide/loud, narrows and quiets as it
+climbs — so it **reuses the hand-tuned curve as content** (no new difficulty tuning) and the
+[difficulty-weighted run score](server-database.md#ranking-metric--peak-high-score-per-window)
+naturally rewards reaching the harder, later targets. It borrows the **DSP difficulty knobs,
+not the XP economy**: no XP walls or level-ups inside a timed run, and it never touches the
+global level counter. The difficulty is **run-fixed and identical for every competitor**
+(driven by the seed), **not** the player's current level — a player-relative difficulty would
+make board scores incomparable. `TODO:` ramp pacing within a run (targets per level / how
+fast the sweep climbs).
+
+**Run shapes — both (time-attack ranked, endless solo).**
+
+- **Time-attack** — fixed *N* targets on a shared seed, score = fastest **accurate** clear.
+  Finite, directly comparable, server-recompute-friendly → the **ranked / daily** shape.
+  `TODO:` run length *N*.
+- **Endless / survival** — difficulty keeps ramping (past L20) until the run ends; score =
+  how far/high you got. The always-on **solo score-chase** — stickier, but less
+  board-comparable, so it rides the personal-best / consistency surface rather than the
+  headline peak board. `TODO:` end-condition (timer-out, miss budget, or both) and behaviour
+  past level 20 (ties into the [End state](#end-state) `TODO:`).
+
+**Scoring — accuracy-gated speed (keeps it skill-honest).** Time must only advance the score
+on **non-MISS** guesses (or score = accuracy × speed), so the format rewards **fast
+recognition**, not fast *clicking* — speed is a genuine Mastery-tier ear skill, not a
+luck-mash. `TODO:` the exact time→points curve and how it folds into the board's
+difficulty-weighted run score. The v1 [streak multiplier](#streak--multiplier) may carry over
+or be replaced by a speed/combo stack — `TODO:` (interacts with
+[combo expansion](#combo-expansion)'s speed multipliers).
+
+**Daily home + carrier.** Speed Run's natural debut is the
+[shared daily seed](server-database.md#daily-seed--the-natural-first-online-feature): same
+targets + a clock = a maximally comparable daily race and a proven "come back tomorrow" hook.
+It inherits the daily's mandated **pink-noise carrier**, so it stays
+[seed-deterministic / server-reproducible](server-database.md#-cross-spec-conflict--recompute-requires-a-seed-reproducible-round)
+for anti-cheat, and it leans hard on the
+[superhuman-reaction-time sanity bounds](server-database.md#submission-integrity-beyond-recompute)
+— a timed board is exactly what gets scripted.
+
+**Relationship to risk/reward.** "Faster timers" also appears as a
+[risk/reward modifier](#risk-vs-reward-modifiers); Speed Run is the **standalone competitive
+format** version of that pressure (vs. a modifier toggled onto an ordinary progression run).
+Both can coexist.
+
+> **Locking note (per the onboarding-coherence concern):** the **gauntlet difficulty** and
+> the **both-shapes** plan are **recorded direction, not hard-locked**. The `TODO:`s above —
+> and how the format surfaces in onboarding / the mode picker — should be settled **when the
+> competitive layer is actually built**, so the whole "what do I hunt × how do I play it"
+> offering stays coherent rather than being frozen piecemeal now.
+
 ### Studio-rank titles (career ladder)
 
 A cosmetic **title ladder themed on the recording-studio career path**, mapped to the

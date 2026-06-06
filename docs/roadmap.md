@@ -44,7 +44,12 @@ Mechanics detail for the first group is in
   fair leaderboards, retention, and trivial anti-cheat in one mechanic — see
   [server & database spec → daily seed](specs/server-database.md#daily-seed--the-natural-first-online-feature).
 - **Game modes** — campaign, challenge, endless, competitive, ranked, multiplayer
-  experiments, community challenges, educational missions.
+  experiments, community challenges, educational missions. These split across **two axes** —
+  *filter-type* (what you hunt) and *play-format* (how you play it); the timed
+  **[Speed Run](specs/gameplay.md#speed-run-competitive-play-format)** competitive format
+  (gauntlet sweep through the locked curve; time-attack on the daily, endless for solo) is the
+  first format planned beyond the standard progression. See
+  [gameplay → two axes of mode](specs/gameplay.md#two-axes-of-mode--filter-type--play-format).
 - **Meta-progression** — skill trees, unlock paths (modes, challenge types, themes,
   audio content), achievements.
 

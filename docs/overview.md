@@ -96,7 +96,9 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
 - **Guess input** — single click-to-commit, or drag-to-confirm with a hold?
 - **Reveal feedback** — show exact target frequency + distance in cents, or stay vague?
 - **Negative XP** — keep the −5 miss penalty?
-- **Timed rounds** — a per-round timer, or untimed? ([Gameplay spec](specs/gameplay.md#round-state-machine))
+- **Timed rounds** — a per-round timer, or untimed? Leaning untimed for the **core** loop,
+  with timing captured as an opt-in competitive **[Speed Run](specs/gameplay.md#speed-run-competitive-play-format)**
+  format (post-v1) rather than forced on every round. ([Gameplay spec](specs/gameplay.md#round-state-machine))
 - **Streak definition** — which tiers count toward a streak, and does the round that *arms* it get the 1.5× multiplier? ([Gameplay spec](specs/gameplay.md#streak--multiplier))
 - **Reflex licensing** — confirm terms for plugin distribution before committing the stack.
 
