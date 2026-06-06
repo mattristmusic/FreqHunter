@@ -134,6 +134,12 @@ mechanic could appear — the core game is free, so monetization mechanics are *
    the **earn-by-playing season track** are free retention/LTV drivers; in this model the
    free competitive board is the primary engine that turns mass adoption into mode/cosmetic
    conversions. Any *paid* season track is a far-future, cosmetic-only, sign-off-gated maybe.
+   **Competitive play-*formats* are free too.** The free/paid line is the **filter-type** axis
+   (BOOST free, other filters paid — see [gameplay → two axes of mode](gameplay.md#two-axes-of-mode--filter-type--play-format)),
+   **not** the play-format axis: a timed **[Speed Run](gameplay.md#speed-run-competitive-play-format)**
+   on the free BOOST core is free **engagement** that feeds the board/funnel, never a paid
+   SKU. Paywalling a *format* on the free core would put a gate back inside the free game —
+   off-ethos.
 
 This keeps the model honest (the trained ear is free and unbuyable; revenue is *more game* +
 *identity*, not a whale tail) and every reward a player can buy is either content they get

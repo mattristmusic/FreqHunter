@@ -105,6 +105,14 @@ no arbitrary insert signal in the loop.
 > fair, defensible board, and it doubles as retention. `TODO:` decide seed derivation
 > (date → seed) and rollover timezone.
 
+> **Canonical daily format — [Speed Run](gameplay.md#speed-run-competitive-play-format).** The
+> shared daily seed + a clock is a maximally comparable daily race, so the timed **Speed Run**
+> format (its **time-attack** shape — fixed *N* targets, fastest accurate clear) is the
+> natural format to run *on* the daily seed. It inherits the daily's pink-noise carrier (so it
+> stays seed-deterministic for recompute) and leans hard on the
+> [reaction-time sanity bounds](#submission-integrity-beyond-recompute) below — a timed board
+> is exactly what gets scripted. Speed Run is a **free** competitive format, not a paid mode.
+
 ## Ranking metric — peak high score (per window)
 
 How the board is **sorted**. The leaderboard is a **high-score table**: each window ranks
