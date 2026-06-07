@@ -269,10 +269,13 @@ their monitor controller).
    green = will clip / safety net engaging. The zone's top is pinned to the worst case
    (level-1 +18 dB, set once so the player never re-trims per level); its bottom is a
    comfortable monitoring floor. This *teaches* gain staging instead of hiding the problem.
-2. **Auto-gain assist** *(optional, opt-in).** A "set it for me" mode that measures input
-   peak between rounds and applies a smoothed trim into the green zone. **Frozen during a
-   round** so it never tracks/pumps mid-hunt (which would alter the cue); re-measured at
-   the next HIDE. Real-time-safe: peak tracking + a smoothed gain multiply, no allocation.
+2. **Auto-gain assist** *(v1, opt-in mode).** A "set it for me" mode that measures input
+   peak between rounds and applies a smoothed trim into the green zone. **Ships in v1**
+   (the manual trim + green-zone meter is always available; auto-gain is the one-tap
+   convenience on top, off by default so it never surprises an insert chain). **Frozen
+   during a round** so it never tracks/pumps mid-hunt (which would alter the cue);
+   re-measured at the next HIDE. Real-time-safe: peak tracking + a smoothed gain multiply,
+   no allocation.
 3. **Safety-net limiter/soft-clip** *(last resort).** The prototype's limiter is **kept but
    demoted** — a gentle true-peak catch for transient overshoots the trim didn't cover, not
    the always-on workhorse. If it engages often, the meter should be nudging the player to
@@ -316,9 +319,10 @@ trim. Source select + input trim + green-zone meter live together in the UX
 > `rms-leveler`), which would force the whole plugin open. Proprietary plugins can't be
 > ported at all (closed source) — they inform the UX/algorithm target, nothing more.
 
+**Auto-gain is in v1** (opt-in mode, JUCE-native primitive as the default starting point).
 `TODO:` evaluate JUCE-native vs. libebur128 for the auto-gain primitive; lock the meter
-ballistics (peak vs. true-peak, attack/release), the exact green-zone bounds, the
-safety-limiter threshold/character, and whether auto-gain ships in v1 or is a fast-follow.
+ballistics (peak vs. true-peak, attack/release), the exact green-zone bounds, and the
+safety-limiter threshold/character.
 
 ## Smoothing & transitions
 
@@ -430,7 +434,7 @@ suspend) — it's about *whether there's anything to play*, not how a block is p
 - ❓ Perceptual weighting curve for the target draw (plain octave-uniform vs. a fixed
   content-blind curve) and the exact tighter range bounds — **playtest**.
 - ❓ Gain-staging tuning: meter ballistics + green-zone bounds, safety-limiter
-  threshold/character, and whether auto-gain ships in v1 or is a fast-follow.
+  threshold/character. (Auto-gain itself is **v1** — opt-in mode.)
 - ✅ Transport-stopped behavior — baseline set (freeze last spectrum + hint, guess stays
   enabled); revisit feel in playtest.
 
