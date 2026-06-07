@@ -206,6 +206,31 @@ localization). Difficulty is **stimulus-only** — the scoring tiers stay **fixe
 all levels (owned by [gameplay.md](gameplay.md#scoring)); we do *not* also tighten the
 accuracy window per level, to avoid double-penalizing.
 
+This is the **spec default, but it rests on a perceptual claim** (narrow high-Q =
+easier to localize) that must be **confirmed with ears, not adopted on reasoning alone** —
+see the playtest below before treating it as final.
+
+### Playtest: validate the Q inversion (prototype toggle)
+
+> **Hypothesis under test:** a narrow, high-Q boost rings as a clear pitch that is *easier*
+> to localize than a wide, low-Q one — so Q should **widen** (not narrow) with difficulty.
+
+The **next prototype must expose a Q-direction toggle** so this can be A/B'd directly:
+
+- **Toggle = a single switch** flipping the Q ramp between **inverted** (spec:
+  `Q = 5.0 → 0.5`, narrow→wide) and **legacy** (prototype: `Q = 0.5 → 5.0`, wide→narrow).
+  Gain ramp and everything else stay identical; only the Q endpoints swap. Keep it a
+  dev/debug control (not a shipping player option) — it exists to settle the question.
+- **Protocol:** same player(s), same levels, blind to which mode is active; flip between
+  modes and compare **localization accuracy** (octave error) and **subjective "which
+  felt harder / cleaner to hunt."** Pair with the
+  [telemetry guess-error metrics](telemetry.md) if the prototype logs them.
+- **Win condition:** the inversion is confirmed if, at matched gain, **narrow boosts are
+  hit more accurately than wide ones** (and players report the narrow ring as the easier
+  cue). If the result is the *opposite* or a wash, revert to the legacy direction (or make
+  Q difficulty-neutral and let gain carry the curve) — and update this section + the
+  dependent docs accordingly.
+
 - **Interpolate per-level** (linear baseline), **not stepped**, so the ramp feels smooth.
 
 `TODO:` (A/B during the workshop) — (1) revisit eased curves (e.g. ease-in on gain so
@@ -429,6 +454,8 @@ suspend) — it's about *whether there's anything to play*, not how a block is p
 
 ## Open questions
 
+- ❓ **Q inversion** (widen-with-difficulty) — perceptual hypothesis; validate via the
+  next prototype's [dev Q-direction toggle](#playtest-validate-the-q-inversion-prototype-toggle) before locking.
 - ❓ Interpolation easing for Q/gain (linear baseline vs. eased) — A/B-test.
 - ❓ Q/gain endpoint rebalance so the hardest level stays hard-but-doable — A/B-test.
 - ❓ Perceptual weighting curve for the target draw (plain octave-uniform vs. a fixed
