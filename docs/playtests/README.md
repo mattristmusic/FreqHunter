@@ -38,31 +38,18 @@ as a sanity check on it before it's frozen into C++.
 
 | Path | What it is |
 | --- | --- |
-| [`freqhunter-ux.html`](freqhunter-ux.html) | The in-round loop — hide / listen / guess / score — with the five OPEN questions exposed as live toggles (⚙ OPEN QUESTIONS) and a built-in playtest log (📋 PLAYTEST LOG). Moved here from `prototype/`. |
-| `feedback/` | Committed iteration record — exported telemetry + notes (created on first export; see below). |
+| [`freqhunter-ux.html`](freqhunter-ux.html) | The in-round loop — hide / listen / guess / score — with the five OPEN questions exposed as live toggles (⚙ OPEN QUESTIONS). Moved here from `prototype/`. |
 
 ## The iteration loop
 
-The whole point is to **close the loop from playing → evidence → a design call**:
+The whole point is to **close the loop from playing → a design call**:
 
 1. **Play.** Open `freqhunter-ux.html`, press START. Flip a toggle, play a handful of
    rounds, flip it the other way, compare. Ask the guiding question from
    [`../design-principles.md`](../design-principles.md): *did it make you want one more round?*
-2. **Capture.** Two streams are recorded automatically/locally:
-   - **Telemetry** — every round logs a row: level, Q/gain, target, guess, octave error,
-     cents, tier, XP, multiplier, **time-to-commit**, timeout flag, and the **active
-     toggle config**. (This is the offline-capture analogue of
-     [`../specs/telemetry.md`](../specs/telemetry.md).)
-   - **Notes** — the 📋 panel's *Save note* button stamps a free-text impression against
-     the current toggle config + score/level/round-count.
-   Both persist in the browser's `localStorage`, so they survive a reload.
-3. **Export & commit.** Use the panel's export buttons to download `feedback.json`,
-   `rounds.json`, and/or `rounds.csv`, drop them in **`docs/playtests/feedback/`** (rename
-   per session, e.g. `2026-06-08-matt-rounds.csv`), and commit. That's the durable
-   iteration record the next pass builds on.
-4. **Decide — separately.** Evidence *informs* the OPEN questions; it does **not** resolve
-   them here. Turning a finding into a 🔒 LOCKED decision still happens in the specs, with
-   sign-off. Don't let a playtest silently rewrite a spec.
+2. **Decide — separately.** What you felt *informs* the OPEN questions; it does **not**
+   resolve them here. Turning a finding into a 🔒 LOCKED decision still happens in the
+   specs, with sign-off. Don't let a playtest silently rewrite a spec.
 
 ## Conventions
 
