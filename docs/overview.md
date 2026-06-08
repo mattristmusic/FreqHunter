@@ -20,7 +20,7 @@ retention loops, archetypes) is in [design-principles.md](design-principles.md).
 FreqHunter is a **gamified EQ ear-training audio plugin** styled as a late-'80s
 arcade coin-op. The plugin hides an EQ boost at a secret frequency; the player hunts
 it down on a spectrum display, banks XP, and climbs 20 levels of progressively
-narrower and subtler targets. The skills transfer directly to real mixing decisions:
+broader and subtler targets that are harder to pin down. The skills transfer directly to real mixing decisions:
 the ear gets faster and more precise.
 
 ## The four-beat loop
@@ -36,7 +36,7 @@ actually train critical listening:
 | **4 · SCORE** | Distance in octaves → XP. Streak multiplier applies. Target is revealed, next round loads. |
 
 Two meta-beats wrap the loop: **PROGRESS** (XP banks toward the next level; level-up
-tightens Q and drops gain) and **TRANSFER** (the skill maps to real mixing — the
+widens Q and drops gain) and **TRANSFER** (the skill maps to real mixing — the
 actual product value).
 
 ## Scoring
@@ -58,7 +58,7 @@ it's what keeps "one more round" going.
 ## Difficulty progression
 
 Twenty levels. Two knobs get cranked as the player climbs — the filter gets
-**narrower** (Q 0.5→5.0, harder to localize) and **quieter** (gain 18→0.5 dB, harder to
+**broader** (Q 5.0→0.5, no clear pitch center to localize) and **quieter** (gain 18→0.5 dB, harder to
 even hear) — while the XP-to-advance wall rises exponentially (~300→~4000). The
 **canonical numbers** live in their owning specs: the Q/gain endpoints in the
 [DSP spec → level mapping](specs/dsp.md#level--q-gain-mapping), the XP curve in the

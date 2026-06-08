@@ -17,7 +17,7 @@ on top. See [app spec](specs/app.md) for the integration details each day depend
 | **2–3** | **SCOPE** | Build the spectrum scope as a GLX canvas: log frequency axis, glowing trace, click/drag crosshair that snaps to a frequency. The playfield and demo centerpiece. |
 | **3–4** | **LOOP** | Wire the round loop: plant target → audition → commit → octave-distance scoring → reveal. Hook XP/level/streak as a Reflex Data `PropertySet`. |
 | **4–5** | **JUICE** | Layer the arcade feel: scanlines, bloom on perfect, screen-shake, combo counter, level-up banner, chimes + buzzer. Live-tune via stylesheet hot reload. |
-| **5–6** | **DIFFICULTY** | Implement the 20-level Q/gain interpolation and exponential XP wall. Sanity-check early-level feel so the demo is fun, not frustrating. |
+| **5–6** | **DIFFICULTY** | Implement the 20-level Q/gain interpolation and exponential XP wall. Ship a **dev Q-direction toggle** (inverted vs. legacy ramp) to A/B the [Q-inversion hypothesis](specs/dsp.md#playtest-validate-the-q-inversion-prototype-toggle) by ear. Sanity-check early-level feel so the demo is fun, not frustrating. |
 | **6–7** | **POLISH + REHEARSE** | Tighten the first 3 levels for a clean 90-second live play-through. Prepare a recorded-clip fallback in case the live build misbehaves on the pitch machine. |
 
 ## Post-pitch milestones
