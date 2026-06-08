@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FREQ HUNTER — UX prototype</title>
+<title>FREQ HUNTER — UX playtest harness</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -51,6 +51,7 @@
     letter-spacing:.02em;text-shadow:2px 2px 0 var(--magenta),4px 4px 0 var(--violet),0 0 24px rgba(255,46,136,.45)}
   .logo .h{color:var(--cyan);text-shadow:2px 2px 0 var(--violet),0 0 24px rgba(25,240,212,.5)}
   .tagline{font-family:'VT323',monospace;font-size:1.05rem;color:var(--amber);letter-spacing:.06em}
+  .toprow-btns{display:flex;gap:8px;flex-wrap:wrap}
   .gear{font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);border:1px solid var(--line);
     background:rgba(123,92,255,.08);padding:3px 12px;border-radius:3px;cursor:pointer;transition:.15s}
   .gear:hover{color:var(--cyan);border-color:var(--cyan)}
@@ -82,6 +83,8 @@
   .readout{position:absolute;left:14px;top:12px;font-family:'VT323',monospace;font-size:1.25rem;
     color:var(--cyan);text-shadow:0 0 10px rgba(25,240,212,.5);pointer-events:none}
   .readout .src{color:var(--dim);font-size:1.05rem}
+  .readout .timer{color:var(--amber);font-size:1.15rem;text-shadow:0 0 10px rgba(255,182,39,.5)}
+  .readout .timer.low{color:var(--magenta);text-shadow:0 0 10px rgba(255,46,136,.6)}
   .shake{animation:shake .32s}
   @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
     30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
@@ -104,11 +107,11 @@
   .hint{font-family:'VT323',monospace;font-size:1.05rem;color:var(--dim);text-align:center;min-height:1.4em}
   .hint b{color:var(--paper)}
 
-  /* ===== SETTINGS ===== */
-  .settings{border:2px solid var(--line);border-radius:5px;padding:14px 16px;
+  /* ===== PANELS (settings + notes) ===== */
+  .panel{border:2px solid var(--line);border-radius:5px;padding:14px 16px;
     background:linear-gradient(160deg,rgba(13,10,36,.92),rgba(7,6,18,.92));display:none}
-  .settings.open{display:block}
-  .settings h3{font-family:'Press Start 2P',monospace;font-size:.62rem;color:var(--magenta);margin-bottom:12px;letter-spacing:.06em}
+  .panel.open{display:block}
+  .panel h3{font-family:'Press Start 2P',monospace;font-size:.62rem;color:var(--magenta);margin-bottom:12px;letter-spacing:.06em}
   .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
   .opt:first-of-type{border-top:none}
   .opt .q{font-family:'VT323',monospace;font-size:1.2rem;color:var(--paper)}
@@ -117,6 +120,22 @@
   .toggle span{font-family:'VT323',monospace;font-size:1.05rem;padding:5px 12px;cursor:pointer;color:var(--dim);white-space:nowrap;transition:.12s}
   .toggle span.sel{background:var(--cyan);color:var(--bg);font-weight:700}
   .note{font-family:'Space Mono',monospace;font-size:.7rem;color:var(--dim);margin-top:12px;line-height:1.5;border-top:1px solid var(--line);padding-top:10px}
+
+  /* ===== NOTES / TELEMETRY ===== */
+  .counts{font-family:'VT323',monospace;font-size:1.15rem;color:var(--amber);margin-bottom:4px}
+  textarea{width:100%;min-height:64px;background:#05040f;border:1px solid var(--line);color:var(--paper);
+    font-family:'Space Mono',monospace;font-size:.78rem;padding:8px;border-radius:3px;resize:vertical;margin:8px 0}
+  textarea:focus{outline:none;border-color:var(--cyan)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+  .minibtn{font-family:'VT323',monospace;font-size:1.05rem;padding:6px 12px;border:1px solid var(--line);
+    background:rgba(123,92,255,.08);color:var(--cyan);border-radius:3px;cursor:pointer;transition:.12s}
+  .minibtn:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(25,240,212,.2)}
+  .minibtn.danger{color:var(--magenta)} .minibtn.danger:hover{border-color:var(--magenta);box-shadow:0 0 12px rgba(255,46,136,.2)}
+  .notes-list{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto}
+  .notes-list .entry{border:1px solid var(--line);border-radius:3px;padding:6px 8px;
+    font-family:'Space Mono',monospace;font-size:.72rem;color:var(--dim);line-height:1.5}
+  .notes-list .entry b{color:var(--paper)} .notes-list .entry .cfg{color:var(--cyan)}
+  .notes-list .entry i{color:var(--dim)}
 
   footer{font-family:'VT323',monospace;font-size:1rem;color:var(--dim);text-align:center;margin-top:6px}
   footer .ic{color:var(--green);text-shadow:0 0 10px var(--green)}
@@ -138,12 +157,16 @@
   <div class="title-row">
     <div>
       <div class="logo">FREQ <span class="h">HUNTER</span></div>
-      <div class="tagline">▸ UX prototype — real audio, hunt the boost</div>
+      <div class="tagline">▸ UX playtest harness — real audio, hunt the boost</div>
     </div>
-    <div class="gear" id="gearBtn">⚙ SETTINGS</div>
+    <div class="toprow-btns">
+      <div class="gear" id="gearBtn">⚙ OPEN QUESTIONS</div>
+      <div class="gear" id="notesBtn">📋 PLAYTEST LOG</div>
+    </div>
   </div>
 
-  <div class="settings" id="settingsPanel">
+  <!-- ===== OPEN-QUESTION TOGGLES ===== -->
+  <div class="panel" id="settingsPanel">
     <h3>OPEN QUESTIONS — TUNE THE FEEL</h3>
     <div class="opt">
       <div class="q">Guess input
@@ -157,8 +180,9 @@
       <div class="q">Reveal feedback
         <small>What the SCORE moment shows</small></div>
       <div class="toggle" data-key="reveal">
-        <span data-val="exact" class="sel">Exact Hz + cents</span>
-        <span data-val="vague">Vague</span>
+        <span data-val="exact" class="sel">Exact Hz + ¢</span>
+        <span data-val="vague">Vague (marker only)</span>
+        <span data-val="minimal">Hidden target</span>
       </div>
     </div>
     <div class="opt">
@@ -169,7 +193,41 @@
         <span data-val="off">0 XP</span>
       </div>
     </div>
-    <div class="note">These are the three <b>OPEN</b> UX questions in the spec (ux.md / overview.md). They're toggles here precisely because they're unresolved — play a few rounds each way and see which keeps you reaching for "one more round." Everything else (octave scoring, pink-noise bed, fixed 20-level Q/gain curve) follows the LOCKED decisions.</div>
+    <div class="opt">
+      <div class="q">Round timing
+        <small>Untimed, or a countdown per round</small></div>
+      <div class="toggle" data-key="timing">
+        <span data-val="untimed" class="sel">Untimed</span>
+        <span data-val="timed">12s timer</span>
+      </div>
+    </div>
+    <div class="opt">
+      <div class="q">Streak rule
+        <small>Which tiers keep a streak alive</small></div>
+      <div class="toggle" data-key="streak">
+        <span data-val="close" class="sel">CLOSE+ counts</span>
+        <span data-val="good">GOOD+ only</span>
+      </div>
+    </div>
+    <div class="note">These five toggles are the <b>OPEN</b> playtestable questions in the spec (ux.md / overview.md / gameplay.md / roadmap.md). They're toggles here precisely because they're unresolved — play a few rounds each way and see which keeps you reaching for "one more round." Everything else (octave scoring, pink-noise bed, fixed 20-level Q/gain curve) follows the LOCKED decisions. <b>This harness informs the OPEN questions; it does not resolve them — that still needs a sign-off.</b></div>
+  </div>
+
+  <!-- ===== PLAYTEST LOG ===== -->
+  <div class="panel" id="notesPanel">
+    <h3>PLAYTEST LOG — CAPTURE THE FEEL</h3>
+    <div class="counts" id="counts">0 rounds logged · 0 notes saved</div>
+    <textarea id="noteText" placeholder="What did THIS config feel like? Did you want one more round? Was the miss frustrating or motivating? Could you find it in time?"></textarea>
+    <div class="row">
+      <button class="minibtn" id="saveNote">＋ SAVE NOTE (tags current settings + stats)</button>
+    </div>
+    <div class="row">
+      <button class="minibtn" id="expFeedback">⤓ feedback.json</button>
+      <button class="minibtn" id="expRoundsJson">⤓ rounds.json</button>
+      <button class="minibtn" id="expRoundsCsv">⤓ rounds.csv</button>
+      <button class="minibtn danger" id="clearAll">✕ clear</button>
+    </div>
+    <div class="notes-list" id="notesList"></div>
+    <div class="note">Every round auto-logs telemetry (level, Q/gain, target, guess, octave error, tier, time-to-commit, active config). Notes + telemetry persist in your browser (localStorage). Export the files and commit them into <b>docs/playtests/feedback/</b> to build the iteration record — this is the offline-capture analogue of the metrics in <b>docs/specs/telemetry.md</b>.</div>
   </div>
 
   <!-- HUD -->
@@ -186,7 +244,7 @@
   <!-- SCOPE -->
   <div class="scopewrap" id="scopeWrap">
     <canvas id="scope" width="852" height="300"></canvas>
-    <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span></div>
+    <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span><br><span class="timer" id="timer"></span></div>
     <div class="scope-overlay"><div class="banner" id="banner"></div></div>
   </div>
 
@@ -197,13 +255,14 @@
     <button class="btn primary" id="startBtn">▶ INSERT COIN / START</button>
   </div>
 
-  <footer><span class="ic">▶ INSERT COIN<span class="blink">_</span></span> · prototype of the in-round loop · spec v0.2</footer>
+  <footer><span class="ic">▶ INSERT COIN<span class="blink">_</span></span> · playtest harness for the in-round loop · spec v0.2</footer>
 </div>
 
 <script>
 // ---------- config from the locked spec ----------
 const FMIN_DRAW = 20, FMAX_DRAW = 20000;     // scope axis
 const FMIN_TGT = 60,  FMAX_TGT = 14000;      // target range (log-uniform)
+const ROUND_SECS = 12;                       // timed-mode countdown
 const TIERS = [
   {name:'PERFECT', xp:100, oct:1/12, col:'#39ff14'},
   {name:'GOOD',    xp:50,  oct:1/3,  col:'#19f0d4'},
@@ -219,7 +278,9 @@ const S = {
   started:false, level:1, xp:0, score:0, streak:0,
   target:null, guess:null, phase:'idle', // idle|playing|revealed
   prevTarget:null,
-  opt:{ input:'oneclick', reveal:'exact', penalty:'on' }
+  roundStart:0, timerId:null, timeLeft:0,
+  log:[],                                   // per-round telemetry
+  opt:{ input:'oneclick', reveal:'exact', penalty:'on', timing:'untimed', streak:'close' }
 };
 
 // ---------- audio ----------
@@ -339,18 +400,27 @@ function draw(){
     drawCross(freqToX(S.guess),'#ffb627','LOCKED '+fmtHz(S.guess));
   }
   if(S.phase==='revealed'){
-    // boost bell (illustrative) + target + your guess
-    const t=S.target, q=levelQ(S.level), g=levelGain(S.level);
-    ctx2.beginPath();
-    for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
-      const f=xToFreq(x); const oct=Math.log2(f/t);
-      const bw=1/(q*1.6); const mag=g*Math.exp(-(oct*oct)/(2*bw*bw));
-      const y=base-(mag/18)*(base-PAD.t)*0.8;
-      if(x===PAD.l) ctx2.moveTo(x,y); else ctx2.lineTo(x,y);
+    const t=S.target;
+    const showTarget = S.opt.reveal!=='minimal';   // 'minimal' hides the answer entirely
+    if(showTarget){
+      // boost bell (illustrative) + target
+      const q=levelQ(S.level), g=levelGain(S.level);
+      ctx2.beginPath();
+      for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
+        const f=xToFreq(x); const oct=Math.log2(f/t);
+        const bw=1/(q*1.6); const mag=g*Math.exp(-(oct*oct)/(2*bw*bw));
+        const y=base-(mag/18)*(base-PAD.t)*0.8;
+        if(x===PAD.l) ctx2.moveTo(x,y); else ctx2.lineTo(x,y);
+      }
+      ctx2.strokeStyle='rgba(123,92,255,.7)'; ctx2.lineWidth=2;
+      ctx2.shadowColor='#7b5cff'; ctx2.shadowBlur=8; ctx2.stroke(); ctx2.shadowBlur=0;
+      drawCross(freqToX(t),'#39ff14','TARGET '+fmtHz(t));
+    } else {
+      // hidden-target variant: only a direction nudge, never the exact answer
+      const dir = (S.guess!=null && S.guess<t) ? '↑ IT WAS HIGHER' : '↓ IT WAS LOWER';
+      ctx2.fillStyle='#7b5cff'; ctx2.font="16px 'VT323',monospace"; ctx2.textAlign='center';
+      ctx2.fillText('TARGET HIDDEN · '+dir, cv.width/2, PAD.t+20);
     }
-    ctx2.strokeStyle='rgba(123,92,255,.7)'; ctx2.lineWidth=2;
-    ctx2.shadowColor='#7b5cff'; ctx2.shadowBlur=8; ctx2.stroke(); ctx2.shadowBlur=0;
-    drawCross(freqToX(t),'#39ff14','TARGET '+fmtHz(t));
     if(S.guess!=null) drawCross(freqToX(S.guess),'#ffb627','YOU '+fmtHz(S.guess));
   }
 }
@@ -360,7 +430,7 @@ draw();
 const $=id=>document.getElementById(id);
 const hudLevel=$('hudLevel'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
   xpFill=$('xpFill'),xpText=$('xpText'),banner=$('banner'),hint=$('hint'),
-  controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap');
+  controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap'),timerEl=$('timer');
 
 function syncHud(){
   hudLevel.textContent=S.level;
@@ -369,6 +439,28 @@ function syncHud(){
   const need=xpToAdvance(S.level);
   xpFill.style.width=Math.min(100,(S.xp/need)*100)+'%';
   xpText.textContent=S.xp+' / '+need;
+}
+
+// ---------- per-round timer (timed mode) ----------
+function clearTimer(){ if(S.timerId){clearInterval(S.timerId);S.timerId=null;} }
+function startTimer(){
+  clearTimer(); timerEl.classList.remove('low'); timerEl.textContent='';
+  if(S.opt.timing!=='timed') return;
+  S.timeLeft=ROUND_SECS;
+  timerEl.textContent='⏱ '+S.timeLeft+'s';
+  S.timerId=setInterval(()=>{
+    if(S.phase!=='playing'){ clearTimer(); return; }
+    S.timeLeft-=1;
+    if(S.timeLeft<=0){
+      clearTimer(); timerEl.classList.add('low'); timerEl.textContent='⏱ TIME!';
+      // expiry: commit the current crosshair if there is one, else a forced MISS
+      const f=(mouseX!=null)?xToFreq(mouseX):S.target*Math.pow(2,1.3);
+      commitGuess(f, true);
+    } else {
+      timerEl.classList.toggle('low', S.timeLeft<=3);
+      timerEl.textContent='⏱ '+S.timeLeft+'s';
+    }
+  },1000);
 }
 
 // ---------- round flow ----------
@@ -385,15 +477,22 @@ function newRound(){
   hint.innerHTML = S.opt.input==='oneclick'
     ? 'Hunt it: <b>AUDITION</b>, A/B with <b>BYPASS</b>, then <b>click the spectrum</b> to guess.'
     : 'Hunt it: <b>AUDITION</b>, click the spectrum to aim, then <b>COMMIT</b>.';
+  S.roundStart=performance.now();
+  startTimer();
 }
 
-function commitGuess(f){
+function commitGuess(f, timedOut){
+  clearTimer();
   S.guess=f; S.phase='revealed';
   const oct=Math.abs(Math.log2(f/S.target));
   const tier=TIERS.find(t=>oct<=t.oct);
-  // streak: non-MISS extends, MISS breaks
+  const timeMs=Math.round(performance.now()-S.roundStart);
+
+  // streak rule (OPEN): which tiers keep a streak alive
+  const extendSet = S.opt.streak==='good' ? ['PERFECT','GOOD'] : ['PERFECT','GOOD','CLOSE'];
+  const extendsStreak = extendSet.includes(tier.name);
   let armed=false;
-  if(tier.name!=='MISS'){ S.streak++; if(S.streak>=3) armed=true; }
+  if(extendsStreak){ S.streak++; if(S.streak>=3) armed=true; }
   else S.streak=0;
   const mult = (S.streak>=3)?1.5:1.0;
   let gained = tier.xp;
@@ -402,10 +501,20 @@ function commitGuess(f){
   S.xp=Math.max(0,S.xp+gained);
   S.score=Math.max(0,S.score+gained);
 
-  // feedback
+  // telemetry — one record per round (the iteration dataset)
+  const cents=Math.round(1200*Math.log2(f/S.target));
+  S.log.push({
+    t:new Date().toISOString(), level:S.level,
+    q:+levelQ(S.level).toFixed(3), gain:+levelGain(S.level).toFixed(2),
+    target:Math.round(S.target), guess:Math.round(f),
+    octErr:+oct.toFixed(4), cents, tier:tier.name,
+    xp:gained, mult, timeMs, timeout:!!timedOut, opt:{...S.opt}
+  });
+  updateCounts();
+
+  // feedback banner
   banner.style.color=tier.col;
   banner.style.textShadow='0 0 24px '+tier.col;
-  const cents=Math.round(1200*Math.log2(f/S.target));
   let sub='';
   if(S.opt.reveal==='exact') sub = ' '+(cents>0?'+':'')+cents+'¢';
   banner.textContent = tier.name + (gained>=0?' +':' ')+gained+(mult>1?' x1.5':'')+sub;
@@ -425,10 +534,11 @@ function commitGuess(f){
     setTimeout(()=>{ banner.style.color='#39ff14'; banner.textContent='LEVEL '+S.level+'!'; banner.classList.add('show'); sfxLevel(); }, 700);
   }
   syncHud();
-  freqRead.textContent='TARGET '+fmtHz(S.target)+'Hz';
+  freqRead.textContent = (S.opt.reveal==='minimal') ? 'TARGET HIDDEN' : 'TARGET '+fmtHz(S.target)+'Hz';
   renderControls('revealed');
   if(armed && S.streak===3) hint.innerHTML='🔥 <b>STREAK ARMED</b> — 1.5× XP until you miss.';
-  else hint.innerHTML='Listen to the revealed target, then load the <b>NEXT ROUND</b>.';
+  else if(timedOut) hint.innerHTML='⏱ <b>OUT OF TIME</b> — load the <b>NEXT ROUND</b>.';
+  else hint.innerHTML='Listen to the result, then load the <b>NEXT ROUND</b>.';
 }
 
 // ---------- controls render ----------
@@ -479,17 +589,62 @@ $('startBtn').onclick=()=>{
   setTimeout(()=>{ const a=document.querySelector('.btn.audition'); if(a){a.classList.add('on');a.textContent='■ STOP';} },0);
 };
 
-// ---------- settings ----------
+// ---------- open-question toggles ----------
 $('gearBtn').onclick=()=>$('settingsPanel').classList.toggle('open');
 document.querySelectorAll('.toggle').forEach(t=>{
   const key=t.dataset.key;
   t.querySelectorAll('span').forEach(s=>{
     s.onclick=()=>{ t.querySelectorAll('span').forEach(x=>x.classList.remove('sel')); s.classList.add('sel'); S.opt[key]=s.dataset.val;
-      if(S.phase==='playing') renderControls('playing'); };
+      if(S.phase==='playing'){ renderControls('playing'); if(key==='timing') startTimer(); } };
   });
 });
 
+// ---------- playtest log: notes + telemetry export ----------
+const LS_KEY='fh_playtest';
+function loadStore(){ try{ const s=JSON.parse(localStorage.getItem(LS_KEY)); return (s&&Array.isArray(s.notes))?s:{notes:[]}; }catch(e){ return {notes:[]}; } }
+function saveStore(){ localStorage.setItem(LS_KEY,JSON.stringify(store)); }
+let store=loadStore();
+function cfgStr(o){ return `in:${o.input} · rev:${o.reveal} · pen:${o.penalty} · tim:${o.timing} · stk:${o.streak}`; }
+function escapeHtml(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function updateCounts(){ $('counts').textContent = `${S.log.length} rounds logged · ${store.notes.length} notes saved`; }
+function renderNotes(){
+  const el=$('notesList'); el.innerHTML='';
+  store.notes.slice().reverse().forEach(n=>{
+    const d=document.createElement('div'); d.className='entry';
+    d.innerHTML=`<b>${new Date(n.ts).toLocaleString()}</b> · L${n.level} · score ${n.score} · ${n.rounds} rds<br>`+
+      `<span class="cfg">${escapeHtml(cfgStr(n.opt))}</span><br>`+
+      (n.note?escapeHtml(n.note):'<i>(no text)</i>');
+    el.appendChild(d);
+  });
+}
+function download(name,text,type){
+  const b=new Blob([text],{type:type||'application/json'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
+}
+$('notesBtn').onclick=()=>$('notesPanel').classList.toggle('open');
+$('saveNote').onclick=()=>{
+  const note=$('noteText').value.trim();
+  store.notes.push({ ts:new Date().toISOString(), opt:{...S.opt}, level:S.level, score:S.score, rounds:S.log.length, note });
+  saveStore(); $('noteText').value=''; renderNotes(); updateCounts();
+};
+$('expFeedback').onclick=()=>download('feedback.json',JSON.stringify(store.notes,null,2));
+$('expRoundsJson').onclick=()=>download('rounds.json',JSON.stringify(S.log,null,2));
+$('expRoundsCsv').onclick=()=>{
+  const cols=['t','level','q','gain','target','guess','octErr','cents','tier','xp','mult','timeMs','timeout',
+              'input','reveal','penalty','timing','streak'];
+  const rows=S.log.map(r=>cols.map(c=>{
+    let v = (c in r) ? r[c] : (r.opt ? r.opt[c] : '');
+    if(v===undefined||v===null) v='';
+    return v;
+  }).join(','));
+  download('rounds.csv',[cols.join(','),...rows].join('\n'),'text/csv');
+};
+$('clearAll').onclick=()=>{ if(confirm('Clear saved notes and the in-memory round log?')){ store={notes:[]}; saveStore(); S.log.length=0; renderNotes(); updateCounts(); } };
+
+renderNotes();
 syncHud();
+updateCounts();
 </script>
 </body>
 </html>

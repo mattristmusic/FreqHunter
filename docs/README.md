@@ -25,6 +25,7 @@ hybrid JUCE + Reflex++ stack and most systems remain spec-only.
 | [design/design-system.md](design/design-system.md) | Visual design system: palette, typography, motion, component language. |
 | [design/wireframes/README.md](design/wireframes/README.md) | Screen-by-screen wireframes. |
 | [pitch/freq_hunter_spec.html](pitch/freq_hunter_spec.html) | The original styled HTML pitch deck (spec v0.2). Kept as the presentation artifact. |
+| [playtests/README.md](playtests/README.md) | Interactive browser playtest harnesses for the **OPEN** "feel" questions (Web Audio + canvas, no build). Decision-driving probes — not the shipping app — with built-in telemetry + notes capture. |
 
 ## Source of truth & conventions
 
