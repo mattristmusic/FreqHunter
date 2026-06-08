@@ -121,22 +121,6 @@
   .toggle span.sel{background:var(--cyan);color:var(--bg);font-weight:700}
   .note{font-family:'Space Mono',monospace;font-size:.7rem;color:var(--dim);margin-top:12px;line-height:1.5;border-top:1px solid var(--line);padding-top:10px}
 
-  /* ===== NOTES / TELEMETRY ===== */
-  .counts{font-family:'VT323',monospace;font-size:1.15rem;color:var(--amber);margin-bottom:4px}
-  textarea{width:100%;min-height:64px;background:#05040f;border:1px solid var(--line);color:var(--paper);
-    font-family:'Space Mono',monospace;font-size:.78rem;padding:8px;border-radius:3px;resize:vertical;margin:8px 0}
-  textarea:focus{outline:none;border-color:var(--cyan)}
-  .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
-  .minibtn{font-family:'VT323',monospace;font-size:1.05rem;padding:6px 12px;border:1px solid var(--line);
-    background:rgba(123,92,255,.08);color:var(--cyan);border-radius:3px;cursor:pointer;transition:.12s}
-  .minibtn:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(25,240,212,.2)}
-  .minibtn.danger{color:var(--magenta)} .minibtn.danger:hover{border-color:var(--magenta);box-shadow:0 0 12px rgba(255,46,136,.2)}
-  .notes-list{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto}
-  .notes-list .entry{border:1px solid var(--line);border-radius:3px;padding:6px 8px;
-    font-family:'Space Mono',monospace;font-size:.72rem;color:var(--dim);line-height:1.5}
-  .notes-list .entry b{color:var(--paper)} .notes-list .entry .cfg{color:var(--cyan)}
-  .notes-list .entry i{color:var(--dim)}
-
   footer{font-family:'VT323',monospace;font-size:1rem;color:var(--dim);text-align:center;margin-top:6px}
   footer .ic{color:var(--green);text-shadow:0 0 10px var(--green)}
   .blink{animation:blink 1.1s steps(2,start) infinite}
@@ -161,7 +145,6 @@
     </div>
     <div class="toprow-btns">
       <div class="gear" id="gearBtn">⚙ OPEN QUESTIONS</div>
-      <div class="gear" id="notesBtn">📋 PLAYTEST LOG</div>
     </div>
   </div>
 
@@ -212,24 +195,6 @@
     <div class="note">These five toggles are the <b>OPEN</b> playtestable questions in the spec (ux.md / overview.md / gameplay.md / roadmap.md). They're toggles here precisely because they're unresolved — play a few rounds each way and see which keeps you reaching for "one more round." Everything else (octave scoring, pink-noise bed, fixed 20-level Q/gain curve) follows the LOCKED decisions. <b>This harness informs the OPEN questions; it does not resolve them — that still needs a sign-off.</b></div>
   </div>
 
-  <!-- ===== PLAYTEST LOG ===== -->
-  <div class="panel" id="notesPanel">
-    <h3>PLAYTEST LOG — CAPTURE THE FEEL</h3>
-    <div class="counts" id="counts">0 rounds logged · 0 notes saved</div>
-    <textarea id="noteText" placeholder="What did THIS config feel like? Did you want one more round? Was the miss frustrating or motivating? Could you find it in time?"></textarea>
-    <div class="row">
-      <button class="minibtn" id="saveNote">＋ SAVE NOTE (tags current settings + stats)</button>
-    </div>
-    <div class="row">
-      <button class="minibtn" id="expFeedback">⤓ feedback.json</button>
-      <button class="minibtn" id="expRoundsJson">⤓ rounds.json</button>
-      <button class="minibtn" id="expRoundsCsv">⤓ rounds.csv</button>
-      <button class="minibtn danger" id="clearAll">✕ clear</button>
-    </div>
-    <div class="notes-list" id="notesList"></div>
-    <div class="note">Every round auto-logs telemetry (level, Q/gain, target, guess, octave error, tier, time-to-commit, active config). Notes + telemetry persist in your browser (localStorage). Export the files and commit them into <b>docs/playtests/feedback/</b> to build the iteration record — this is the offline-capture analogue of the metrics in <b>docs/specs/telemetry.md</b>.</div>
-  </div>
-
   <!-- HUD -->
   <div class="hud">
     <div class="level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
@@ -278,8 +243,7 @@ const S = {
   started:false, level:1, xp:0, score:0, streak:0,
   target:null, guess:null, phase:'idle', // idle|playing|revealed
   prevTarget:null,
-  roundStart:0, timerId:null, timeLeft:0,
-  log:[],                                   // per-round telemetry
+  timerId:null, timeLeft:0,
   opt:{ input:'oneclick', reveal:'exact', penalty:'on', timing:'untimed', streak:'close' }
 };
 
@@ -477,7 +441,6 @@ function newRound(){
   hint.innerHTML = S.opt.input==='oneclick'
     ? 'Hunt it: <b>AUDITION</b>, A/B with <b>BYPASS</b>, then <b>click the spectrum</b> to guess.'
     : 'Hunt it: <b>AUDITION</b>, click the spectrum to aim, then <b>COMMIT</b>.';
-  S.roundStart=performance.now();
   startTimer();
 }
 
@@ -486,7 +449,6 @@ function commitGuess(f, timedOut){
   S.guess=f; S.phase='revealed';
   const oct=Math.abs(Math.log2(f/S.target));
   const tier=TIERS.find(t=>oct<=t.oct);
-  const timeMs=Math.round(performance.now()-S.roundStart);
 
   // streak rule (OPEN): which tiers keep a streak alive
   const extendSet = S.opt.streak==='good' ? ['PERFECT','GOOD'] : ['PERFECT','GOOD','CLOSE'];
@@ -501,18 +463,8 @@ function commitGuess(f, timedOut){
   S.xp=Math.max(0,S.xp+gained);
   S.score=Math.max(0,S.score+gained);
 
-  // telemetry — one record per round (the iteration dataset)
-  const cents=Math.round(1200*Math.log2(f/S.target));
-  S.log.push({
-    t:new Date().toISOString(), level:S.level,
-    q:+levelQ(S.level).toFixed(3), gain:+levelGain(S.level).toFixed(2),
-    target:Math.round(S.target), guess:Math.round(f),
-    octErr:+oct.toFixed(4), cents, tier:tier.name,
-    xp:gained, mult, timeMs, timeout:!!timedOut, opt:{...S.opt}
-  });
-  updateCounts();
-
   // feedback banner
+  const cents=Math.round(1200*Math.log2(f/S.target));
   banner.style.color=tier.col;
   banner.style.textShadow='0 0 24px '+tier.col;
   let sub='';
@@ -599,52 +551,7 @@ document.querySelectorAll('.toggle').forEach(t=>{
   });
 });
 
-// ---------- playtest log: notes + telemetry export ----------
-const LS_KEY='fh_playtest';
-function loadStore(){ try{ const s=JSON.parse(localStorage.getItem(LS_KEY)); return (s&&Array.isArray(s.notes))?s:{notes:[]}; }catch(e){ return {notes:[]}; } }
-function saveStore(){ localStorage.setItem(LS_KEY,JSON.stringify(store)); }
-let store=loadStore();
-function cfgStr(o){ return `in:${o.input} · rev:${o.reveal} · pen:${o.penalty} · tim:${o.timing} · stk:${o.streak}`; }
-function escapeHtml(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
-function updateCounts(){ $('counts').textContent = `${S.log.length} rounds logged · ${store.notes.length} notes saved`; }
-function renderNotes(){
-  const el=$('notesList'); el.innerHTML='';
-  store.notes.slice().reverse().forEach(n=>{
-    const d=document.createElement('div'); d.className='entry';
-    d.innerHTML=`<b>${new Date(n.ts).toLocaleString()}</b> · L${n.level} · score ${n.score} · ${n.rounds} rds<br>`+
-      `<span class="cfg">${escapeHtml(cfgStr(n.opt))}</span><br>`+
-      (n.note?escapeHtml(n.note):'<i>(no text)</i>');
-    el.appendChild(d);
-  });
-}
-function download(name,text,type){
-  const b=new Blob([text],{type:type||'application/json'}); const a=document.createElement('a');
-  a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
-}
-$('notesBtn').onclick=()=>$('notesPanel').classList.toggle('open');
-$('saveNote').onclick=()=>{
-  const note=$('noteText').value.trim();
-  store.notes.push({ ts:new Date().toISOString(), opt:{...S.opt}, level:S.level, score:S.score, rounds:S.log.length, note });
-  saveStore(); $('noteText').value=''; renderNotes(); updateCounts();
-};
-$('expFeedback').onclick=()=>download('feedback.json',JSON.stringify(store.notes,null,2));
-$('expRoundsJson').onclick=()=>download('rounds.json',JSON.stringify(S.log,null,2));
-$('expRoundsCsv').onclick=()=>{
-  const cols=['t','level','q','gain','target','guess','octErr','cents','tier','xp','mult','timeMs','timeout',
-              'input','reveal','penalty','timing','streak'];
-  const rows=S.log.map(r=>cols.map(c=>{
-    let v = (c in r) ? r[c] : (r.opt ? r.opt[c] : '');
-    if(v===undefined||v===null) v='';
-    return v;
-  }).join(','));
-  download('rounds.csv',[cols.join(','),...rows].join('\n'),'text/csv');
-};
-$('clearAll').onclick=()=>{ if(confirm('Clear saved notes and the in-memory round log?')){ store={notes:[]}; saveStore(); S.log.length=0; renderNotes(); updateCounts(); } };
-
-renderNotes();
 syncHud();
-updateCounts();
 </script>
 </body>
 </html>
