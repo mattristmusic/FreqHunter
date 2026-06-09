@@ -70,10 +70,13 @@ These should be resolved as the relevant day arrives (details in each spec):
 - ✅ Streak definition — locked (June 2026 playtest): any non-MISS tier counts (**CLOSE
   keeps a streak alive**); 1.5× from the arming round
   ([gameplay](specs/gameplay.md#streak--multiplier)).
-- Reveal feedback verbosity ([UX](specs/ux.md)).
-- Whether to keep the −5 miss penalty ([overview](overview.md)).
+- ✅ Reveal feedback verbosity — locked (June 2026 playtest): **vague** for the casual
+  core loop (marker, no ±cents readout); hidden-target recorded as the competitive-format
+  direction ([UX](specs/ux.md#open-questions)).
+- ✅ Miss penalty — locked (June 2026 playtest): **keep the −5**, floored at 0 within a
+  level ([gameplay](specs/gameplay.md#scoring)).
 - **Reflex licensing terms for plugin distribution** — confirm before committing the
-  stack ([app spec](specs/app.md)).
+  stack ([app spec](specs/app.md)). The last one standing.
 
 ## Related
 

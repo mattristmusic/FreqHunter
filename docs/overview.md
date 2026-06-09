@@ -54,8 +54,8 @@ streak alive** (🔒 locked by playtest; see the
 [gameplay spec → streak](specs/gameplay.md#streak--multiplier)). The combo counter is
 front-and-center HUD candy — it's what keeps "one more round" going.
 
-> ❓ **OPEN — Negative XP:** keep the −5 miss penalty, or does losing XP feel
-> punishing enough to kill the loop? Worth play-testing both.
+> 🔒 **Negative XP — locked (June 2026 playtest):** the −5 miss penalty **stays**
+> (floored at 0 within a level — see the [gameplay spec](specs/gameplay.md#scoring)).
 
 ## Difficulty progression
 
@@ -103,11 +103,16 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
 - **Streak definition** — 🔒 locked (June 2026 playtest): any non-MISS tier
   (PERFECT/GOOD/**CLOSE**) counts toward a streak; the 1.5× applies from the arming
   round onward. ([Gameplay spec](specs/gameplay.md#streak--multiplier))
+- **Reveal feedback** — 🔒 locked (June 2026 playtest): **vague** for the casual core
+  loop — reveal the target's position (marker), not the exact ±cents readout. The
+  **hidden-target** variant is a recorded direction for the competitive
+  [Speed Run](specs/gameplay.md#speed-run-competitive-play-format) format.
+  ([UX spec](specs/ux.md#open-questions))
+- **Negative XP** — 🔒 locked (June 2026 playtest): **keep the −5** miss penalty
+  (floored at 0 within a level). ([Gameplay spec](specs/gameplay.md#scoring))
 
 **❓ Open**
 
-- **Reveal feedback** — show exact target frequency + distance in cents, or stay vague?
-- **Negative XP** — keep the −5 miss penalty?
 - **Reflex licensing** — confirm terms for plugin distribution before committing the stack.
 
 ## Related specs

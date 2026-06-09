@@ -161,16 +161,16 @@
     </div>
     <div class="opt">
       <div class="q">Reveal feedback
-        <small>What the SCORE moment shows</small></div>
+        <small>✅ signed off June 2026: vague (hidden target = competitive-mode idea)</small></div>
       <div class="toggle" data-key="reveal">
-        <span data-val="exact" class="sel">Exact Hz + ¢</span>
-        <span data-val="vague">Vague (marker only)</span>
+        <span data-val="exact">Exact Hz + ¢</span>
+        <span data-val="vague" class="sel">Vague (marker only)</span>
         <span data-val="minimal">Hidden target</span>
       </div>
     </div>
     <div class="opt">
       <div class="q">Miss penalty
-        <small>Does a MISS subtract XP?</small></div>
+        <small>✅ signed off June 2026: −5 stays</small></div>
       <div class="toggle" data-key="penalty">
         <span data-val="on" class="sel">−5 XP</span>
         <span data-val="off">0 XP</span>
@@ -192,7 +192,7 @@
         <span data-val="good">GOOD+ only</span>
       </div>
     </div>
-    <div class="note">These toggles are the spec's playtestable questions (ux.md / overview.md / gameplay.md / roadmap.md). Three were <b>✅ signed off in June 2026</b> — one-click input, untimed rounds, CLOSE counts toward a streak — and locked into the specs; their toggles stay so the losing options can be re-felt, with the locked choice as the default. <b>Miss penalty</b> and <b>Reveal feedback</b> remain OPEN. Everything else (octave scoring, pink-noise bed, fixed 20-level Q/gain curve) follows the LOCKED decisions. The same playtest flagged result SFX as inaudible over the noise bed — the bed now <b>ducks</b> while SFX play.</div>
+    <div class="note">These toggles were the spec's playtestable questions (ux.md / overview.md / gameplay.md / roadmap.md). <b>All five were ✅ signed off in June 2026</b> — one-click input, vague reveal (hidden target = competitive-mode idea), keep the −5, untimed rounds, CLOSE counts toward a streak — and locked into the specs. The toggles stay so the losing options can be re-felt; the defaults are the locked choices. Everything else (octave scoring, pink-noise bed, fixed 20-level Q/gain curve) follows the LOCKED decisions. The same playtest flagged result SFX as inaudible over the noise bed — the bed now <b>ducks</b> while SFX play.</div>
   </div>
 
   <!-- HUD -->
@@ -244,7 +244,7 @@ const S = {
   target:null, guess:null, phase:'idle', // idle|playing|revealed
   prevTarget:null,
   timerId:null, timeLeft:0,
-  opt:{ input:'oneclick', reveal:'exact', penalty:'on', timing:'untimed', streak:'close' }
+  opt:{ input:'oneclick', reveal:'vague', penalty:'on', timing:'untimed', streak:'close' }
 };
 
 // ---------- audio ----------

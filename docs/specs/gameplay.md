@@ -71,12 +71,14 @@ identically. Tier is then the band the distance falls into:
   contract the [testing spec's boundary unit tests](testing.md#what-to-unit-test-against-the-canonical-specs) pin.
 - The multiplier (below) applies to the **awarded XP** of the round.
 
-> ❓ **OPEN — Negative XP:** keep the −5 MISS penalty, or does losing XP feel
-> punishing enough to kill the loop? Worth play-testing both. If removed, MISS = 0 XP.
+> 🔒 **Negative XP — locked (playtest sign-off, June 2026):** the **−5 MISS penalty
+> stays.** Both variants were playtested via the harness's **Miss penalty** toggle;
+> losing a little XP read as motivating, not punishing, with the 0-floor below taking
+> the sting out of the worst case.
 
 **Clamp behavior (resolved):** within-level XP is **floored at 0** — a MISS can never
 drive the bar negative, and (per [XP economy](#xp-economy--level-progression)) the level
-counter never decreases. This holds regardless of how the −5 ❓ above lands.
+counter never decreases.
 
 > **Prototype baseline (as built):** v1 keeps the flat **−5** MISS. A **dynamic,
 > performance-scaled** penalty was actually built in one prototype iteration (penalty =
@@ -383,6 +385,12 @@ difficulty-weighted run score. The v1 [streak multiplier](#streak--multiplier) m
 or be replaced by a speed/combo stack — `TODO:` (interacts with
 [combo expansion](#combo-expansion)'s speed multipliers).
 
+**Reveal in-format (recorded direction, June 2026 sign-off):** competitive runs may use
+the **hidden-target** reveal variant — no target marker, just a higher/lower nudge —
+instead of the core loop's locked **vague** reveal ([ux.md](ux.md#open-questions)), so
+the SCORE beat can't tutor later rounds inside a scored run. Not hard-locked; decide
+with the rest of the format details.
+
 **Daily home + carrier.** Speed Run's natural debut is the
 [shared daily seed](server-database.md#daily-seed--the-natural-first-online-feature): same
 targets + a clock = a maximally comparable daily race and a proven "come back tomorrow" hook.
@@ -491,7 +499,8 @@ timed progression with a visible "next reward" carrot.
 
 ## Open questions (gameplay-specific)
 
-- ❓ Negative XP / MISS penalty (above). *Baseline pending playtest: flat −5, floored at 0.*
+- 🔒 Negative XP / MISS penalty — **locked (playtest sign-off, June 2026):** keep the
+  flat **−5**, floored at 0 within the level.
 - 🔒 Streak definition — **locked (playtest sign-off, June 2026):** any non-MISS tier
   (PERFECT/GOOD/**CLOSE**) counts; MISS breaks it; 1.5× from the arming round onward.
 - 🔒 Round timing — **locked (playtest sign-off, June 2026):** the core loop is
@@ -501,13 +510,16 @@ timed progression with a visible "next reward" carrot.
 - 🔒 Guess input model — **locked (prototype call, confirmed by the June 2026
   playtest):** hover-preview + **one-click** commit on desktop, drag-and-drop on touch
   ([ux.md](ux.md)).
-- ❓ Reveal verbosity — exact target Hz + cents distance vs. vague ([ux.md](ux.md)).
+- 🔒 Reveal verbosity — **locked (playtest sign-off, June 2026):** **vague** for the
+  casual core loop (target marker, no cents readout); the **hidden-target** variant is
+  a recorded direction for the competitive format ([ux.md](ux.md)).
 
-The remaining ❓ baselines stay exposed as toggles in the
-[playtest harness](../playtests/README.md); locking them is a sign-off after playing,
-not a desk decision. The June 2026 playtest signed off guess input, round timing, and
-the streak rule (above) and flagged one juice finding: result **SFX were inaudible over
-the pink-noise bed** — see the [UX spec's SFX mixing note](ux.md#feedback--juice).
+All five of the harness's playtestable feel questions are now **signed off (June
+2026)** — guess input, round timing, streak rule, miss penalty, reveal verbosity. The
+[playtest harness](../playtests/README.md) keeps its toggles (defaults = the locked
+choices) so the alternatives can still be re-felt. The playtest also flagged one juice
+finding: result **SFX were inaudible over the pink-noise bed** — see the
+[UX spec's SFX mixing note](ux.md#feedback--juice).
 
 ## Related
 

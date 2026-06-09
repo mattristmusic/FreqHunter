@@ -13,20 +13,22 @@
 ## Why this exists
 
 Several questions in [`../roadmap.md`](../roadmap.md#open-questions-blocking-decisions)
-are **OPEN** precisely because they're about *how the loop feels in the hand*, not about
+were **OPEN** precisely because they're about *how the loop feels in the hand*, not about
 math the specs can pin down on paper. Those are cheap to settle by actually clicking
-around for a few rounds each way. This directory is where we do that.
+around for a few rounds each way. This directory is where we did that — the **June 2026
+playtest signed off all five**, and the table below records the outcomes.
 
 | Question (spec) | Toggle in the harness | Status |
 | --- | --- | --- |
 | Guess input: one-click vs. click→COMMIT ([ux.md](../specs/ux.md)) | **Guess input** | ✅ **Signed off (June 2026): one-click wins.** |
-| Reveal feedback verbosity ([ux.md](../specs/ux.md)) | **Reveal feedback** (exact / vague / hidden) | ❓ still open |
-| Keep the −5 MISS penalty? ([overview.md](../overview.md)) | **Miss penalty** | ❓ still open |
+| Reveal feedback verbosity ([ux.md](../specs/ux.md)) | **Reveal feedback** (exact / vague / hidden) | ✅ **Signed off (June 2026): vague** for the casual core loop; **hidden target** recorded as the competitive-format idea. |
+| Keep the −5 MISS penalty? ([overview.md](../overview.md)) | **Miss penalty** | ✅ **Signed off (June 2026): keep the −5.** |
 | Timed vs. untimed rounds ([gameplay.md](../specs/gameplay.md#round-state-machine)) | **Round timing** | ✅ **Signed off (June 2026): untimed** — a clock only fits a challenge format (Speed Run). |
 | Streak definition — which tiers count ([gameplay.md](../specs/gameplay.md#streak--multiplier)) | **Streak rule** | ✅ **Signed off (June 2026): CLOSE counts** (any non-MISS keeps a streak). |
 
-The signed-off rows were locked into the specs (the toggles remain so the alternatives
-can still be re-felt; the defaults are the locked choices). The same playtest also
+**All five feel questions are now signed off** and locked into the specs (the toggles
+remain so the alternatives can still be re-felt; the defaults are the locked choices).
+The same playtest also
 flagged a juice bug: the result **SFX were liked but inaudible over the pink-noise
 bed** — the harness now **ducks the bed during result SFX** and runs the SFX hotter, and
 the shipping requirement is recorded in [ux.md → Feedback & juice](../specs/ux.md#feedback--juice).
@@ -44,7 +46,7 @@ as a sanity check on it before it's frozen into C++.
 
 | Path | What it is |
 | --- | --- |
-| [`freqhunter-ux.html`](freqhunter-ux.html) | The in-round loop — hide / listen / guess / score — with the five OPEN questions exposed as live toggles (⚙ OPEN QUESTIONS). Moved here from `prototype/`. |
+| [`freqhunter-ux.html`](freqhunter-ux.html) | The in-round loop — hide / listen / guess / score — with the five (now signed-off) feel questions exposed as live toggles (⚙ OPEN QUESTIONS); defaults are the locked choices. Moved here from `prototype/`. |
 
 ## The iteration loop
 
