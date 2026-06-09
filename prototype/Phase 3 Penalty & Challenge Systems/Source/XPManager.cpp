@@ -92,8 +92,8 @@ void XPManager::resized()
 
 /** 
     Returns the XP needed to go from `level` to `level+1`, using an exponential scale:
-    - Level 1 ~ 300 XP
-    - Level 20 ~ 4000 XP
+    - Level 1 ~ 150 XP
+    - Level 20 ~ 2500 XP
 */
 int XPManager::getXPThresholdForLevel(int level) const
 {
@@ -101,10 +101,10 @@ int XPManager::getXPThresholdForLevel(int level) const
     if (level < 1)  level = 1;
     if (level > 20) level = 20;
 
-    // At level=1 => ~300 XP
-    // At level=20 => ~4000 XP
-    static const double xpLevel1  = 300.0;
-    static const double xpLevel20 = 4000.0;
+    // At level=1 => ~150 XP
+    // At level=20 => ~2500 XP
+    static const double xpLevel1  = 150.0;
+    static const double xpLevel20 = 2500.0;
 
     // ratio^(19) = xpLevel20 / xpLevel1 => ratio
     static const double ratio = std::pow(xpLevel20 / xpLevel1, 1.0 / 19.0);
