@@ -516,9 +516,9 @@ timed progression with a visible "next reward" carrot.
 
 All five of the harness's playtestable feel questions are now **signed off (June
 2026)** — guess input, round timing, streak rule, miss penalty, reveal verbosity. The
-[playtest harness](../playtests/README.md) keeps its toggles (defaults = the locked
-choices) so the alternatives can still be re-felt. The playtest also flagged one juice
-finding: result **SFX were inaudible over the pink-noise bed** — see the
+[playtest harness](../playtests/README.md)'s toggle panel was removed after sign-off;
+it now plays the locked rules only. The playtest also flagged one juice finding:
+result **SFX were inaudible over the pink-noise bed** — see the
 [UX spec's SFX mixing note](ux.md#feedback--juice).
 
 ## Related

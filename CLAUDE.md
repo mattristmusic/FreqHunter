@@ -43,7 +43,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `docs/design/design-system.md` | Palette, typography, motion, visual language. Design tooling is **Figma**; these tokens are the canonical Figma↔Reflex hand-off contract. |
 | `docs/design/wireframes/README.md` | Screen layouts (ASCII sketch + TODO for images). |
 | `docs/pitch/freq_hunter_spec.html` | The original self-contained styled HTML pitch deck (v0.2). Kept as the presentation artifact. |
-| `docs/playtests/` | **Interactive browser playtest harnesses** (Web Audio + canvas, no build) for the spec's "feel" questions — guess input, reveal verbosity, miss penalty, round timing, streak rule — **all five signed off June 2026** and locked into the specs (toggles remain, defaulted to the locked choices). Decision-driving probes, **not** the shipping app. Built-in telemetry + notes capture exports to `playtests/feedback/`. The main rig (`freqhunter-ux.html`) moved here from `prototype/`. |
+| `docs/playtests/` | **Interactive browser playtest harnesses** (Web Audio + canvas, no build) for the spec's "feel" questions — guess input, reveal verbosity, miss penalty, round timing, streak rule — **all five signed off June 2026** and locked into the specs; the toggle panel was removed after sign-off, so the harness plays the locked rules only. Decision-driving probes, **not** the shipping app. The main rig (`freqhunter-ux.html`) moved here from `prototype/`. |
 
 When the product design is in question, **read `docs/overview.md`** (and the relevant
 per-area spec) — the Markdown docs are the maintained, authoritative copy. The HTML deck
