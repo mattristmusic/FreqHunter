@@ -28,7 +28,7 @@ Every round is a four-beat arcade loop:
 4. **SCORE** — scored by **octave distance** from the target (pitch-fair across the spectrum) → XP.
 
 Climb 20 levels as the filter widens (Q 5.0 → 0.5) and quiets (gain 18 dB → 0.5 dB),
-with an exponential XP wall (~300 → ~4000). Late-'80s arcade coin-op aesthetic throughout.
+with an exponential XP wall (~150 → ~2500). Late-'80s arcade coin-op aesthetic throughout.
 
 ## Documentation
 

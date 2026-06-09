@@ -59,7 +59,7 @@ it's what keeps "one more round" going.
 
 Twenty levels. Two knobs get cranked as the player climbs — the filter gets
 **broader** (Q 5.0→0.5, no clear pitch center to localize) and **quieter** (gain 18→0.5 dB, harder to
-even hear) — while the XP-to-advance wall rises exponentially (~300→~4000). The
+even hear) — while the XP-to-advance wall rises exponentially (~150→~2500). The
 **canonical numbers** live in their owning specs: the Q/gain endpoints in the
 [DSP spec → level mapping](specs/dsp.md#level--q-gain-mapping), the XP curve in the
 [gameplay spec → XP economy](specs/gameplay.md#xp-economy--level-progression). This

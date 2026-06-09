@@ -200,7 +200,7 @@
     <div class="level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
     <div class="xpwrap"><span class="lab">XP</span>
       <div class="xpbar"><div class="xpfill" id="xpFill"></div></div>
-      <div class="xptext" id="xpText">0 / 300</div>
+      <div class="xptext" id="xpText">0 / 150</div>
     </div>
     <div class="score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
     <div class="streak"><span class="lab">STREAK</span><span class="val" id="hudStreak">—</span></div>
@@ -236,7 +236,7 @@ const TIERS = [
 ];
 function levelQ(l){ return 0.5 + (l-1)/19 * (5.0-0.5); }
 function levelGain(l){ return 18 + (l-1)/19 * (0.5-18); }
-function xpToAdvance(l){ return Math.round(300 * Math.pow(4000/300,(l-1)/19)); }
+function xpToAdvance(l){ return Math.round(150 * Math.pow(2500/150,(l-1)/19)); }
 
 // ---------- state ----------
 const S = {

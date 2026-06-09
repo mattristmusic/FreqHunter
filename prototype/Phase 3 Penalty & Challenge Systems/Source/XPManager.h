@@ -5,7 +5,7 @@
 
 /** 
     This class tracks the player's XP, current level, and handles leveling up.
-    - XP requirement scales exponentially from ~300 (level 1) to ~4000 (level 20).
+    - XP requirement scales exponentially from ~150 (level 1) to ~2500 (level 20).
     - EQ boost gain scales linearly from +18 dB (level 1) to +0.5 dB (level 20).
 */
 class XPManager : public juce::Component

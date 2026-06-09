@@ -107,15 +107,15 @@ canonical here:
 
 | Parameter | Level 1 | Level 20 | Notes |
 | --- | --- | --- | --- |
-| XP to advance | 300 | 4000 | **Exponential** wall (formula + per-level table below) |
+| XP to advance | 150 | 2500 | **Exponential** wall (formula + per-level table below) |
 
 ### XP-to-advance curve
 
-The threshold to clear level `L` (1-indexed) is a pure geometric ramp from 300 XP at
-level 1 to 4000 XP at level 20 — the curve the prototype already ships:
+The threshold to clear level `L` (1-indexed) is a pure geometric ramp from 150 XP at
+level 1 to 2500 XP at level 20:
 
 ```
-threshold(L) = 300 × r^(L − 1),   r = (4000 / 300)^(1/19) ≈ 1.14606
+threshold(L) = 150 × r^(L − 1),   r = (2500 / 150)^(1/19) ≈ 1.15960
 ```
 
 Each level's bar is **that level's** threshold (not a running total). Rounded to whole
@@ -123,24 +123,35 @@ XP, the per-level walls are:
 
 | L | XP | L | XP | L | XP | L | XP |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 300 | 6 | 593 | 11 | 1173 | 16 | 2319 |
-| 2 | 344 | 7 | 680 | 12 | 1344 | 17 | 2657 |
-| 3 | 394 | 8 | 779 | 13 | 1540 | 18 | 3045 |
-| 4 | 452 | 9 | 893 | 14 | 1765 | 19 | 3490 |
-| 5 | 518 | 10 | 1023 | 15 | 2023 | 20 | 4000 |
+| 1 | 150 | 6 | 315 | 11 | 659 | 16 | 1383 |
+| 2 | 174 | 7 | 365 | 12 | 765 | 17 | 1603 |
+| 3 | 202 | 8 | 423 | 13 | 887 | 18 | 1859 |
+| 4 | 234 | 9 | 490 | 14 | 1028 | 19 | 2156 |
+| 5 | 271 | 10 | 569 | 15 | 1192 | 20 | 2500 |
 
-Clearing levels 1→20 from a cold start therefore costs **~25,300 XP** banked across the
-nineteen walls (levels 1–19); level 20's 4000 is the cap — see [End state](#end-state).
+Clearing levels 1→20 from a cold start therefore costs **~14,700 XP** banked across the
+nineteen walls (levels 1–19); level 20's 2500 is the cap — see [End state](#end-state).
 Implementations should compute from the formula rather than hard-coding the table, so the
 endpoints stay tunable; the rounded column is for reference and HUD display.
+
+> **Pacing revision (playtest feedback).** This curve was scaled **down** from the
+> prototype's original 300 → 4000 ramp (≈25,300 XP across L1–19) after initial playtests
+> reported levels advancing too slowly. The endpoints were roughly **halved** (300→150,
+> 4000→2500) — same geometric shape, ~40% less XP to climb the ladder. The fixed-curve
+> model is unchanged (see the LOCKED note below); only the endpoints moved. Pacing was
+> *felt* during playtests but wasn't one of the harness's isolated OPEN toggles, so treat
+> these endpoints as a first retune to be confirmed by a follow-up playtest, not frozen.
 
 **Carry-over:** surplus XP **rolls over** into the next level — overflow past a threshold
 seeds the next level's bar rather than being discarded (as built). **De-leveling:**
 **none** — within-level XP can drop on a MISS (floored at 0, per [Scoring](#scoring)), but
 the level counter only ever increases.
 
-> **Prototype baseline (as built):** the curve, roll-over, and no-de-leveling above *are*
-> the prototype implementation. Early prototype builds also exposed a **manual Easy /
+> **Prototype baseline (as built):** the roll-over and no-de-leveling above *are* the
+> prototype implementation. The **curve endpoints** were revised down from the as-built
+> 300 → 4000 per the pacing note above; the latest prototype (`XPManager`) and the browser
+> playtest harness (`docs/playtests/freqhunter-ux.html`) have been updated to the new
+> 150 → 2500 endpoints to match. Early prototype builds also exposed a **manual Easy /
 > Medium / Hard difficulty selector**; this was dropped in favor of the automatic
 > XP-driven 20-level progression.
 

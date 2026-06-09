@@ -67,7 +67,7 @@ CLOSE (+10, within 1 octave) · MISS (−5, beyond 1 octave). A 3-in-a-row strea
 Difficulty (20 levels) cranks two knobs: filter **Q** narrows→widens (5.0 → 0.5 — a
 narrow high-Q boost rings as a clear pitch that's *easier* to localize, so widening it is
 what makes higher levels harder) and **boost gain** drops (18 dB → 0.5 dB), while the
-XP-to-advance wall rises exponentially (~300 → ~4000). Q and gain should be
+XP-to-advance wall rises exponentially (~150 → ~2500). Q and gain should be
 **interpolated per-level** (linear or eased), not stepped.
 
 Aesthetic: late-'80s arcade coin-op — phosphor glow on near-black, CRT scanlines, pixel
