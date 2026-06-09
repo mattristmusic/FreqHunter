@@ -51,12 +51,15 @@ server-verified ranked play**.
 > seed-deterministic.** The locked pink-noise bed already satisfies this; an arbitrary
 > player insert signal does not.
 
-> 🔒 **RESOLVED — ranked = pink-noise only** (decided 2026-06, shared with the
+> 🔒 **RESOLVED for v1 — ranked = pink-noise only** (decided 2026-06, shared with the
 > [DSP spec](dsp.md#-cross-spec-conflict--content-aware-selection-vs-server-side-anti-cheat)):
 > ranked runs **force the content-independent pink-noise carrier**, making every ranked
-> round reproducible from `(seed, rngVersion)` alone. The fixed server-known-carrier
-> alternative was rejected as not worth the asset ship/sync weight. The daily seed
-> already mandated pink noise; this extends that rule to **all** ranked play.
+> round reproducible from `(seed, rngVersion)` alone. The daily seed already mandated
+> pink noise; this extends that rule to **all** v1 ranked play.
+>
+> 📌 **Pinned (future):** competitive play over **hosted/licensed audio** — server-known
+> music carriers that keep recompute working. Parked, not rejected (licensing cost +
+> asset sync weight); details in the DSP spec's pin.
 
 ### Submission integrity (beyond recompute)
 

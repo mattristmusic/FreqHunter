@@ -193,16 +193,19 @@ This does **not** block the experimental strategies for **casual / offline / fre
 content-independent and reproducible from a seed, so it satisfies the constraint by
 construction.
 
-> 🔒 **RESOLVED — ranked = pink-noise only** (decided 2026-06, with sign-off).
-> Ranked/leaderboard rounds **force the pink-noise carrier**, so
+> 🔒 **RESOLVED for v1 — ranked = pink-noise only** (decided 2026-06, with sign-off).
+> v1 ranked/leaderboard rounds **force the pink-noise carrier**, so
 > log-uniform-on-a-flat-bed is fully seed-deterministic and any content-aware scheme is
-> moot for ranked. Casual play keeps the insert signal. The rejected alternative — a
-> fixed, server-known reference carrier — bought content-aware selection for ranked at
-> the cost of shipping/syncing a reference asset; not worth it.
+> moot for ranked. Casual play keeps the insert signal.
 >
-> Consequence: **content-aware selection over the player's arbitrary insert signal is
-> permanently a casual/offline-only idea** — it can never reach ranked without breaking
-> recompute. Mirrored in
+> 📌 **Pinned (future, not rejected):** competitive play over **hosted/licensed audio** —
+> fixed, server-known *music* carriers (licensed program material the server also holds),
+> which would keep server recompute working and could even enable a content-aware
+> selector for those rounds. Deliberately parked, not designed: it brings music-licensing
+> cost/rights and asset ship/sync weight, so revisit when the competitive layer matures.
+>
+> Consequence either way: **content-aware selection over the player's arbitrary insert
+> signal can never reach ranked** without breaking recompute. Mirrored in
 > [server & database → anti-cheat](server-database.md#-cross-spec-conflict--recompute-requires-a-seed-reproducible-round).
 
 ## Level → (Q, gain) mapping
