@@ -61,12 +61,17 @@ Mechanics detail for the first group is in
 
 These should be resolved as the relevant day arrives (details in each spec):
 
-- ✅ Guess input — resolved (from the prototype): hover-preview + click-to-commit on
-  desktop, drag-and-drop on touch ([UX](specs/ux.md#open-questions)).
+- ✅ Guess input — locked (prototype call, confirmed by the June 2026 playtest):
+  hover-preview + **one-click** commit on desktop, drag-and-drop on touch
+  ([UX](specs/ux.md#open-questions)).
+- ✅ Round timing — locked (June 2026 playtest): **untimed** core loop; a clock belongs
+  only to the opt-in Speed Run challenge format
+  ([gameplay](specs/gameplay.md#round-state-machine)).
+- ✅ Streak definition — locked (June 2026 playtest): any non-MISS tier counts (**CLOSE
+  keeps a streak alive**); 1.5× from the arming round
+  ([gameplay](specs/gameplay.md#streak--multiplier)).
 - Reveal feedback verbosity ([UX](specs/ux.md)).
 - Whether to keep the −5 miss penalty ([overview](overview.md)).
-- Timed rounds vs. untimed, and the streak definition (which tiers count, whether the
-  arming round gets the multiplier) — resolve by the **LOOP** day ([gameplay](specs/gameplay.md#streak--multiplier)).
 - **Reflex licensing terms for plugin distribution** — confirm before committing the
   stack ([app spec](specs/app.md)).
 

@@ -100,9 +100,12 @@ Other locked design decisions:
 - **Audio source** — the player's own insert signal is primary; an internal **pink-noise generator** is a selectable source that **replaces** the host signal (same filter path, click-free switching, own trim). Detection logic is source-agnostic.
 - **Persistence** — progression is **global across instances**, not per-session: a single user-level JSON profile read/written by every instance, with **max-XP merge on save** so two open instances can't lose progress. An online leaderboard (API + DB, via Reflex Async) is a **post-pitch** milestone, not v1.
 
-Open questions still flagged in the spec (don't assume answers): guess input (click vs.
-drag-to-confirm), reveal feedback verbosity, whether to keep the −5 miss penalty, and
-Reflex licensing terms for plugin distribution.
+Open questions still flagged in the spec (don't assume answers): reveal feedback
+verbosity, whether to keep the −5 miss penalty, and Reflex licensing terms for plugin
+distribution. (The June 2026 playtest locked three former open questions: **one-click**
+guess input, an **untimed** core loop — timing belongs only to a challenge format like
+Speed Run — and the streak rule: any non-MISS tier counts, so **CLOSE keeps a streak
+alive**.)
 
 ## Development workflow
 

@@ -17,13 +17,19 @@ are **OPEN** precisely because they're about *how the loop feels in the hand*, n
 math the specs can pin down on paper. Those are cheap to settle by actually clicking
 around for a few rounds each way. This directory is where we do that.
 
-| OPEN question (spec) | Toggle in the harness |
-| --- | --- |
-| Guess input: click-to-commit vs. drag/confirm ([ux.md](../specs/ux.md)) | **Guess input** |
-| Reveal feedback verbosity ([ux.md](../specs/ux.md)) | **Reveal feedback** (exact / vague / hidden) |
-| Keep the −5 MISS penalty? ([overview.md](../overview.md)) | **Miss penalty** |
-| Timed vs. untimed rounds ([gameplay.md](../specs/gameplay.md#streak--multiplier)) | **Round timing** |
-| Streak definition — which tiers count ([gameplay.md](../specs/gameplay.md#streak--multiplier)) | **Streak rule** |
+| Question (spec) | Toggle in the harness | Status |
+| --- | --- | --- |
+| Guess input: one-click vs. click→COMMIT ([ux.md](../specs/ux.md)) | **Guess input** | ✅ **Signed off (June 2026): one-click wins.** |
+| Reveal feedback verbosity ([ux.md](../specs/ux.md)) | **Reveal feedback** (exact / vague / hidden) | ❓ still open |
+| Keep the −5 MISS penalty? ([overview.md](../overview.md)) | **Miss penalty** | ❓ still open |
+| Timed vs. untimed rounds ([gameplay.md](../specs/gameplay.md#round-state-machine)) | **Round timing** | ✅ **Signed off (June 2026): untimed** — a clock only fits a challenge format (Speed Run). |
+| Streak definition — which tiers count ([gameplay.md](../specs/gameplay.md#streak--multiplier)) | **Streak rule** | ✅ **Signed off (June 2026): CLOSE counts** (any non-MISS keeps a streak). |
+
+The signed-off rows were locked into the specs (the toggles remain so the alternatives
+can still be re-felt; the defaults are the locked choices). The same playtest also
+flagged a juice bug: the result **SFX were liked but inaudible over the pink-noise
+bed** — the harness now **ducks the bed during result SFX** and runs the SFX hotter, and
+the shipping requirement is recorded in [ux.md → Feedback & juice](../specs/ux.md#feedback--juice).
 
 > The **Reflex licensing** open question is a business/legal call, not a feel question —
 > nothing to playtest, so it isn't here.

@@ -49,8 +49,10 @@ bands map to four tiers — PERFECT (+100), GOOD (+50), CLOSE (+10), MISS (−5)
 them, to keep a single source of truth.
 
 **Streak bonus:** three correct guesses in a row arm a **1.5× multiplier** on all
-subsequent XP until the next miss. The combo counter is front-and-center HUD candy —
-it's what keeps "one more round" going.
+subsequent XP until the next miss. "Correct" is any non-MISS tier — **CLOSE keeps a
+streak alive** (🔒 locked by playtest; see the
+[gameplay spec → streak](specs/gameplay.md#streak--multiplier)). The combo counter is
+front-and-center HUD candy — it's what keeps "one more round" going.
 
 > ❓ **OPEN — Negative XP:** keep the −5 miss penalty, or does losing XP feel
 > punishing enough to kill the loop? Worth play-testing both.
@@ -91,17 +93,21 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   **optional cosmetics**, with a **free competitive leaderboard** as the stickiness engine.
   Does **not** change v1 scope. ([Monetization spec](specs/monetization.md))
 
-- **Guess input** — ✅ resolved (from the prototype): **hover-preview + click-to-commit**
-  on desktop, drag-and-drop on touch. ([UX spec](specs/ux.md#open-questions))
+- **Guess input** — 🔒 locked (prototype call, confirmed by the June 2026 playtest):
+  **hover-preview + one-click commit** on desktop, drag-and-drop on touch.
+  ([UX spec](specs/ux.md#open-questions))
+- **Round timing** — 🔒 locked (June 2026 playtest): the core loop is **untimed**; a
+  clock only makes sense as a gameplay challenge format — the opt-in competitive
+  **[Speed Run](specs/gameplay.md#speed-run-competitive-play-format)** (post-v1) — never
+  forced on every round. ([Gameplay spec](specs/gameplay.md#round-state-machine))
+- **Streak definition** — 🔒 locked (June 2026 playtest): any non-MISS tier
+  (PERFECT/GOOD/**CLOSE**) counts toward a streak; the 1.5× applies from the arming
+  round onward. ([Gameplay spec](specs/gameplay.md#streak--multiplier))
 
 **❓ Open**
 
 - **Reveal feedback** — show exact target frequency + distance in cents, or stay vague?
 - **Negative XP** — keep the −5 miss penalty?
-- **Timed rounds** — a per-round timer, or untimed? Leaning untimed for the **core** loop,
-  with timing captured as an opt-in competitive **[Speed Run](specs/gameplay.md#speed-run-competitive-play-format)**
-  format (post-v1) rather than forced on every round. ([Gameplay spec](specs/gameplay.md#round-state-machine))
-- **Streak definition** — which tiers count toward a streak, and does the round that *arms* it get the 1.5× multiplier? ([Gameplay spec](specs/gameplay.md#streak--multiplier))
 - **Reflex licensing** — confirm terms for plugin distribution before committing the stack.
 
 ## Related specs

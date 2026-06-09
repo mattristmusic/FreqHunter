@@ -153,7 +153,7 @@
     <h3>OPEN QUESTIONS — TUNE THE FEEL</h3>
     <div class="opt">
       <div class="q">Guess input
-        <small>How you lock a guess</small></div>
+        <small>✅ signed off June 2026: one-click wins</small></div>
       <div class="toggle" data-key="input">
         <span data-val="oneclick" class="sel">One-click</span>
         <span data-val="commit">Click → COMMIT</span>
@@ -178,7 +178,7 @@
     </div>
     <div class="opt">
       <div class="q">Round timing
-        <small>Untimed, or a countdown per round</small></div>
+        <small>✅ signed off June 2026: untimed (a clock = challenge-mode territory)</small></div>
       <div class="toggle" data-key="timing">
         <span data-val="untimed" class="sel">Untimed</span>
         <span data-val="timed">12s timer</span>
@@ -186,13 +186,13 @@
     </div>
     <div class="opt">
       <div class="q">Streak rule
-        <small>Which tiers keep a streak alive</small></div>
+        <small>✅ signed off June 2026: CLOSE counts</small></div>
       <div class="toggle" data-key="streak">
         <span data-val="close" class="sel">CLOSE+ counts</span>
         <span data-val="good">GOOD+ only</span>
       </div>
     </div>
-    <div class="note">These five toggles are the <b>OPEN</b> playtestable questions in the spec (ux.md / overview.md / gameplay.md / roadmap.md). They're toggles here precisely because they're unresolved — play a few rounds each way and see which keeps you reaching for "one more round." Everything else (octave scoring, pink-noise bed, fixed 20-level Q/gain curve) follows the LOCKED decisions. <b>This harness informs the OPEN questions; it does not resolve them — that still needs a sign-off.</b></div>
+    <div class="note">These toggles are the spec's playtestable questions (ux.md / overview.md / gameplay.md / roadmap.md). Three were <b>✅ signed off in June 2026</b> — one-click input, untimed rounds, CLOSE counts toward a streak — and locked into the specs; their toggles stay so the losing options can be re-felt, with the locked choice as the default. <b>Miss penalty</b> and <b>Reveal feedback</b> remain OPEN. Everything else (octave scoring, pink-noise bed, fixed 20-level Q/gain curve) follows the LOCKED decisions. The same playtest flagged result SFX as inaudible over the noise bed — the bed now <b>ducks</b> while SFX play.</div>
   </div>
 
   <!-- HUD -->
@@ -286,7 +286,16 @@ function setBypass(on){
   peaking.gain.cancelScheduledValues(actx.currentTime);
   peaking.gain.setTargetAtTime(g, actx.currentTime, 0.02);
 }
-// quick synth sfx
+// quick synth sfx — run hot AND duck the noise bed underneath, or they drown
+// (June 2026 playtest: result SFX were liked but inaudible over the pink noise)
+function duckBed(dur){
+  if(!actx || !running) return;
+  const t=actx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(master.gain.value,t);
+  master.gain.linearRampToValueAtTime(0.1,t+0.03);   // drop the bed fast
+  master.gain.setTargetAtTime(0.5,t+dur,0.06);       // ease it back after the SFX
+}
 function blip(freq,dur,type,vol){
   if(!actx) return;
   const o=actx.createOscillator(), g=actx.createGain();
@@ -297,11 +306,11 @@ function blip(freq,dur,type,vol){
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.start(t); o.stop(t+dur+0.02);
 }
-function sfxChime(){ blip(880,0.12,'square',0.12); setTimeout(()=>blip(1320,0.16,'square',0.12),90); setTimeout(()=>blip(1760,0.2,'square',0.1),190); }
-function sfxGood(){ blip(660,0.12,'triangle',0.14); setTimeout(()=>blip(990,0.16,'triangle',0.12),90); }
-function sfxClose(){ blip(440,0.14,'sine',0.14); }
-function sfxBuzz(){ blip(110,0.28,'sawtooth',0.16); }
-function sfxLevel(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.18,'square',0.12),i*110)); }
+function sfxChime(){ duckBed(0.5); blip(880,0.12,'square',0.3); setTimeout(()=>blip(1320,0.16,'square',0.3),90); setTimeout(()=>blip(1760,0.2,'square',0.25),190); }
+function sfxGood(){ duckBed(0.35); blip(660,0.12,'triangle',0.32); setTimeout(()=>blip(990,0.16,'triangle',0.28),90); }
+function sfxClose(){ duckBed(0.25); blip(440,0.14,'sine',0.32); }
+function sfxBuzz(){ duckBed(0.4); blip(110,0.28,'sawtooth',0.38); }
+function sfxLevel(){ duckBed(0.65); [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.18,'square',0.3),i*110)); }
 
 // ---------- frequency <-> x mapping ----------
 const cv=document.getElementById('scope'), ctx2=cv.getContext('2d');

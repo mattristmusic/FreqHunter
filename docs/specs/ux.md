@@ -58,9 +58,9 @@ Baselines (defined):
 - **Pause / settings access — a gear corner.** A small persistent **gear icon in a
   corner** of the cabinet face opens the [source & input drawer](#source--input-drawer);
   no nested menus. While the drawer is open the round simply **waits** — the core loop is
-  untimed (the gameplay [baseline](gameplay.md#round-state-machine)), so there is nothing
-  to pause; the hidden target and streak are untouched. (If timed rounds/Speed Run land,
-  the clock freezes while the drawer is open — revisit then.)
+  untimed (🔒 locked; see the gameplay [round state machine](gameplay.md#round-state-machine)),
+  so there is nothing to pause; the hidden target and streak are untouched. (If the timed
+  Speed Run format lands, the clock freezes while the drawer is open — revisit then.)
 - **Where source-select & trim live** — ✅ resolved: a **left-edge source/input drawer**
   (source select + input trim + green-zone meter + noise trim), opened between rounds. See
   [Source & input drawer](#source--input-drawer). This screen owns it.
@@ -148,16 +148,26 @@ noise trim.
 > **PERFECT green · GOOD blue · CLOSE orange · MISS red** — for ~300 ms. (Hue-dependent;
 > see the [accessibility requirements](#accessibility-requirements--audit-before-release) below.)
 
+> ⚠️ **SFX mixing (playtest finding, June 2026):** the result SFX must read clearly
+> **over the program material**. In the browser harness the chimes/buzzer were liked but
+> **inaudible under the pink-noise bed**. Requirement for any implementation: mix the SFX
+> bus well above the hunt signal and/or **duck the game audio during the SCORE beat**
+> (the harness now does both — bed ducks briefly while the result SFX plays). The hunt
+> signal must never mask the feedback — and per the accessibility rule below, every cue
+> keeps its visual twin regardless.
+
 Styling/timing of these effects: [design system](../design/design-system.md).
 
 ## Open questions
 
-> ✅ **Guess input — resolved (from the prototype):** the player **hovers** the scope to
-> preview a bell curve that tracks the cursor, then **clicks to lock** the frequency. On a
-> touchscreen (iOS / AUv3) the equivalent is **drag-and-drop** — drag to move the bell,
-> lift to commit. *Note:* the current prototype also (incorrectly) re-submits a guess on
-> every mouse-drag event; the intended model is **one commit per click / drop**, so the
-> drag-fires-continuously behavior is a bug to fix, not the design.
+> 🔒 **Guess input — locked (prototype call, confirmed by the June 2026 playtest):**
+> **one click wins.** The player **hovers** the scope to preview a bell curve that tracks
+> the cursor, then a single **click locks** the frequency — no separate COMMIT step (the
+> harness's click→COMMIT variant lost the playtest). On a touchscreen (iOS / AUv3) the
+> equivalent is **drag-and-drop** — drag to move the bell, lift to commit. *Note:* the
+> current prototype also (incorrectly) re-submits a guess on every mouse-drag event; the
+> intended model is **one commit per click / drop**, so the drag-fires-continuously
+> behavior is a bug to fix, not the design.
 
 > ❓ **Reveal feedback** — show the exact target frequency + the player's distance in
 > cents, or keep it vague to push pure ear training? Leaning toward showing it
