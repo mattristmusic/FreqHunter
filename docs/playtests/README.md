@@ -19,7 +19,7 @@ around for a few rounds each way. This directory is where we do that.
 
 | OPEN question (spec) | Toggle in the harness |
 | --- | --- |
-| Guess input: click-to-commit vs. drag/confirm ([ux.md](../specs/ux.md)) | **Guess input** |
+| ~~Guess input~~ — ✅ since **resolved**: hover-preview + click-to-commit (desktop), drag-and-drop (touch) ([ux.md](../specs/ux.md#open-questions)) | **Guess input** (toggle kept for re-checking the feel) |
 | Reveal feedback verbosity ([ux.md](../specs/ux.md)) | **Reveal feedback** (exact / vague / hidden) |
 | Keep the −5 MISS penalty? ([overview.md](../overview.md)) | **Miss penalty** |
 | Timed vs. untimed rounds ([gameplay.md](../specs/gameplay.md#streak--multiplier)) | **Round timing** |
