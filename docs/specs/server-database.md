@@ -51,11 +51,12 @@ server-verified ranked play**.
 > seed-deterministic.** The locked pink-noise bed already satisfies this; an arbitrary
 > player insert signal does not.
 
-> ❓ **OPEN — how ranked runs satisfy seed-determinism** (shared decision with the DSP
-> selection strategy; do not resolve here):
-> - **(a) Ranked = pink-noise only** — force the content-independent carrier for ranked.
-> - **(b) Ranked uses a fixed, server-known carrier** — a reference signal the server
->   also holds, so a content-aware selector stays reproducible server-side.
+> 🔒 **RESOLVED — ranked = pink-noise only** (decided 2026-06, shared with the
+> [DSP spec](dsp.md#-cross-spec-conflict--content-aware-selection-vs-server-side-anti-cheat)):
+> ranked runs **force the content-independent pink-noise carrier**, making every ranked
+> round reproducible from `(seed, rngVersion)` alone. The fixed server-known-carrier
+> alternative was rejected as not worth the asset ship/sync weight. The daily seed
+> already mandated pink noise; this extends that rule to **all** ranked play.
 
 ### Submission integrity (beyond recompute)
 

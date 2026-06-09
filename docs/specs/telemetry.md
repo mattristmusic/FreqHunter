@@ -1,7 +1,8 @@
 # Telemetry Spec — Curve-Tuning Metrics
 
-> Status: **spec stage.** No telemetry code exists yet. This document captures *intent*
-> and open questions; nothing here is locked. `TODO:` marks decisions still to be made.
+> Status: **spec stage.** No telemetry code exists yet. The event schema and the
+> collection model (uploaded · anonymous · opt-in) are now defined; implementation is
+> post-pitch.
 
 ## Why this exists
 
@@ -55,9 +56,8 @@ One event type carries everything above — `roundResult`, emitted once per SCOR
   model below.
 - **Drop-off** needs no extra event: it's derived from the *last* `roundResult` of a
   session (`sessionId` + per-level round counts give quit-point distributions).
-- **No identifiers beyond the ephemeral `sessionId`** in the schema itself — whether
-  anything account-linked is ever attached is exactly the ❓ collection-model call, not
-  a schema field to sneak in.
+- **No identifiers beyond the ephemeral `sessionId`** in the schema itself — and per the
+  resolved collection model below, nothing account-linked is **ever** attached.
 
 ## Distinct from scoring & save data
 
@@ -76,10 +76,14 @@ One event type carries everything above — `roundResult`, emitted once per SCOR
 > two must be treated as **one data-protection surface**: consent, privacy policy,
 > deletion, and export obligations apply across both.
 
-> ❓ **OPEN — collection model** (needs a human call; do not resolve here):
-> - Local-only metrics vs. uploaded telemetry.
-> - Anonymous / aggregate-only vs. account-linked.
-> - Opt-in vs. opt-out, and whether the v1 demo collects anything at all.
+> 🔒 **RESOLVED — collection model** (decided 2026-06, with sign-off):
+> - **Uploaded**, as **anonymous aggregates only** — per-level aggregates (or raw
+>   `roundResult` events stripped to the schema above), **never account-linked**. No
+>   stable identifier crosses sessions.
+> - **Opt-in**, via an explicit toggle (default **off**) — the consent surface shared
+>   with the GDPR note above.
+> - **The v1 pitch demo collects nothing** — no pipeline exists in v1 build scope
+>   (see [Scope](#scope)); this model governs the post-pitch implementation.
 
 ## Scope
 

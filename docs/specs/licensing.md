@@ -86,10 +86,10 @@ actual capabilities per the provider `TODO:` above before coding):
 - **Deactivation / seat moves** — **self-service** from within the plugin (deactivate
   here → activate there), no support ticket required. Seat *count* is the ❓ below.
 
-> ❓ **OPEN — seat policy:** how many simultaneous machines per license? Self-service
-> moves are decided (yes, above); the count is the open call. (Pro-audio buyers run
-> multiple rooms; be generous enough to avoid support load, strict enough to deter
-> sharing. **Recommendation: 3 machines** — the de-facto indie-plugin norm.)
+> 🔒 **RESOLVED — seat policy: 3 simultaneous machines per license** (decided 2026-06,
+> with sign-off), with **self-service** seat moves (above). The de-facto indie-plugin
+> norm: covers studio + laptop + spare room without inviting casual sharing; the 30-day
+> offline grace bounds the worst-case abuse.
 
 ## Where entitlement is stored 🔒 (separate from progression)
 

@@ -193,18 +193,17 @@ This does **not** block the experimental strategies for **casual / offline / fre
 content-independent and reproducible from a seed, so it satisfies the constraint by
 construction.
 
-> ❓ **OPEN — how ranked runs satisfy seed-determinism** (needs a human decision; do not
-> resolve here):
-> - **(a) Ranked = pink-noise only.** Ranked/leaderboard rounds force the pink-noise
->   carrier, so log-uniform-on-a-flat-bed is fully seed-deterministic and any
->   content-aware scheme is moot for ranked. Casual play may still use the insert signal.
-> - **(b) Ranked uses a fixed, server-known carrier.** Ranked rounds run against a
->   fixed reference signal the server also holds, so a content-aware selector is
->   reproducible server-side. Heavier (ship/sync a reference asset; pick the strategy).
+> 🔒 **RESOLVED — ranked = pink-noise only** (decided 2026-06, with sign-off).
+> Ranked/leaderboard rounds **force the pink-noise carrier**, so
+> log-uniform-on-a-flat-bed is fully seed-deterministic and any content-aware scheme is
+> moot for ranked. Casual play keeps the insert signal. The rejected alternative — a
+> fixed, server-known reference carrier — bought content-aware selection for ranked at
+> the cost of shipping/syncing a reference asset; not worth it.
 >
-> Either way, **content-aware selection over the player's arbitrary insert signal cannot
-> be used for ranked** without breaking recompute. Decision belongs with the same call
-> that picks the selection strategy above.
+> Consequence: **content-aware selection over the player's arbitrary insert signal is
+> permanently a casual/offline-only idea** — it can never reach ranked without breaking
+> recompute. Mirrored in
+> [server & database → anti-cheat](server-database.md#-cross-spec-conflict--recompute-requires-a-seed-reproducible-round).
 
 ## Level → (Q, gain) mapping
 
