@@ -193,18 +193,20 @@ This does **not** block the experimental strategies for **casual / offline / fre
 content-independent and reproducible from a seed, so it satisfies the constraint by
 construction.
 
-> ❓ **OPEN — how ranked runs satisfy seed-determinism** (needs a human decision; do not
-> resolve here):
-> - **(a) Ranked = pink-noise only.** Ranked/leaderboard rounds force the pink-noise
->   carrier, so log-uniform-on-a-flat-bed is fully seed-deterministic and any
->   content-aware scheme is moot for ranked. Casual play may still use the insert signal.
-> - **(b) Ranked uses a fixed, server-known carrier.** Ranked rounds run against a
->   fixed reference signal the server also holds, so a content-aware selector is
->   reproducible server-side. Heavier (ship/sync a reference asset; pick the strategy).
+> 🔒 **RESOLVED for v1 — ranked = pink-noise only** (decided 2026-06, with sign-off).
+> v1 ranked/leaderboard rounds **force the pink-noise carrier**, so
+> log-uniform-on-a-flat-bed is fully seed-deterministic and any content-aware scheme is
+> moot for ranked. Casual play keeps the insert signal.
 >
-> Either way, **content-aware selection over the player's arbitrary insert signal cannot
-> be used for ranked** without breaking recompute. Decision belongs with the same call
-> that picks the selection strategy above.
+> 📌 **Pinned (future, not rejected):** competitive play over **hosted/licensed audio** —
+> fixed, server-known *music* carriers (licensed program material the server also holds),
+> which would keep server recompute working and could even enable a content-aware
+> selector for those rounds. Deliberately parked, not designed: it brings music-licensing
+> cost/rights and asset ship/sync weight, so revisit when the competitive layer matures.
+>
+> Consequence either way: **content-aware selection over the player's arbitrary insert
+> signal can never reach ranked** without breaking recompute. Mirrored in
+> [server & database → anti-cheat](server-database.md#-cross-spec-conflict--recompute-requires-a-seed-reproducible-round).
 
 ## Level → (Q, gain) mapping
 
@@ -374,9 +376,21 @@ trim. Source select + input trim + green-zone meter live together in the UX
 > ported at all (closed source) — they inform the UX/algorithm target, nothing more.
 
 **Auto-gain is in v1** (opt-in mode, JUCE-native primitive as the default starting point).
-`TODO:` evaluate JUCE-native vs. libebur128 for the auto-gain primitive; lock the meter
-ballistics (peak vs. true-peak, attack/release), the exact green-zone bounds, and the
-safety-limiter threshold/character.
+
+**Baseline numbers (provisional — concrete so the build can start; tune by ear):**
+
+- **Primitive:** JUCE-native (`BallisticsFilter` + smoothed `Gain`), per the
+  recommendation above. **libebur128 is deferred** until/unless LUFS-accurate targeting
+  is actually wanted — re-evaluate then, not now.
+- **Meter ballistics:** **peak** (sample-peak is sufficient for a headroom meter; true-peak
+  is the safety net's job), attack ~**1 ms**, release ~**300 ms** — fast enough to catch
+  transients, slow enough to read.
+- **Green zone:** top pinned to the worst case + 1 dB margin → **−19 dBFS** (level-1
+  +18 dB boost); bottom at **−30 dBFS** (comfortable monitoring floor). In green =
+  −30…−19 dBFS input peak.
+- **Safety-net limiter:** threshold **−0.3 dBFS** ceiling, fast attack, ~50 ms release —
+  character is "invisible catcher," not glue. If it engages more than rarely, the meter
+  UI should be visibly out of green (the nudge to trim down).
 
 ## Smoothing & transitions
 
@@ -489,8 +503,10 @@ suspend) — it's about *whether there's anything to play*, not how a block is p
 - ❓ Q/gain endpoint rebalance so the hardest level stays hard-but-doable — A/B-test.
 - ❓ Perceptual weighting curve for the target draw (plain octave-uniform vs. a fixed
   content-blind curve) and the exact tighter range bounds — **playtest**.
-- ❓ Gain-staging tuning: meter ballistics + green-zone bounds, safety-limiter
-  threshold/character. (Auto-gain itself is **v1** — opt-in mode.)
+- ❓ Gain-staging tuning: provisional numbers are now set
+  ([baseline](#auto-gain--market-scan--candidates-to-port): peak meter 1 ms/300 ms,
+  green zone −30…−19 dBFS, safety ceiling −0.3 dBFS) — confirm by ear during the
+  workshop. (Auto-gain itself is **v1** — opt-in mode.)
 - ✅ Transport-stopped behavior — baseline set (freeze last spectrum + hint, guess stays
   enabled); revisit feel in playtest.
 

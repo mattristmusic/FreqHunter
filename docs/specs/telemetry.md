@@ -1,7 +1,8 @@
 # Telemetry Spec — Curve-Tuning Metrics
 
-> Status: **spec stage.** No telemetry code exists yet. This document captures *intent*
-> and open questions; nothing here is locked. `TODO:` marks decisions still to be made.
+> Status: **spec stage.** No telemetry code exists yet. The event schema and the
+> collection model (uploaded · anonymous · default-on with a visible toggle) are now
+> defined; implementation is post-pitch.
 
 ## Why this exists
 
@@ -31,8 +32,32 @@ To tune the curve toward flow, capture (at minimum) per **level**:
 | **Time-to-commit** | How long players audition before locking a guess — rising sharply at a level signals frustration / difficulty spike. |
 | **Round-to-round drop-off** | Where players quit (which level, which round-in-level) — the retention signal; a cliff = a tuning problem at that level. |
 
-`TODO:` define exact event schema, sampling (every round vs. aggregated), and whether
-metrics are local-only vs. uploaded.
+### Event schema (defined — v1 of the schema, regardless of transport)
+
+One event type carries everything above — `roundResult`, emitted once per SCORE beat:
+
+```json
+{
+  "event": "roundResult",
+  "telemetrySchemaVersion": 1,
+  "rulesetVersion": 1, "rngVersion": 1,   // bucket keys — see versioning note below
+  "level": 7, "roundInLevel": 4,
+  "targetHz": 1834.2, "guessHz": 2110.0,
+  "octaveError": 0.202, "tier": "GOOD",
+  "timeToCommitMs": 8420,
+  "source": "pink",                        // pink | insert — error distributions differ
+  "sessionId": "<ephemeral uuid>"          // per-session only, never persisted across sessions
+}
+```
+
+- **Sampling: every round, aggregated locally.** Rounds are tiny and infrequent (one
+  event per ~10 s at the fastest); aggregate per `(level, version-bucket)` locally —
+  whether raw events or only aggregates ever leave the machine is the ❓ collection
+  model below.
+- **Drop-off** needs no extra event: it's derived from the *last* `roundResult` of a
+  session (`sessionId` + per-level round counts give quit-point distributions).
+- **No identifiers beyond the ephemeral `sessionId`** in the schema itself — and per the
+  resolved collection model below, nothing account-linked is **ever** attached.
 
 ## Distinct from scoring & save data
 
@@ -51,10 +76,24 @@ metrics are local-only vs. uploaded.
 > two must be treated as **one data-protection surface**: consent, privacy policy,
 > deletion, and export obligations apply across both.
 
-> ❓ **OPEN — collection model** (needs a human call; do not resolve here):
-> - Local-only metrics vs. uploaded telemetry.
-> - Anonymous / aggregate-only vs. account-linked.
-> - Opt-in vs. opt-out, and whether the v1 demo collects anything at all.
+> 🔒 **RESOLVED — collection model: anonymous, default-on, with a visible toggle**
+> (decided 2026-06, with sign-off):
+> - **Uploaded as truly anonymous aggregates** — per-level aggregates (or raw
+>   `roundResult` events stripped to the schema above). **Never account-linked, no
+>   stable cross-session identifier, no retained IPs.** Anonymity is the
+>   **load-bearing condition** of this model: genuinely anonymous data is outside the
+>   GDPR's scope, which is what makes default-on lawful at all.
+> - **Default-on, with a visible settings toggle** and plain disclosure in the privacy
+>   policy — transparency is a trust/brand requirement here even where the law doesn't
+>   demand consent.
+> - **Hard guardrails:** (1) if any future change would link telemetry to an account or
+>   any identifier, default-on dies with it — that data is personal data and requires
+>   its **own separate, unticked opt-in** (consent bundled into T&Cs or pre-enabled
+>   defaults is invalid under GDPR Art. 7(2) / the *Planet49* ruling); (2) any such
+>   change re-enters the [shared data-protection surface](#privacy--legal--shared-surface-with-the-server-spec)
+>   (deletion/export). Get legal review of the implementation before launch.
+> - **The v1 pitch demo collects nothing** — no pipeline exists in v1 build scope
+>   (see [Scope](#scope)); this model governs the post-pitch implementation.
 
 ## Scope
 

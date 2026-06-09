@@ -91,9 +91,11 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   **optional cosmetics**, with a **free competitive leaderboard** as the stickiness engine.
   Does **not** change v1 scope. ([Monetization spec](specs/monetization.md))
 
+- **Guess input** — ✅ resolved (from the prototype): **hover-preview + click-to-commit**
+  on desktop, drag-and-drop on touch. ([UX spec](specs/ux.md#open-questions))
+
 **❓ Open**
 
-- **Guess input** — single click-to-commit, or drag-to-confirm with a hold?
 - **Reveal feedback** — show exact target frequency + distance in cents, or stay vague?
 - **Negative XP** — keep the −5 miss penalty?
 - **Timed rounds** — a per-round timer, or untimed? Leaning untimed for the **core** loop,

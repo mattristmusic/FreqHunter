@@ -19,7 +19,24 @@ Ships as **VST3 / AU / AUv3 / CLAP**. A single C++ stack.
 > stack JUCE owns the plugin wrapper, so JUCE's format support may cover the gap
 > regardless — but don't assume Reflex contributes AUv3/CLAP.)
 
-`TODO:` verify format compatibility per platform and macOS/Windows version; document any format-specific limitations or quirks (e.g. does AUv3 on older macOS have sandbox restrictions?). Define which formats are tier-1 (well-tested) vs. tier-2.
+**Format tiers (defined):**
+
+- **Tier-1 (well-tested, launch-blocking):** **VST3** (macOS + Windows) and **AU**
+  (macOS). These cover the overwhelming majority of target DAWs and are the formats the
+  [host matrix](#platform-specific-details) smoke-tests every release.
+- **Tier-2 (shipped, best-effort):** **AUv3** (sandboxed — see the persistence-path
+  constraint in [platform-specific details](#platform-specific-details)) and **CLAP**.
+  A tier-2 bug never blocks a release of tier-1.
+- **Who provides what:** all four wrappers come from **JUCE** (CLAP via the
+  `clap-juce-extensions` shim) — per the warning above, **Reflex is not assumed to
+  contribute any plugin-format support**; it only renders the UI inside the JUCE editor.
+- **Not shipped:** **AAX** is not in the format list, which means **no Pro Tools** —
+  an accepted gap for v1 (AAX requires an Avid signing relationship); revisit if demand
+  shows up post-launch.
+
+`TODO:` (pre-release) verify per-OS-version quirks in the host matrix — notably AUv3
+sandbox behavior on older macOS — and record findings in
+[platform-specific details](#platform-specific-details).
 
 ## Migration philosophy
 
@@ -135,11 +152,23 @@ contract and is specified here.
   double-buffered snapshot), with the DSP applying them at block boundaries and
   **smoothing** them ([dsp → smoothing](dsp.md#peaking-eq-filter)) to stay click-free.
 
-`TODO:` decide who **draws the target** — the RNG is DSP-Core code, but the *seed* must be
-game-owned (ranked play needs a [seed-deterministic round](dsp.md#-cross-spec-conflict--content-aware-selection-vs-server-side-anti-cheat)).
-Likely: game logic owns the seed and calls the (pure, RT-safe) RNG, then ships the
-resulting target down. `TODO:` pin the exact hand-off primitive (mirror whatever the
-spectrum path uses) and where round-advance is triggered (commit → SCORE → HIDE).
+**Who draws the target (defined):** **game logic owns the seed and the draw.** The RNG
+is a **pure function** in DSP-Core code (`(seed, roundIndex, bounds) → targetHz` — so the
+same code can run server-side for ranked recompute), but it is *called* by the game
+logic on the UI/message thread at HIDE; only the resulting `(targetHz, Q, gainDb)`
+crosses down to the audio thread. The DSP never self-draws — that's what keeps ranked
+rounds [seed-deterministic](dsp.md#-cross-spec-conflict--content-aware-selection-vs-server-side-anti-cheat).
+
+**Hand-off primitive (defined):** mirror the spectrum path — a **double-buffered
+parameter snapshot** (a plain struct: target, Q, gain, source, trims, boost on/off,
+flipped by atomic index). The game writes a complete snapshot; the DSP picks it up at
+the next block boundary and **smooths** toward it. One mechanism for every control
+change keeps the RT audit surface tiny.
+
+**Round-advance trigger (defined):** **commit** is the only edge — handled on the UI
+thread: commit → score/tier computed (pure math, game-side) → SCORE beat (reveal,
+XP/streak update on the Reflex `PropertySet`) → auto-advance to the next HIDE (new draw,
+new snapshot down). The audio thread never drives game flow.
 
 ## Parameter tree & host-facing state
 
@@ -148,14 +177,22 @@ referenced across the docs but never defined; both are specified (as stubs) here
 
 ### DAW automation surface
 
-`TODO:` define the **parameter tree** — the list of host-visible/automatable parameters,
-their ranges, defaults, and labels. Open design question to resolve first: FreqHunter is a
-*game*, not a mixing EQ, so it may intentionally expose **little or nothing** automatable
-(progression is global, not per-session — see below). Candidates to decide on: **Source
-select** (host / pink), **noise trim**, **bypass** (map to the host's standard bypass
-param?). Level/XP/score are progression read-outs, almost certainly **not** host-automatable.
-Record the decision even if it's "expose nothing but bypass" — an empty surface is still a
-contract the formats need.
+**Defined (baseline): a deliberately minimal surface.** FreqHunter is a *game*, not a
+mixing EQ — automating game state from the DAW makes no sense, so the tree exposes only
+the audio-utility controls a track needs:
+
+| Parameter | Type / range | Default | Notes |
+| --- | --- | --- | --- |
+| `bypass` | bool | off | Mapped to the **host's standard bypass** param where the format supports it. This is plugin bypass, *not* the in-game A/B (which is game state, below). |
+| `sourceSelect` | choice: Insert / Pink noise | Insert | The [locked source select](dsp.md#audio-source--locked). Exposed so a template/session can pin it. |
+| `inputTrim` | −36…+12 dB | 0 dB | The [gain-staging](dsp.md#input-gain-staging--headroom) trim. |
+| `noiseTrim` | −36…0 dB | −19 dB | Pink-bed level (default sits in the green zone). |
+
+**Explicitly not exposed:** level / XP / score / streak (global progression, not
+per-session — see [persistence](#persistence--progression--locked)), the in-game
+audition/A/B/commit actions (game interactions, not automation targets), and auto-gain
+enable (a UI toggle; automating it mid-round would alter the cue). If a format demands a
+non-empty automatable set beyond `bypass`, the four above are the whole contract.
 
 ### Per-instance state (`getState` / `setState`)
 
@@ -163,25 +200,35 @@ Separate from the [global progression profile](#persistence--progression--locked
 saves/restores each plugin instance with the session. The profile spec says what does **not**
 go here (progression); this defines what **does**.
 
-`TODO:` define the per-instance state blob: likely **source select**, **noise trim**, and
-**bypass A/B** — the per-track settings a user expects to persist when they reopen a
-project. Explicitly **excluded:** XP / level / streak (those are global, by the
-[persistence rule](#persistence--progression--locked)) and entitlement (that's the
-[licensing spec](licensing.md)). `TODO:` decide whether an in-progress round is restored or
-a fresh round starts on project reload (lean: fresh round).
+**Defined (baseline):** the per-instance blob is the **parameter tree above plus the
+auto-gain toggle** — i.e. `sourceSelect`, `inputTrim`, `noiseTrim`, `bypass`, and
+`autoGainEnabled` — the per-track settings a user expects back when they reopen a
+project. Serialize via the JUCE parameter/state mechanism with a blob version field.
+
+Explicitly **excluded:** XP / level / streak (global, by the
+[persistence rule](#persistence--progression--locked)), entitlement (the
+[licensing spec](licensing.md)), and **the in-progress round** — on project reload a
+**fresh round starts** (restoring a half-heard hidden target across a session reload is
+worthless to the player and would complicate seed handling for nothing).
 
 ## System requirements & performance budget
 
-`TODO:` define:
-- **Minimum OS versions** — e.g. macOS 10.13+, Windows 10 Build 1909+.
-- **CPU budget** — target CPU use for DSP + UI (e.g. <2% on a modern quad-core at 48 kHz for both).
-- **GPU requirements** — does Reflex++ GLX have a min GPU capability (e.g. OpenGL 3.2, Metal, Direct3D 11)?
-- **Memory footprint** — target plugin size in RAM (e.g. <50 MB resident).
-- **Plugin load time** — target initialization latency (e.g. <500 ms on typical hardware).
-- **Binary size** — expected `.vst3` / `.component` / `.clap` file size. The **~2.5 MB**
-  Reflex figure quoted in this spec is an unverified estimate (the API reference only states
-  "small binaries, low memory usage") — measure the real linked footprint, including all
-  dependencies, before quoting it.
+**Targets (provisional — set so the build has a budget to hit; firm up against real
+measurements once the tree exists):**
+
+- **Minimum OS versions:** macOS **10.15** (Catalina — keeps notarization/hardened-runtime
+  tooling simple), Windows **10 Build 1909+**. 64-bit only; macOS universal (arm64 + x86_64).
+- **CPU budget:** DSP < **1%** of one core at 48 kHz/512 (a biquad + pink noise + ring-buffer
+  copy is trivially cheap — treat anything more as a bug); UI (Reflex GLX + FFT worker)
+  < **5%** of one core while animating.
+- **GPU:** whatever Reflex GLX minimally requires — `TODO:` (verify against Reflex docs;
+  assume OpenGL 3.2 / Metal / D3D11-class until confirmed). Must run on integrated GPUs.
+- **Memory:** < **100 MB** resident per instance (the spectrum buffers and GPU atlases
+  dominate; the DSP state is negligible).
+- **Load time:** < **500 ms** from host instantiation to first editor paint.
+- **Binary size:** **measure before quoting** — the **~2.5 MB** Reflex figure used in this
+  spec is an unverified estimate (the API reference only states "small binaries, low memory
+  usage"). Record the real linked `.vst3`/`.component`/`.clap` sizes once the first build links.
 
 ## Persistence & progression 🔒 LOCKED
 
@@ -199,26 +246,79 @@ in a single user-level profile rather than baked into each plugin instance's sta
   is the painful path — without it, a future field change can't tell "old profile" from
   "corrupt profile," and migration has nothing to branch on. This resolves the prior
   open question to a baseline: *the schema must be versioned*; the field set it governs
-  is still `TODO:` below.
+  is defined in the [profile schema](#profile-schema-defined--v1-field-set) below.
 - **Next (post-pitch):** an online leaderboard — see [server & database spec](server-database.md).
   Note the server's per-run **`rulesetVersion` / `rngVersion`** (see
   [anti-cheat → versioning](server-database.md#versioning--never-silently-rescore-old-runs))
   are a **separate** concern from this local `schemaVersion` — one versions the *save
   format*, the others version the *rules a run was played under*.
 
-`TODO:` define the JSON profile **field set** (and the migration policy between
-`schemaVersion`s) and the app-support directory path per platform (e.g. macOS `~/Library/Application Support/FreqHunter/`, Windows `%APPDATA%\FreqHunter\`). (Resolved: the schema
-**is** versioned — see above.)
+### Profile schema (defined — v1 field set)
 
-`TODO:` **concurrent instance safety** — define the race-condition prevention strategy:
-- Two instances writing simultaneously (e.g. both commit a round at the same ms): use file-level locking, atomic rename, or read-modify-write?
-- Network shares (user on two machines, shared profile): sync mechanism, or local-only baseline?
-- Clarify: does "max-XP merge on save" mean the instance with lower XP reads the file before writing, or does it use a last-write-wins conflict resolution?
+`profile.json`, written atomically (below). Fields:
 
-`TODO:` **error recovery:**
-- Corrupted profile file — attempt recovery (e.g. read a backup), or reset to defaults?
-- Permissions error (can't write profile) — warning dialog, silent fallback to in-memory state, or crash?
-- DSP or audio thread crash — can we detect and restart gracefully, or propagate to host?
+```json
+{
+  "schemaVersion": 1,
+  "level": 7,            // 1–20, monotone non-decreasing
+  "xpIntoLevel": 312,    // 0 ≤ x < threshold(level); floored at 0 per gameplay spec
+  "lifetime": {          // monotone counters, for HUD stats & future badges
+    "totalXpEarned": 4180,
+    "roundsPlayed": 96,
+    "bestStreak": 11,
+    "tierCounts": { "perfect": 12, "good": 30, "close": 39, "miss": 15 }
+  },
+  "updatedAtUtc": "2026-06-09T12:00:00Z"
+}
+```
+
+- **Streak is runtime state, not saved** — it resets per session (a multiplier armed
+  yesterday shouldn't greet you armed today; it's heat-of-the-moment candy).
+- **Earned cosmetic unlocks** (future) get a sibling field here per the
+  [earned-vs-purchased split](licensing.md#where-entitlement-is-stored--separate-from-progression);
+  purchased entitlement never does.
+- **Migration policy:** on load, `schemaVersion <` current → migrate stepwise
+  (v1→v2→…), write back at current version. `schemaVersion >` current (downgraded app) →
+  read the fields we know, **don't write back** (never destroy a newer profile).
+  Missing/unparseable version → treat as corrupt (below).
+- **Paths:** macOS `~/Library/Application Support/FreqHunter/profile.json` · Windows
+  `%APPDATA%\FreqHunter\profile.json` · Linux `$XDG_CONFIG_HOME/FreqHunter/profile.json`
+  (fallback `~/.config/…`). **AUv3 caveat:** the sandbox can't reach the shared path — use
+  an app-group container, accepting that AUv3 progression may be container-local
+  (see [platform-specific details](#platform-specific-details)).
+
+### Concurrent instance safety (defined)
+
+- **Write protocol: read-merge-write + atomic rename.** On every save: re-read the file,
+  **merge** (below), write to a temp file in the same directory, `rename()` over the
+  original (atomic on all target platforms). No file locks — the merge makes lost
+  updates harmless rather than preventing them.
+- **Merge = field-wise monotone max.** "Max-XP merge" precisely: take the **greater of
+  `(level, xpIntoLevel)` compared lexicographically** (level first, then XP within equal
+  level), and the **max of every lifetime counter** independently. Because every field
+  is monotone, merge is commutative — two racing instances converge regardless of write
+  order. (So: neither "lower instance reads first" nor "last-write-wins" — *every*
+  instance reads-and-merges immediately before writing, and a lost race costs at most
+  one round's delta until the next save merges it back.)
+- **Save points:** on every level-up, every N (~10) rounds, and editor close — cheap
+  writes, small race windows.
+- **Network shares / multi-machine:** out of scope — the profile is **local-only** in
+  v1. Cross-machine sync is an account feature and belongs to the
+  [server spec](server-database.md)'s opt-in online account, not file sync.
+
+### Error recovery (defined)
+
+- **Corrupted profile:** keep a `profile.json.bak` of the last good load. On parse
+  failure: try `.bak`; if that also fails, move the corrupt file aside
+  (`profile.json.corrupt-<date>`) and start fresh — never silently delete a file that
+  might be recoverable, never crash the host over a save file.
+- **Unwritable profile** (permissions, read-only dir): continue with **in-memory
+  progression** + a non-blocking HUD notice ("progress can't be saved"); retry on next
+  save point. No modal dialogs in a plugin.
+- **Audio-thread faults:** not catchable/restartable from inside a plugin — don't try.
+  The defense is upstream: the [testing spec](testing.md)'s RT-safety and sanitizer
+  gates. The game (UI thread) keeps running and saving even if the host mutes a
+  misbehaving instance.
 
 ## Licensing & entitlement
 
@@ -244,11 +344,23 @@ shell's job:
 
 ## Platform-specific details
 
-`TODO:` document per-platform considerations:
-- **macOS** — code signing / notarization strategy (Developer ID certificate, hardened runtime, entitlements).
-- **Windows** — SmartScreen signing, installer strategy (direct `.vst3` download vs. MSI wrapper).
-- **DAW compatibility matrix** — tested hosts (Pro Tools, Logic, Ableton, Reaper, Cubase, FL Studio, etc.); flag any known issues or workarounds.
-- **Sandbox restrictions** — any AUv3 sandbox concerns on iOS, or Mac App Store sandbox limits?
+- **macOS:** sign with a **Developer ID certificate**, **hardened runtime**, and
+  **notarize** every distributed build (unsigned audio plugins are effectively
+  undistributable on modern macOS). Ship universal binaries (arm64 + x86_64).
+- **Windows:** **Authenticode-sign** the binaries and installer — budget for an **OV/EV
+  certificate** early, since unsigned installers hit SmartScreen walls that kill
+  conversions on a free product. Distribution = signed installer (below).
+- **DAW compatibility matrix (tier-1 targets):** **Reaper, Ableton Live, Logic Pro,
+  Cubase, FL Studio, Studio One** — smoke-tested per release (the *how* is the
+  [testing spec](testing.md#plugin-validation--host-matrix)). **Pro Tools is excluded**
+  (no AAX — see [plugin formats](#plugin-formats)). GarageBand rides on the AU work.
+  Record per-host quirks here as they're found.
+- **Sandbox restrictions:** **AUv3** runs sandboxed — file access is container-scoped, so
+  the [global profile path](#profile-schema-defined--v1-field-set) must fall back to an
+  app-group container there (progression may not be shared with non-sandboxed formats on
+  the same machine — accepted tier-2 limitation, document it user-facing). No Mac App
+  Store distribution is planned, so MAS sandbox limits don't apply. iOS/AUv3-mobile is
+  future scope.
 
 ## Extensibility (keep future modes modular)
 
@@ -269,15 +381,28 @@ backlog stays cheap.
 
 ## Release & distribution
 
-`TODO:` define:
-- **Version numbering** — semantic versioning (major.minor.patch), or custom scheme?
-- **Distribution channels** — direct download from website, Plugin Alliance, Splice, other marketplaces?
-- **Update mechanism** — auto-check for updates in-app, or manual check? How are updates installed?
-- **Build & release process** — CI/CD pipeline, sign-off checklist, release notes template.
+- **Version numbering (defined):** **semantic versioning** (`major.minor.patch`).
+  Note this is the *release* version — distinct from the profile `schemaVersion` and the
+  server's `rulesetVersion`/`rngVersion`, all of which move independently.
+- **Distribution channels:** **direct download from the [site](web.md) first** — the
+  free core is the acquisition engine and needs no storefront. Marketplace listings are
+  a post-launch question, decided together with monetization
+  [Q7 (channel & pricing)](monetization.md#open-business-model-questions) and the Reflex
+  licensing terms.
+- **Update mechanism (baseline):** v1 = **manual** (site download). Post-v1: a passive
+  in-app **update-available notice** (a version check against the site — no
+  auto-download, no installer privileges from inside a host). Folds into the same
+  consent surface as [telemetry](telemetry.md) if it phones home.
+- **Build & release process:** CI builds + validators per the
+  [testing spec](testing.md); signed/notarized artifacts out of CI; a release checklist
+  (host-matrix smoke pass, pluginval/auval green, golden tables current) gates every tag.
 - **License & EULA** — the model is 🔒 [free-to-play](monetization.md) (free core + paid
-  modes); still `TODO:` the EULA terms, the mode-unlock trial length (if any), and the
-  activation/serial scheme.
-- **Installer** — direct file download, DMG (macOS), MSI (Windows), or other?
+  modes); still `TODO:` the EULA terms (legal review near launch) and the mode-unlock
+  trial length — the activation scheme itself is owned by the
+  [licensing spec](licensing.md) (IndieKey).
+- **Installer (defined):** macOS **signed `.pkg`** (plugins install into system folders —
+  a drag-and-drop DMG can't); Windows **signed Inno Setup/MSI** installing to the
+  standard VST3/CLAP paths. Both offer per-format checkboxes.
 
 ## Related
 
