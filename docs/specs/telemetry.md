@@ -1,8 +1,8 @@
 # Telemetry Spec — Curve-Tuning Metrics
 
 > Status: **spec stage.** No telemetry code exists yet. The event schema and the
-> collection model (uploaded · anonymous · opt-in) are now defined; implementation is
-> post-pitch.
+> collection model (uploaded · anonymous · default-on with a visible toggle) are now
+> defined; implementation is post-pitch.
 
 ## Why this exists
 
@@ -76,12 +76,22 @@ One event type carries everything above — `roundResult`, emitted once per SCOR
 > two must be treated as **one data-protection surface**: consent, privacy policy,
 > deletion, and export obligations apply across both.
 
-> 🔒 **RESOLVED — collection model** (decided 2026-06, with sign-off):
-> - **Uploaded**, as **anonymous aggregates only** — per-level aggregates (or raw
->   `roundResult` events stripped to the schema above), **never account-linked**. No
->   stable identifier crosses sessions.
-> - **Opt-in**, via an explicit toggle (default **off**) — the consent surface shared
->   with the GDPR note above.
+> 🔒 **RESOLVED — collection model: anonymous, default-on, with a visible toggle**
+> (decided 2026-06, with sign-off):
+> - **Uploaded as truly anonymous aggregates** — per-level aggregates (or raw
+>   `roundResult` events stripped to the schema above). **Never account-linked, no
+>   stable cross-session identifier, no retained IPs.** Anonymity is the
+>   **load-bearing condition** of this model: genuinely anonymous data is outside the
+>   GDPR's scope, which is what makes default-on lawful at all.
+> - **Default-on, with a visible settings toggle** and plain disclosure in the privacy
+>   policy — transparency is a trust/brand requirement here even where the law doesn't
+>   demand consent.
+> - **Hard guardrails:** (1) if any future change would link telemetry to an account or
+>   any identifier, default-on dies with it — that data is personal data and requires
+>   its **own separate, unticked opt-in** (consent bundled into T&Cs or pre-enabled
+>   defaults is invalid under GDPR Art. 7(2) / the *Planet49* ruling); (2) any such
+>   change re-enters the [shared data-protection surface](#privacy--legal--shared-surface-with-the-server-spec)
+>   (deletion/export). Get legal review of the implementation before launch.
 > - **The v1 pitch demo collects nothing** — no pipeline exists in v1 build scope
 >   (see [Scope](#scope)); this model governs the post-pitch implementation.
 
