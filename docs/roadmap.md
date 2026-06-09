@@ -61,7 +61,8 @@ Mechanics detail for the first group is in
 
 These should be resolved as the relevant day arrives (details in each spec):
 
-- Guess input: click-to-commit vs. drag-to-confirm ([UX](specs/ux.md)).
+- ✅ Guess input — resolved (from the prototype): hover-preview + click-to-commit on
+  desktop, drag-and-drop on touch ([UX](specs/ux.md#open-questions)).
 - Reveal feedback verbosity ([UX](specs/ux.md)).
 - Whether to keep the −5 miss penalty ([overview](overview.md)).
 - Timed rounds vs. untimed, and the streak definition (which tiers count, whether the

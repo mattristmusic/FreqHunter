@@ -66,21 +66,30 @@ the unlicensed state is the **full free game**, not a crippled demo — licensin
 
 ## Activation flow
 
-`TODO:` specify the full flow once validated against IndieKey:
+Intended behavior (numbers are our **policy targets** — validate each against IndieKey's
+actual capabilities per the provider `TODO:` above before coding):
 
 - **Online activation** — user enters a license key (or it's delivered post-purchase);
-  SDK activates against the IndieKey backend and binds a seat/machine.
+  SDK activates against the IndieKey backend and binds a seat/machine. Activation UI
+  lives in the plugin (a panel off the ATTRACT screen), never a blocking dialog at load.
 - **Offline activation** — for studios with no internet on the audio machine: a
-  request/response file exchange, or a signed license file the SDK verifies locally.
-- **Re-validation cadence** — how often a licensed copy re-checks online, and the
-  **offline grace period** before an unreachable backend downgrades to Lapsed (must not
-  punish a legitimately-offline studio; must not be an infinite bypass).
-- **Deactivation / seat moves** — how a user frees a seat to install on a new machine;
-  the per-license **machine/seat limit**.
+  request/response file exchange or signed license file the SDK verifies locally
+  (whichever IndieKey provides — verification item).
+- **Re-validation cadence** — re-check **opportunistically** when online, with a
+  **30-day offline grace period**: a licensed copy that can't reach the backend keeps
+  its modes for 30 days since last successful validation, then downgrades to
+  **Lapsed → free core** (never a hard wall — the free game always works). Generous on
+  purpose: studio machines are legitimately offline; the worst-case abuse is a shared
+  key working offline for a month, which the seat limit already bounds.
+- **Trial** — **14 days** of the full mode catalog, server-anchored expiry (see clock
+  tampering below), reverting to the free core.
+- **Deactivation / seat moves** — **self-service** from within the plugin (deactivate
+  here → activate there), no support ticket required. Seat *count* is the ❓ below.
 
-> ❓ **OPEN — seat policy:** how many simultaneous machines per license, and is it
-> self-service to move a seat? (Pro-audio buyers run multiple rooms; be generous enough
-> to avoid support load, strict enough to deter sharing.)
+> ❓ **OPEN — seat policy:** how many simultaneous machines per license? Self-service
+> moves are decided (yes, above); the count is the open call. (Pro-audio buyers run
+> multiple rooms; be generous enough to avoid support load, strict enough to deter
+> sharing. **Recommendation: 3 machines** — the de-facto indie-plugin norm.)
 
 ## Where entitlement is stored 🔒 (separate from progression)
 
@@ -105,20 +114,24 @@ the unlicensed state is the **full free game**, not a crippled demo — licensin
 how the app shell **queries** entitlement at load (see
 [app.md → licensing & entitlement](app.md#licensing--entitlement)).
 
-## Failure & edge cases
+## Failure & edge cases (defined)
 
-`TODO:` define behavior for:
-
-- **Backend unreachable at activation** — clear retry/offline path, never a hard wall on a
-  paid user.
-- **Trial expiry mid-session** — does the running instance keep working until reload, or
-  downgrade live? (Lean: don't yank audio mid-session.)
-- **Clock tampering** — trials keyed only to local clock are trivially defeated; rely on
-  the provider's server-anchored expiry where possible.
-- **Tampered/invalid artifact** — degrade to Demo, don't crash the host.
+- **Backend unreachable at activation** — clear error + retry, with the **offline
+  activation path offered immediately** as the alternative; never a hard wall on a paid
+  user, and the free core keeps running underneath regardless.
+- **Trial expiry mid-session** — the running instance **keeps its modes until reload**;
+  the downgrade applies at next load. Never yank audio or switch game surface
+  mid-session.
+- **Clock tampering** — trial/grace expiry is anchored to the **provider's server time**
+  whenever a connection exists; the local clock alone is never sufficient to *extend*
+  an expiry (verification item against IndieKey).
+- **Tampered/invalid artifact** — silently degrade to the **free core** (never crash the
+  host, never nag-loop); the activation panel shows the license state for diagnosis.
 - **Per-format quirks** — entitlement check must behave identically across VST3 / AU /
-  AUv3 / CLAP, including sandboxed AUv3 (file-system access limits — see
-  [app.md → platform-specific details](app.md#platform-specific-details)).
+  AUv3 / CLAP. **Sandboxed AUv3** may not reach the shared license artifact — same
+  app-group-container fallback as the profile
+  ([app.md → platform-specific details](app.md#platform-specific-details)); worst case
+  AUv3 requires its own activation (an accepted tier-2 quirk to verify).
 
 ## Privacy / legal
 

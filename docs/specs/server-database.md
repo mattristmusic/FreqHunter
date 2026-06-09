@@ -62,12 +62,20 @@ server-verified ranked play**.
 Recompute proves the *score* matches the *guesses*, but not that the run was humanly
 plausible or that the endpoint isn't being hammered:
 
-- **Sanity bounds** — reject physically impossible runs: superhuman reaction /
-  time-to-commit, implausibly long perfect-chains, commit timestamps that violate the
-  round pacing. `TODO:` define the concrete bounds (min plausible reaction time, max
-  believable streak length, per-round timing envelope).
-- **Submission rate limiting** — cap submissions per account / IP / time window to blunt
-  scripted spam and brute-force score farming. `TODO:` pick the limits and the window.
+- **Sanity bounds** — reject physically impossible runs. Provisional bounds (set
+  deliberately loose — they exist to catch scripts, not to disqualify savants; tighten
+  against real [telemetry](telemetry.md) distributions once they exist):
+  - **Min time-to-commit: 1.5 s** per round — hearing + localizing a boost takes real
+    audition time; sub-1.5 s commits round after round is a bot signature.
+  - **PERFECT-chain plausibility: flag runs with > 20 consecutive PERFECTs** for review
+    rather than auto-reject (a ≤ 1/12-octave window every time, indefinitely, at
+    high levels is beyond plausible — but flag-don't-ban, since the bound is a guess).
+  - **Per-round envelope:** commit timestamps must be monotone, gaps ≥ the min bound
+    above, and total run duration consistent with the per-round sum (±10%).
+- **Submission rate limiting** — provisional: **1 submission per finished run shape**
+  (the daily allows resubmits to improve — cap at **20/day per account**), and
+  **60/hour per IP** to blunt scripted spam. Standard token-bucket; tune from real
+  traffic.
 
 ### Versioning — never silently rescore old runs
 
@@ -79,9 +87,18 @@ Every submitted run carries:
 
 When the curve or rules are retuned, old runs are **either scored under the rules they
 were actually played, or quarantined** — never silently rescored under new rules (which
-would corrupt the historical board). `TODO:` decide per-version board policy (segregated
-boards per ruleset vs. a single board with a frozen scoring path per `rulesetVersion`),
-and how `rngVersion` interacts with the seed-determinism constraint above.
+would corrupt the historical board).
+
+**Per-version board policy (defined — baseline):** a **single board per window, with a
+frozen scoring path per `rulesetVersion`** — each run is scored once, under its own
+ruleset, and the stored score is final; boards mix runs from different rulesets rather
+than fragmenting into per-version boards nobody populates. The escape hatch: if a retune
+is big enough that cross-version scores aren't honestly comparable, **quarantine the old
+ruleset's runs out of the *live* short windows** (daily/weekly) while leaving the
+long/all-time boards annotated by version. **`rngVersion` and seed-determinism:** the
+server recomputes a run with the *exact* `seed → target` algorithm version the run
+declares — so old rng implementations are kept callable forever (versioned modules,
+never edited in place). A submitted `rngVersion` the server doesn't know is rejected.
 
 ## Daily seed — the natural first online feature
 
@@ -102,8 +119,12 @@ no arbitrary insert signal in the loop.
 
 > **Flag:** the daily-seed board is the **natural first online feature**, ahead of a
 > general free-play / all-time leaderboard. It's the smallest surface that delivers a
-> fair, defensible board, and it doubles as retention. `TODO:` decide seed derivation
-> (date → seed) and rollover timezone.
+> fair, defensible board, and it doubles as retention. **Seed derivation (defined):**
+> `seed = HMAC-SHA256(serverSecret, "daily:" + YYYY-MM-DD)` — server-owned secret, so
+> clients can't precompute future days; the server hands the day's seed to the client at
+> challenge start. **Rollover (defined): 00:00 UTC** — one global day, same board for
+> everyone (per-timezone rollovers would fragment the shared-seed comparison that is the
+> whole point). Display the reset countdown in local time.
 
 > **Canonical daily format — [Speed Run](gameplay.md#speed-run-competitive-play-format).** The
 > shared daily seed + a clock is a maximally comparable daily race, so the timed **Speed Run**
@@ -138,7 +159,13 @@ What a run's **score** is:
   averaged board would. Mitigations: difficulty-weighting, the shared daily seed, and the
   anti-cheat [sanity bounds](#submission-integrity-beyond-recompute). Players who want their
   *steadiness* recognised get it through consistency badges, not the board.
-- `TODO:` define the per-run score formula (octave-error → points, level weighting).
+- **Per-run score formula (starting point — tune before the board ships):**
+  `runScore = Σ over targets of tierPoints × levelWeight`, where `tierPoints` are the
+  canonical [tier XP values](gameplay.md#scoring) (100/50/10, MISS = 0 here — the board
+  never goes negative) and `levelWeight = 1 + (L − 1) / 19` (×1 at level 1 → ×2 at
+  level 20, linear). Simple, recompute-friendly, and rewards surviving deeper into the
+  [gauntlet sweep](gameplay.md#speed-run-competitive-play-format); the time axis enters
+  via the Speed Run format's accuracy-gated time bonus (its `TODO:`), not here.
 
 ## Rank titles & consistency badges (the consistency axis)
 
@@ -158,7 +185,9 @@ both **displayed beside the board entry** as badges and **never affecting rank p
     *N days running* (pure consistency + retention).
   - **Clean rounds** — a full round / session with no MISS (or all-PERFECT).
   - **Repeat placement** — finished a window's top-N for several windows running.
-  - `TODO:` pick the concrete thresholds.
+  - Provisional thresholds (tune once real distributions exist): streaks **10 / 25 / 50**;
+    daily attendance **7 / 30 / 100 days**; clean rounds **first no-MISS session** and
+    **first all-PERFECT round**; repeat placement **top-100 weekly, 4 weeks running**.
 
 So the board answers "**who had the single best run?**"; the badges answer "**who keeps
 showing up sharp?**" — peak vs. consistency, one axis each. These badges overlap the
@@ -193,8 +222,11 @@ place this week). Planned windows:
   [natural first online feature](#daily-seed--the-natural-first-online-feature); the rolling
   weekly / monthly / yearly / all-time set arrives with the general board, not at day one.
 - ❓ **OPEN:** whether windows are derived on-read from one submission store or maintained as
-  **rollups**; rolling vs. calendar boundaries (rolling-7-day vs. Mon–Sun); rollover timezone
-  (shared with the daily-seed rollover `TODO:`); and which window is the **default view**.
+  **rollups** (baseline lean: derive-on-read with per-window indexes until scale says
+  otherwise); rolling vs. calendar boundaries (rolling-7-day vs. Mon–Sun); and which window
+  is the **default view** (lean: daily — it ships first and is the freshest board).
+  The rollover timezone is now decided: **00:00 UTC**, shared with the
+  [daily seed](#daily-seed--the-natural-first-online-feature).
 
 ## Candidate account & profile data model
 
@@ -229,7 +261,7 @@ local license artifact.
 
 | Field | Note |
 | --- | --- |
-| Serial no. | Ties to the activation/serial scheme that's still a `TODO:` in the [app spec](app.md). |
+| Serial no. | Ties to the activation/key scheme owned by the [licensing spec](licensing.md) (IndieKey). |
 | Date purchased (per product) | Implies a **multi-product** catalog — only meaningful if FreqHunter becomes one SKU among several. |
 | Date upgraded | Free→paid / version upgrade timestamp. |
 | Time before first use | Activation-funnel metric (purchase → first launch). |
@@ -304,8 +336,27 @@ now the planned set there.
 - The local profile carries the pitch demo.
 - The backend is the obvious next step after pitch.
 
-`TODO:` choose hosting/runtime, database engine, API shape (REST vs. other), the
-deterministic scoring-replay format (seed + guesses → score), and the auth mechanism.
+**Stack (defined — baseline; boring on purpose, decided properly at build time):**
+
+- **Database: managed PostgreSQL.** Relational, one ranked index per
+  [window](#leaderboard-time-windows), and the versioning policy is just columns.
+  Nothing here needs anything more exotic.
+- **API: REST + JSON** over HTTPS — matches the client's `System::HttpConnection` +
+  `Data::DecodePropertySet(kJSON)` plumbing exactly. Endpoints sketch:
+  `POST /runs` (seed-claim + submission), `GET /board/{window}`, `GET /daily` (today's
+  seed), `GET /me`.
+- **Hosting/runtime:** any small managed app platform (Fly.io / Railway-class) running
+  one stateless service in front of the managed Postgres — pick by ops convenience when
+  built; the spec only requires "stateless service + Postgres."
+- **Scoring replay:** the submission *is* the replay —
+  `{ rulesetVersion, rngVersion, seed, runShape, guesses: [{hz, tCommitMs}] }`; the
+  server recomputes targets from the seed (versioned rng module) and scores with the
+  frozen ruleset path. The same pure functions as the client
+  ([app → who draws the target](app.md#game--dsp-control-contract)).
+- **Auth: email + password (or magic-link), opt-in account** — the lightweight
+  registration [Identity](#identity) calls for; no social-login dependency at v1 of the
+  backend. Sessions via short-lived tokens; the plugin stores a refresh token in the
+  same per-user app-support area as the profile (it's account data, not progression).
 
 ## Related
 

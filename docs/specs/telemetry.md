@@ -31,8 +31,33 @@ To tune the curve toward flow, capture (at minimum) per **level**:
 | **Time-to-commit** | How long players audition before locking a guess — rising sharply at a level signals frustration / difficulty spike. |
 | **Round-to-round drop-off** | Where players quit (which level, which round-in-level) — the retention signal; a cliff = a tuning problem at that level. |
 
-`TODO:` define exact event schema, sampling (every round vs. aggregated), and whether
-metrics are local-only vs. uploaded.
+### Event schema (defined — v1 of the schema, regardless of transport)
+
+One event type carries everything above — `roundResult`, emitted once per SCORE beat:
+
+```json
+{
+  "event": "roundResult",
+  "telemetrySchemaVersion": 1,
+  "rulesetVersion": 1, "rngVersion": 1,   // bucket keys — see versioning note below
+  "level": 7, "roundInLevel": 4,
+  "targetHz": 1834.2, "guessHz": 2110.0,
+  "octaveError": 0.202, "tier": "GOOD",
+  "timeToCommitMs": 8420,
+  "source": "pink",                        // pink | insert — error distributions differ
+  "sessionId": "<ephemeral uuid>"          // per-session only, never persisted across sessions
+}
+```
+
+- **Sampling: every round, aggregated locally.** Rounds are tiny and infrequent (one
+  event per ~10 s at the fastest); aggregate per `(level, version-bucket)` locally —
+  whether raw events or only aggregates ever leave the machine is the ❓ collection
+  model below.
+- **Drop-off** needs no extra event: it's derived from the *last* `roundResult` of a
+  session (`sessionId` + per-level round counts give quit-point distributions).
+- **No identifiers beyond the ephemeral `sessionId`** in the schema itself — whether
+  anything account-linked is ever attached is exactly the ❓ collection-model call, not
+  a schema field to sneak in.
 
 ## Distinct from scoring & save data
 

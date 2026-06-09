@@ -234,5 +234,3 @@ makes moot.
   [DSP spec](dsp.md) (audio sources — both free) ·
   [Server & database](server-database.md) (free leaderboard — the stickiness engine) ·
   [Roadmap](../roadmap.md) · [Overview](../overview.md)
-</content>
-</invoke>

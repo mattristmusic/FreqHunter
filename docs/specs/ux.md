@@ -37,7 +37,8 @@ loop — the screens the plugin moves between and how the player gets in and out
 No doc owned this before; the [wireframes](../design/wireframes/README.md#screens-still-to-wireframe-todo)
 list the screens, but not the flow between them.
 
-The cabinet screens and their transitions (low-fidelity; `TODO:` lock):
+The cabinet screens and their transitions (baseline defined below; lock after the
+workshop build proves the flow):
 
 ```
   boot ─▶ ATTRACT / TITLE ──play──▶ IN-ROUND ⇄ (round loop)
@@ -48,22 +49,29 @@ The cabinet screens and their transitions (low-fidelity; `TODO:` lock):
               └──────────────────────── (later) ─────▶ LEADERBOARD (post-pitch)
 ```
 
-`TODO:` define:
+Baselines (defined):
 
-- **Entry** — does the plugin boot into ATTRACT, or straight into a round? First-run vs.
-  returning-player (ties into the onboarding `TODO:` below).
-- **Pause / settings access** — how the player reaches SETTINGS / source-select mid-session
-  *without* the nested-menu clutter the [cabinet principle](#design-principles) forbids
-  (a gear corner? a hold gesture?), and whether the round pauses while there.
+- **Entry — always boot into ATTRACT.** The editor opens on the title/attract screen
+  every time ("insert coin" energy is the brand; it's also where audio source sanity
+  lives before play starts). One click/keypress starts a round. **First run** layers the
+  [guided first round](#onboarding--help-defined) on top; returning players just hit play.
+- **Pause / settings access — a gear corner.** A small persistent **gear icon in a
+  corner** of the cabinet face opens the [source & input drawer](#source--input-drawer);
+  no nested menus. While the drawer is open the round simply **waits** — the core loop is
+  untimed (the gameplay [baseline](gameplay.md#round-state-machine)), so there is nothing
+  to pause; the hidden target and streak are untouched. (If timed rounds/Speed Run land,
+  the clock freezes while the drawer is open — revisit then.)
 - **Where source-select & trim live** — ✅ resolved: a **left-edge source/input drawer**
   (source select + input trim + green-zone meter + noise trim), opened between rounds. See
   [Source & input drawer](#source--input-drawer). This screen owns it.
-- **LEVEL-UP banner** — modal takeover that auto-returns to IN-ROUND, or click-to-continue?
+- **LEVEL-UP banner — auto-return, skippable.** Full-screen takeover for ~2 s, then
+  auto-returns to IN-ROUND; any click/keypress skips it immediately. Never block "one
+  more round" behind a mandatory click.
 - **LEADERBOARD** — post-pitch screen; reachable from ATTRACT
   (see [server & database spec](server-database.md)).
 
-This is the home for the [first-run / onboarding flow](#todos) and pause/settings `TODO:`s
-below — they are states in *this* machine, not the round machine.
+This is the home for the [first-run / onboarding flow](#onboarding--help-defined) —
+a state in *this* machine, not the round machine.
 
 ## HUD layout
 
@@ -87,7 +95,23 @@ See [wireframes](../design/wireframes/README.md) for the layout sketch.
 | **Source select** | Choose host insert signal vs. internal pink noise (see [DSP spec](dsp.md)). Lives in the source/input drawer below. |
 | **Input trim** | Set the insert level into the safe **green zone** so the worst-case boost has headroom (see [DSP spec → gain staging](dsp.md#input-gain-staging--headroom)). Lives in the drawer. |
 
-`TODO:` define keyboard shortcuts / MIDI CC mappings for Audition, Bypass, Commit, and Source Select so keyboard-only and MIDI-controller players can interact fully.
+### Keyboard map (defined — baseline)
+
+Keyboard play must be **complete** — every round-loop action reachable without a mouse
+(this is also the motor-accessibility path below). Subject to host keystroke-forwarding
+quirks per DAW (a known plugin pain — test in the host matrix):
+
+| Key | Action |
+| --- | --- |
+| **B** (hold or toggle — playtest) | Bypass A/B |
+| **← / →** | Nudge the crosshair by 1/24 octave (with **Shift**: 1/3 octave coarse) |
+| **Enter / Space** | Commit the current crosshair frequency |
+| **N** | Toggle source (host insert ⇄ pink noise) |
+| **Esc** | Close drawer / skip banner / back to ATTRACT |
+
+(No "audition" key: audio plays continuously in the combined play state — there's no
+discrete audition action to bind.) **MIDI CC mapping is post-v1** — if added, it's a
+simple CC-learn over the same five actions, not a new surface.
 
 ## Source & input drawer
 
@@ -122,7 +146,7 @@ noise trim.
 
 > **Prototype baseline (as built):** the result flashes the guess bell by tier —
 > **PERFECT green · GOOD blue · CLOSE orange · MISS red** — for ~300 ms. (Hue-dependent;
-> see the color-blind accessibility `TODO:` below.)
+> see the [accessibility requirements](#accessibility-requirements--audit-before-release) below.)
 
 Styling/timing of these effects: [design system](../design/design-system.md).
 
@@ -146,25 +170,43 @@ Styling/timing of these effects: [design system](../design/design-system.md).
 > ❓ **Negative XP** — does the −5 miss penalty feel motivating or punishing? Affects
 > how a miss is presented. **Undecided** (see [overview](../overview.md)).
 
-## TODOs
+## Onboarding & help (defined)
 
-`TODO:` first-run / onboarding flow and pause/settings access. (Source selection + trim
-surfacing is resolved — see [Source & input drawer](#source--input-drawer).)
+- **First run — a guided first round.** The first-ever round runs with **step overlay
+  hints** on the real loop ("this signal has a hidden boost → A/B with **B** → hover the
+  scope → click to lock it in"), then a one-time pointer at the drawer ("insert signal?
+  set your level in the green zone — or switch to pink noise"). No separate tutorial
+  mode, no video, no wall of text — the loop *is* the tutorial; the overlay just names
+  the verbs once. Tracked by a `firstRunComplete` flag in the
+  [profile](app.md#profile-schema-defined--v1-field-set).
+- **Help after that** — a **?** next to the gear reopens the same hint overlay on demand.
+  Anything longer (manual, FAQ) lives on the [site](web.md), not in the cabinet.
 
-`TODO:` **accessibility:**
-- Color-blind-friendly palette (cyan/magenta/green is hue-dependent; define deuteranopia/protanopia/tritanopia modes or verify sufficient luminance contrast).
-- Keyboard-only gameplay — is the drag-to-guess interaction viable with keyboard, or do we need click-to-commit as an alternative?
-- Audio cue descriptions / visual indicators for deaf/hard-of-hearing players (buzzer on MISS, chime on PERFECT — what's the visual equivalent?).
-- Motor accessibility — for players with limited precision, is there a larger target / snap-to-grid option?
-- Contrast and readability audit (WCAG 2.1 AA minimum recommended).
+## Accessibility (requirements — audit before release)
 
-`TODO:` guess visualization — when a player commits, does the guess show on the scope (e.g. a crosshair marker, a vertical line, or a band)? Is it cleared on the next round or persists as a memory aid?
+- **Never hue-only.** The tier colors (green/blue/orange/red) are always paired with the
+  **tier word** (PERFECT/GOOD/CLOSE/MISS) and distinct motion (bloom vs. glitch) — the
+  result must read with zero color perception. Verify the four tier colors also differ in
+  **luminance**; add discrete color-blind palette modes only if the luminance check fails.
+- **Keyboard-only gameplay** — fully covered by the [keyboard map](#keyboard-map-defined--baseline)
+  (nudge + commit replaces hover + click).
+- **Deaf/HoH players:** every audio cue already has a visual twin (chime↔bloom,
+  buzzer↔red glitch, hum↔bar fill) — keep that pairing a hard rule for any new feedback.
+  (The *game itself* is ear training, but its **feedback** must never be audio-only.)
+- **Motor precision:** the arrow-key **nudge + commit** path is the precision-friendly
+  input (no fine mousing required); commit targets (buttons) sized ≥ 44 px.
+- **Contrast/readability:** WCAG 2.1 AA audit on the HUD (phosphor-on-black is
+  high-contrast by nature, but verify the dimmer secondary text) — pre-release checklist
+  item, owned by the [design system](../design/design-system.md) tokens.
 
-> **Prototype baseline (as built):** the guess shows as a **bell curve** at the cursor (a
-> synthetic shape, *not* the live filter response), and the revealed target shows as a
-> second bell. Both clear after the ~1 s reveal / on the next round (no persistent memory aid).
+## Guess visualization (defined — as built)
 
-`TODO:` tutorial / help system — interactive tooltips, static help screen, or in-game demo round? How do new players learn?
+The hovering guess shows as a **bell curve** at the cursor (a synthetic shape, *not* the
+live filter response). On commit, the guess bell **freezes in place** through the SCORE
+beat while the target reveal (see the ❓ above) overlays it; both clear on the next
+round's HIDE. **No persistent memory aid** of past guesses in v1 — keep each round's read
+on the ear, not on screen history (a trail of past targets is a future training-mode
+idea, not the arcade loop).
 
 ## Related
 

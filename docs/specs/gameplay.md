@@ -25,13 +25,21 @@ Each round runs the four-beat loop, then loops back:
 | State | Enter condition | What's true | Exit |
 | --- | --- | --- | --- |
 | **HIDE** | New round begins | Target frequency drawn (secret); filter set to level's (Q, gain). Audio runs but target is hidden. | Auto → LISTEN |
-| **LISTEN** | — | Player auditions colored signal; may A/B against bypass freely. No time limit (`TODO:` confirm). | Player starts guessing |
+| **LISTEN** | — | Player auditions colored signal; may A/B against bypass freely. Untimed in the v1 baseline (timed rounds are still ❓ — see [Open questions](#open-questions-gameplay-specific)). | Player starts guessing |
 | **GUESS** | Player interacts with scope | Crosshair tracks a frequency; not yet locked. Player may keep auditioning. | Player **commits** |
 | **SCORE** | Commit | Octave distance computed → tier → XP applied; streak updated; target revealed. | Auto → HIDE (next round) |
 
-`TODO:` decide whether LISTEN and GUESS are distinct states or one combined "play"
-state (the player can audition and move the crosshair interchangeably until commit).
-`TODO:` is there a per-round timer, or is the game untimed?
+**LISTEN and GUESS are one combined "play" state in implementation** (resolved, as
+built): the player auditions, A/Bs, and moves the crosshair interchangeably until
+commit — there is no mode switch between listening and guessing. The four-beat naming
+is kept for presentation and for the distinct *commit* edge; the state machine an
+implementation needs is `PLAY → SCORE → (HIDE) → PLAY`. Both the prototype and the
+[playtest harness](../playtests/README.md) already work this way.
+
+**Per-round timer:** the v1 baseline is **untimed** (as built; clock pressure belongs to
+the opt-in [Speed Run format](#speed-run-competitive-play-format), not the core loop) —
+but timed-vs-untimed remains a ❓ playtest question, with a **Round timing** toggle in
+the harness.
 
 ## Scoring
 
@@ -57,14 +65,18 @@ identically. Tier is then the band the distance falls into:
 | **CLOSE** | **+10** | ≤ 1 octave |
 | **MISS** | **−5** | > 1 octave |
 
-- Bands are **inclusive at the boundary** and checked tightest-first (a guess exactly
-  1/12 octave away is PERFECT, not GOOD). `TODO:` confirm boundary handling.
+- **Boundary handling (resolved):** bands are **inclusive at the boundary** and checked
+  tightest-first (a guess exactly 1/12 octave away is PERFECT, not GOOD). In code:
+  `d ≤ 1/12 → PERFECT; else d ≤ 1/3 → GOOD; else d ≤ 1 → CLOSE; else MISS`. This is the
+  contract the [testing spec's boundary unit tests](testing.md#what-to-unit-test-against-the-canonical-specs) pin.
 - The multiplier (below) applies to the **awarded XP** of the round.
 
 > ❓ **OPEN — Negative XP:** keep the −5 MISS penalty, or does losing XP feel
 > punishing enough to kill the loop? Worth play-testing both. If removed, MISS = 0 XP.
 
-`TODO:` clamp behavior — can total XP/score go negative, or is it floored at 0?
+**Clamp behavior (resolved):** within-level XP is **floored at 0** — a MISS can never
+drive the bar negative, and (per [XP economy](#xp-economy--level-progression)) the level
+counter never decreases. This holds regardless of how the −5 ❓ above lands.
 
 > **Prototype baseline (as built):** v1 keeps the flat **−5** MISS. A **dynamic,
 > performance-scaled** penalty was actually built in one prototype iteration (penalty =
@@ -78,15 +90,19 @@ identically. Tier is then the band the distance falls into:
 
 - **Arming:** three correct guesses **in a row** arm a **1.5× XP multiplier**.
 - **Duration:** the multiplier stays active on all subsequent XP **until the next miss**.
-- **"Correct" definition:** `TODO:` confirm which tiers count toward a streak —
-  presumably PERFECT/GOOD/CLOSE (any non-MISS), with MISS breaking it.
+- **"Correct" definition:** ❓ still open (a **Streak rule** toggle exists in the
+  [playtest harness](../playtests/README.md)). **Baseline pending playtest:** any
+  non-MISS tier (PERFECT/GOOD/CLOSE) counts, with MISS breaking it — the as-built rule
+  in the baseline note below.
 - **Breaking:** a MISS resets the streak counter to 0 and disarms the multiplier.
 - The combo counter is front-and-center HUD candy — it's the "one more round" hook
   (see [ux.md](ux.md)).
 
-`TODO:` does the multiplier itself stack/grow beyond 1.5× on longer streaks, or is it a
-flat 1.5× once armed? (Spec says flat 1.5×.) `TODO:` does the multiplier apply to the
-round that *arms* it, or only to subsequent rounds?
+**Multiplier shape (resolved):** flat **1.5×** once armed — it does **not** stack or
+grow on longer streaks in v1 (growth belongs to the post-v1
+[combo expansion](#combo-expansion)). **Arming round:** baseline pending the same
+playtest — the 1.5× applies **from the arming round onward** (the 3rd correct guess is
+itself multiplied), per the as-built rule below.
 
 > **Prototype baseline (as built):** any non-MISS tier (PERFECT / GOOD / CLOSE) counts
 > toward the streak; a MISS resets it to 0. The 1.5× applies **from the arming round
@@ -163,11 +179,17 @@ the level counter only ever increases.
 
 ## End state
 
-- At **level 20**, what happens after the final threshold? `TODO:` define —
-  endless mode at max difficulty, a "victory" state + score chase, or prestige/reset.
-
-> **Prototype baseline (as built):** the prototype simply **clamps at level 20** and
-> holds the XP bar full — no victory screen, endless mode, or prestige yet.
+- **v1 (defined): clamp at level 20.** Reaching level 20's threshold is the cap — the
+  level counter holds at 20, the XP bar holds full, and play continues at maximum
+  difficulty (the L20 Q/gain). No reset, no de-level. This is exactly the as-built
+  prototype behavior, kept for v1 because the cap is ~14,700 XP away from a cold start
+  and a richer end state shouldn't gate the pitch/v1 ship.
+- ❓ **OPEN — post-v1 end game:** what *celebrates and extends* the cap — an endless
+  score-chase mode at max difficulty, a "victory" state, or prestige/reset. Interacts
+  with the [Speed Run](#speed-run-competitive-play-format) endless shape (its
+  past-L20 behaviour `TODO:` points here) and the
+  [studio-rank titles](#studio-rank-titles-career-ladder) post-L20 prestige idea.
+  Decide when the first players actually approach the cap.
 
 ## Transfer (design intent)
 
@@ -350,7 +372,7 @@ fast the sweep climbs).
   how far/high you got. The always-on **solo score-chase** — stickier, but less
   board-comparable, so it rides the personal-best / consistency surface rather than the
   headline peak board. `TODO:` end-condition (timer-out, miss budget, or both) and behaviour
-  past level 20 (ties into the [End state](#end-state) `TODO:`).
+  past level 20 (ties into the [End state](#end-state) post-v1 ❓).
 
 **Scoring — accuracy-gated speed (keeps it skill-honest).** Time must only advance the score
 on **non-MISS** guesses (or score = accuracy × speed), so the format rewards **fast
@@ -468,12 +490,18 @@ timed progression with a visible "next reward" carrot.
 
 ## Open questions (gameplay-specific)
 
-- ❓ Negative XP / MISS penalty (above).
+- ❓ Negative XP / MISS penalty (above). *Baseline pending playtest: flat −5, floored at 0.*
 - ❓ Which tiers count toward a streak; whether the arming round gets the multiplier.
-- ❓ Timed rounds vs. untimed.
+  *Baseline pending playtest: any non-MISS counts; 1.5× from the arming round.*
+- ❓ Timed rounds vs. untimed. *Baseline pending playtest: untimed core loop.*
+- ❓ Post-v1 end game past level 20 (v1 clamps — see [End state](#end-state)).
 - ✅ Guess input model — **resolved** (from the prototype): hover-preview + click-to-commit
   on desktop, drag-and-drop on touch ([ux.md](ux.md)).
 - ❓ Reveal verbosity — exact target Hz + cents distance vs. vague ([ux.md](ux.md)).
+
+All ❓ baselines above are exposed as toggles in the
+[playtest harness](../playtests/README.md); locking them is a sign-off after playing,
+not a desk decision.
 
 ## Related
 

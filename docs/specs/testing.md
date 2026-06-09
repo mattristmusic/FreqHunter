@@ -4,9 +4,10 @@ The verification strategy for FreqHunter: how DSP correctness, scoring math, dif
 curves, real-time safety, and persistence are checked. Every other spec defines *what the
 product is*; this one defines **how we prove the build matches the spec**.
 
-> Status: spec stage. No code and no test harness exist yet. This doc captures the
-> intended approach; `TODO:` marks decisions to make once the project tree lands. It fills
-> a structural gap — until now no doc owned "how is correctness verified."
+> Status: spec stage — approach and tooling are **defined** (Catch2/CTest, GitHub
+> Actions, pluginval level 10, RTSan/TSan); no code and no test harness exist yet, so
+> nothing is wired up until the JUCE/CMake tree lands. It fills a structural gap — until
+> now no doc owned "how is correctness verified."
 
 ## Why this exists
 
@@ -58,7 +59,7 @@ These are pure functions with exact expected values — pin them to the owning s
 
 ## DSP correctness
 
-`TODO:` define the approach:
+Approach (defined — offline analysis inside the unit-test binary, no host needed):
 
 - **Filter response** — feed an impulse / sweep, FFT the output, assert the peak sits at
   the target frequency with the expected gain and bandwidth for each level's (Q, gain).
@@ -72,26 +73,33 @@ These are pure functions with exact expected values — pin them to the owning s
 
 ## Real-time safety
 
-`TODO:` pick the mechanism(s) to enforce the
-[non-negotiable RT rules](dsp.md#real-time-safety-non-negotiable):
+Mechanisms (defined — both, they catch different failures):
 
-- An **allocation/lock detector** on the audio thread (e.g. a real-time sanitizer, or a
-  guard that traps `malloc`/lock calls during `processBlock`).
+- **RealtimeSanitizer (RTSan)** — clang's `-fsanitize=realtime` with
+  `[[clang::nonblocking]]` on `processBlock` and the DSP-Core entry points: traps
+  allocations, locks, and syscalls on the audio thread in CI (a sanitizer job in the
+  matrix). This is the primary detector.
+- **Debug-build allocation guard** — a `malloc`/`operator new` trap armed around
+  `processBlock` in debug builds, as the always-on belt-and-braces for platforms/compilers
+  where RTSan isn't available.
 - A **CPU budget** assertion tied to the
-  [app performance budget](app.md#system-requirements--performance-budget) once those
-  numbers are set.
-- Thread-sanitizer over the **game↔DSP control hand-off** and the **DSP→UI spectrum
-  hand-off** (the lock-free paths in [app → game↔DSP control contract](app.md#game--dsp-control-contract)).
+  [app performance budget](app.md#system-requirements--performance-budget) (DSP < 1% of a
+  core at 48 kHz/512): a benchmark test processing N blocks and asserting wall-time.
+- **ThreadSanitizer** over the **game↔DSP control hand-off** and the **DSP→UI spectrum
+  hand-off** (the lock-free paths in [app → game↔DSP control contract](app.md#game--dsp-control-contract)),
+  exercised by a stress test that hammers parameter changes against a running process loop.
 
 ## Plugin validation & host matrix
 
-`TODO:` define:
-
-- **Format validators** — run **pluginval** (and Steinberg's VST3 validator / `auval` for
-  AU) as a CI gate across VST3 / AU / AUv3 / CLAP.
-- **Host matrix** — the tested-DAW list lives in
-  [app → platform-specific details](app.md#platform-specific-details); this spec owns
-  *how* each is smoke-tested per release.
+- **Format validators (defined)** — **pluginval at strictness level 10** as a CI gate on
+  every commit that touches the plugin, plus `auval` (macOS runner) for AU and the
+  Steinberg VST3 validator. Tier-1 formats ([app → plugin formats](app.md#plugin-formats))
+  gate the build; tier-2 validator failures file issues but don't block.
+- **Host matrix smoke test (defined)** — the tested-DAW list lives in
+  [app → platform-specific details](app.md#platform-specific-details); per release, each
+  tier-1 host gets a manual 5-minute pass from a written checklist: load on a track,
+  play a round end-to-end, source-switch, A/B, reopen the editor, save/reload the
+  project, check the profile saved. Findings land in the app spec's host-quirks list.
 
 ## Regression & the difficulty curve
 
@@ -103,8 +111,13 @@ The curve is **hand-tuned** and will be **retuned between releases**
   in lockstep, so leaderboard scoring stays honest;
 - keep old golden tables around as **frozen** references (never silently rescore old runs).
 
-`TODO:` decide the CI stack (test framework, where DSP analysis runs) once the
-JUCE/CMake tree exists, and wire validators + sanitizers into it.
+**CI stack (defined — baseline, wire up when the JUCE/CMake tree lands):**
+**Catch2** as the test framework (header-friendly, the de-facto choice in JUCE/audio
+projects), driven by **CTest** from the same CMake tree; **GitHub Actions** with macOS +
+Windows runners. Jobs: unit + DSP-correctness tests (every commit) → pluginval/auval
+(plugin-touching commits) → RTSan/TSan sanitizer matrix (nightly or pre-release). DSP
+analysis (FFT asserts) runs inside the test binary via `juce::dsp::FFT` — no external
+analysis tooling.
 
 ## Scope
 

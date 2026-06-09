@@ -374,9 +374,21 @@ trim. Source select + input trim + green-zone meter live together in the UX
 > ported at all (closed source) — they inform the UX/algorithm target, nothing more.
 
 **Auto-gain is in v1** (opt-in mode, JUCE-native primitive as the default starting point).
-`TODO:` evaluate JUCE-native vs. libebur128 for the auto-gain primitive; lock the meter
-ballistics (peak vs. true-peak, attack/release), the exact green-zone bounds, and the
-safety-limiter threshold/character.
+
+**Baseline numbers (provisional — concrete so the build can start; tune by ear):**
+
+- **Primitive:** JUCE-native (`BallisticsFilter` + smoothed `Gain`), per the
+  recommendation above. **libebur128 is deferred** until/unless LUFS-accurate targeting
+  is actually wanted — re-evaluate then, not now.
+- **Meter ballistics:** **peak** (sample-peak is sufficient for a headroom meter; true-peak
+  is the safety net's job), attack ~**1 ms**, release ~**300 ms** — fast enough to catch
+  transients, slow enough to read.
+- **Green zone:** top pinned to the worst case + 1 dB margin → **−19 dBFS** (level-1
+  +18 dB boost); bottom at **−30 dBFS** (comfortable monitoring floor). In green =
+  −30…−19 dBFS input peak.
+- **Safety-net limiter:** threshold **−0.3 dBFS** ceiling, fast attack, ~50 ms release —
+  character is "invisible catcher," not glue. If it engages more than rarely, the meter
+  UI should be visibly out of green (the nudge to trim down).
 
 ## Smoothing & transitions
 
@@ -489,8 +501,10 @@ suspend) — it's about *whether there's anything to play*, not how a block is p
 - ❓ Q/gain endpoint rebalance so the hardest level stays hard-but-doable — A/B-test.
 - ❓ Perceptual weighting curve for the target draw (plain octave-uniform vs. a fixed
   content-blind curve) and the exact tighter range bounds — **playtest**.
-- ❓ Gain-staging tuning: meter ballistics + green-zone bounds, safety-limiter
-  threshold/character. (Auto-gain itself is **v1** — opt-in mode.)
+- ❓ Gain-staging tuning: provisional numbers are now set
+  ([baseline](#auto-gain--market-scan--candidates-to-port): peak meter 1 ms/300 ms,
+  green zone −30…−19 dBFS, safety ceiling −0.3 dBFS) — confirm by ear during the
+  workshop. (Auto-gain itself is **v1** — opt-in mode.)
 - ✅ Transport-stopped behavior — baseline set (freeze last spectrum + hint, guess stays
   enabled); revisit feel in playtest.
 
