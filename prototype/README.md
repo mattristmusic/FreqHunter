@@ -21,6 +21,10 @@ tree at a point in development (not a single evolving project). When in doubt, r
 | `Phase 2 XP + Levelling` | XP economy + 20-level progression wired into difficulty. | `+ XPManager` |
 | `Phase 3 Penalty & Challenge Systems` | **Latest.** MISS penalty + challenge/difficulty systems. | `+ XPManager` |
 
+Alongside the phases sits [`basic overview.rtf`](basic%20overview.rtf) — the original
+development-context note the prototype was built from (project overview, core concept,
+key components). Historical; the [docs](../docs/) supersede it as the design source of truth.
+
 > Note the manual **Easy / Medium / Hard** difficulty selector that appears in earlier
 > phases was **dropped** in favor of the automatic XP-driven 20-level curve (see
 > [gameplay spec → XP economy](../docs/specs/gameplay.md#xp-economy--level-progression)).

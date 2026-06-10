@@ -5,7 +5,7 @@
 > you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-broader,
 > ever-subtler targets.
 
-[![status](https://img.shields.io/badge/status-pre--implementation-orange)](docs/README.md)
+[![status](https://img.shields.io/badge/status-early%20prototype%20%2B%20spec-orange)](docs/README.md)
 [![spec](https://img.shields.io/badge/spec-v0.2%20workshop%20draft-blueviolet)](docs/overview.md)
 
 ---
@@ -46,8 +46,12 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | [Web spec](docs/specs/web.md) | Marketing / landing site. |
 | [Server & database spec](docs/specs/server-database.md) | Online leaderboard (post-pitch milestone). |
 | [Monetization spec](docs/specs/monetization.md) | Business model (🔒 free-to-play): free core BOOST game, paid additional modes (CUT) as the revenue spine, optional cosmetics, free leaderboard for stickiness. Not v1. |
+| [Licensing spec](docs/specs/licensing.md) | Entitlement mechanism (free core / trial / modes-unlocked via IndieKey); license state kept separate from progression. |
+| [Testing spec](docs/specs/testing.md) | Verification strategy: scoring/curve unit tests, DSP correctness, real-time-safety checks, plugin validators. |
+| [Telemetry spec](docs/specs/telemetry.md) | Curve-tuning metrics to retune the fixed difficulty curve — explicitly not runtime DDA. |
 | [Design system](docs/design/design-system.md) | Palette, type, motion, visual language. |
 | [Wireframes](docs/design/wireframes/README.md) | Screen layouts. |
+| [Playtests](docs/playtests/README.md) | Interactive browser harnesses (Web Audio + canvas, no build) for the spec's "feel" questions — all five signed off June 2026; the harness now plays the locked rules. |
 | [Pitch deck](docs/pitch/freq_hunter_spec.html) | The styled HTML spec (v0.2). Download + open in a browser to view. |
 | [Prototype](prototype/README.md) | The existing JUCE prototype (source-only): phase snapshots, real classes, and how they map to the target stack. |
 
@@ -59,8 +63,8 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 - **JUCE** — plugin host shell (VST3 / AU / AUv3 / CLAP), parameter tree, DAW lifecycle.
 - **DSP Core (C++)** — peaking EQ, target RNG, difficulty mapping; real-time-safe, UI-decoupled.
 - **Reflex++** — GPU-native game UI (spectrum scope, HUD, arcade juice) embedded inside JUCE.
-
-https://reflexplusplus.dev/api-reference
+  API docs: [reflexplusplus.dev/api-reference](https://reflexplusplus.dev/api-reference); a
+  vendored copy lives at [`Reflex++.pdf`](Reflex++.pdf).
 
 See the [App spec](docs/specs/app.md) for the migration path from the JUCE prototype.
 

@@ -100,6 +100,7 @@ Other locked design decisions:
 - **Audio source** — the player's own insert signal is primary; an internal **pink-noise generator** is a selectable source that **replaces** the host signal (same filter path, click-free switching, own trim). Detection logic is source-agnostic.
 - **Persistence** — progression is **global across instances**, not per-session: a single user-level JSON profile read/written by every instance, with **max-XP merge on save** so two open instances can't lose progress. An online leaderboard (API + DB, via Reflex Async) is a **post-pitch** milestone, not v1.
 
+<<<<<<< HEAD
 Open questions still flagged in the spec (don't assume answers): only **Reflex licensing
 terms for plugin distribution** remains. The June 2026 playtest locked the five former
 feel questions: **one-click** guess input; an **untimed** core loop (timing belongs only
@@ -107,6 +108,14 @@ to a challenge format like Speed Run); the streak rule (any non-MISS tier counts
 **CLOSE keeps a streak alive**); **keep the −5** miss penalty; and a **vague** reveal for
 the casual core loop (target marker, no ±cents readout — hidden-target is a recorded
 direction for the competitive format).
+=======
+Open questions still flagged in the spec (don't assume answers): reveal feedback
+verbosity, whether to keep the −5 miss penalty, timed vs. untimed rounds, the streak
+definition (which tiers count; whether the arming round gets the multiplier), and Reflex
+licensing terms for plugin distribution. Guess input is ✅ **resolved** (hover-preview +
+click-to-commit on desktop, drag-and-drop on touch) — see `docs/overview.md` → "Decisions
+at a glance" for the maintained locked/open list.
+>>>>>>> origin/main
 
 ## Development workflow
 
