@@ -25,7 +25,7 @@ Each round runs the four-beat loop, then loops back:
 | State | Enter condition | What's true | Exit |
 | --- | --- | --- | --- |
 | **HIDE** | New round begins | Target frequency drawn (secret); filter set to level's (Q, gain). Audio runs but target is hidden. | Auto → LISTEN |
-| **LISTEN** | — | Player auditions colored signal; may A/B against bypass freely. Untimed in the v1 baseline (timed rounds are still ❓ — see [Open questions](#open-questions-gameplay-specific)). | Player starts guessing |
+| **LISTEN** | — | Player auditions colored signal; may A/B against bypass freely. **Untimed** (🔒 locked — see the per-round timer note below). | Player starts guessing |
 | **GUESS** | Player interacts with scope | Crosshair tracks a frequency; not yet locked. Player may keep auditioning. | Player **commits** |
 | **SCORE** | Commit | Octave distance computed → tier → XP applied; streak updated; target revealed. | Auto → HIDE (next round) |
 
@@ -36,10 +36,10 @@ is kept for presentation and for the distinct *commit* edge; the state machine a
 implementation needs is `PLAY → SCORE → (HIDE) → PLAY`. Both the prototype and the
 [playtest harness](../playtests/README.md) already work this way.
 
-**Per-round timer:** the v1 baseline is **untimed** (as built; clock pressure belongs to
-the opt-in [Speed Run format](#speed-run-competitive-play-format), not the core loop) —
-but timed-vs-untimed remains a ❓ playtest question, with a **Round timing** toggle in
-the harness.
+**Per-round timer (🔒 locked — playtest sign-off, June 2026):** the core loop is
+**untimed**. The [playtest harness](../playtests/README.md)'s **Round timing** toggle
+settled it: clock pressure only makes sense as a gameplay **challenge format** — the
+opt-in [Speed Run](#speed-run-competitive-play-format) — never forced on core rounds.
 
 ## Scoring
 
@@ -71,12 +71,14 @@ identically. Tier is then the band the distance falls into:
   contract the [testing spec's boundary unit tests](testing.md#what-to-unit-test-against-the-canonical-specs) pin.
 - The multiplier (below) applies to the **awarded XP** of the round.
 
-> ❓ **OPEN — Negative XP:** keep the −5 MISS penalty, or does losing XP feel
-> punishing enough to kill the loop? Worth play-testing both. If removed, MISS = 0 XP.
+> 🔒 **Negative XP — locked (playtest sign-off, June 2026):** the **−5 MISS penalty
+> stays.** Both variants were playtested via the harness's **Miss penalty** toggle;
+> losing a little XP read as motivating, not punishing, with the 0-floor below taking
+> the sting out of the worst case.
 
 **Clamp behavior (resolved):** within-level XP is **floored at 0** — a MISS can never
 drive the bar negative, and (per [XP economy](#xp-economy--level-progression)) the level
-counter never decreases. This holds regardless of how the −5 ❓ above lands.
+counter never decreases.
 
 > **Prototype baseline (as built):** v1 keeps the flat **−5** MISS. A **dynamic,
 > performance-scaled** penalty was actually built in one prototype iteration (penalty =
@@ -90,19 +92,20 @@ counter never decreases. This holds regardless of how the −5 ❓ above lands.
 
 - **Arming:** three correct guesses **in a row** arm a **1.5× XP multiplier**.
 - **Duration:** the multiplier stays active on all subsequent XP **until the next miss**.
-- **"Correct" definition:** ❓ still open (a **Streak rule** toggle exists in the
-  [playtest harness](../playtests/README.md)). **Baseline pending playtest:** any
-  non-MISS tier (PERFECT/GOOD/CLOSE) counts, with MISS breaking it — the as-built rule
-  in the baseline note below.
+- **"Correct" definition (🔒 locked — playtest sign-off, June 2026):** any non-MISS
+  tier (**PERFECT / GOOD / CLOSE**) counts toward the streak; only a MISS breaks it.
+  Settled via the harness's **Streak rule** toggle — CLOSE counting is what keeps the
+  streak (and the "one more round" pull) alive at the levels where CLOSE is an honest
+  result.
 - **Breaking:** a MISS resets the streak counter to 0 and disarms the multiplier.
 - The combo counter is front-and-center HUD candy — it's the "one more round" hook
   (see [ux.md](ux.md)).
 
 **Multiplier shape (resolved):** flat **1.5×** once armed — it does **not** stack or
 grow on longer streaks in v1 (growth belongs to the post-v1
-[combo expansion](#combo-expansion)). **Arming round:** baseline pending the same
-playtest — the 1.5× applies **from the arming round onward** (the 3rd correct guess is
-itself multiplied), per the as-built rule below.
+[combo expansion](#combo-expansion)). **Arming round (🔒 locked with the streak rule):**
+the 1.5× applies **from the arming round onward** (the 3rd correct guess is itself
+multiplied) — the rule as played in the signed-off harness.
 
 > **Prototype baseline (as built):** any non-MISS tier (PERFECT / GOOD / CLOSE) counts
 > toward the streak; a MISS resets it to 0. The 1.5× applies **from the arming round
@@ -382,6 +385,12 @@ difficulty-weighted run score. The v1 [streak multiplier](#streak--multiplier) m
 or be replaced by a speed/combo stack — `TODO:` (interacts with
 [combo expansion](#combo-expansion)'s speed multipliers).
 
+**Reveal in-format (recorded direction, June 2026 sign-off):** competitive runs may use
+the **hidden-target** reveal variant — no target marker, just a higher/lower nudge —
+instead of the core loop's locked **vague** reveal ([ux.md](ux.md#open-questions)), so
+the SCORE beat can't tutor later rounds inside a scored run. Not hard-locked; decide
+with the rest of the format details.
+
 **Daily home + carrier.** Speed Run's natural debut is the
 [shared daily seed](server-database.md#daily-seed--the-natural-first-online-feature): same
 targets + a clock = a maximally comparable daily race and a proven "come back tomorrow" hook.
@@ -490,18 +499,27 @@ timed progression with a visible "next reward" carrot.
 
 ## Open questions (gameplay-specific)
 
-- ❓ Negative XP / MISS penalty (above). *Baseline pending playtest: flat −5, floored at 0.*
-- ❓ Which tiers count toward a streak; whether the arming round gets the multiplier.
-  *Baseline pending playtest: any non-MISS counts; 1.5× from the arming round.*
-- ❓ Timed rounds vs. untimed. *Baseline pending playtest: untimed core loop.*
+- 🔒 Negative XP / MISS penalty — **locked (playtest sign-off, June 2026):** keep the
+  flat **−5**, floored at 0 within the level.
+- 🔒 Streak definition — **locked (playtest sign-off, June 2026):** any non-MISS tier
+  (PERFECT/GOOD/**CLOSE**) counts; MISS breaks it; 1.5× from the arming round onward.
+- 🔒 Round timing — **locked (playtest sign-off, June 2026):** the core loop is
+  **untimed**; clock pressure belongs only to a gameplay challenge format
+  ([Speed Run](#speed-run-competitive-play-format)).
 - ❓ Post-v1 end game past level 20 (v1 clamps — see [End state](#end-state)).
-- ✅ Guess input model — **resolved** (from the prototype): hover-preview + click-to-commit
-  on desktop, drag-and-drop on touch ([ux.md](ux.md)).
-- ❓ Reveal verbosity — exact target Hz + cents distance vs. vague ([ux.md](ux.md)).
+- 🔒 Guess input model — **locked (prototype call, confirmed by the June 2026
+  playtest):** hover-preview + **one-click** commit on desktop, drag-and-drop on touch
+  ([ux.md](ux.md)).
+- 🔒 Reveal verbosity — **locked (playtest sign-off, June 2026):** **vague** for the
+  casual core loop (target marker, no cents readout); the **hidden-target** variant is
+  a recorded direction for the competitive format ([ux.md](ux.md)).
 
-All ❓ baselines above are exposed as toggles in the
-[playtest harness](../playtests/README.md); locking them is a sign-off after playing,
-not a desk decision.
+All five of the harness's playtestable feel questions are now **signed off (June
+2026)** — guess input, round timing, streak rule, miss penalty, reveal verbosity. The
+[playtest harness](../playtests/README.md)'s toggle panel was removed after sign-off;
+it now plays the locked rules only. The playtest also flagged one juice finding:
+result **SFX were inaudible over the pink-noise bed** — see the
+[UX spec's SFX mixing note](ux.md#feedback--juice).
 
 ## Related
 

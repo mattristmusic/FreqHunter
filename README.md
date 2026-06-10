@@ -51,7 +51,7 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | [Telemetry spec](docs/specs/telemetry.md) | Curve-tuning metrics to retune the fixed difficulty curve — explicitly not runtime DDA. |
 | [Design system](docs/design/design-system.md) | Palette, type, motion, visual language. |
 | [Wireframes](docs/design/wireframes/README.md) | Screen layouts. |
-| [Playtests](docs/playtests/README.md) | Interactive browser harnesses (Web Audio + canvas, no build) for the spec's OPEN "feel" questions. |
+| [Playtests](docs/playtests/README.md) | Interactive browser harnesses (Web Audio + canvas, no build) for the spec's "feel" questions — all five signed off June 2026; the harness now plays the locked rules. |
 | [Pitch deck](docs/pitch/freq_hunter_spec.html) | The styled HTML spec (v0.2). Download + open in a browser to view. |
 | [Prototype](prototype/README.md) | The existing JUCE prototype (source-only): phase snapshots, real classes, and how they map to the target stack. |
 

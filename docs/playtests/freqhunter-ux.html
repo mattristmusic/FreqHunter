@@ -51,10 +51,6 @@
     letter-spacing:.02em;text-shadow:2px 2px 0 var(--magenta),4px 4px 0 var(--violet),0 0 24px rgba(255,46,136,.45)}
   .logo .h{color:var(--cyan);text-shadow:2px 2px 0 var(--violet),0 0 24px rgba(25,240,212,.5)}
   .tagline{font-family:'VT323',monospace;font-size:1.05rem;color:var(--amber);letter-spacing:.06em}
-  .toprow-btns{display:flex;gap:8px;flex-wrap:wrap}
-  .gear{font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);border:1px solid var(--line);
-    background:rgba(123,92,255,.08);padding:3px 12px;border-radius:3px;cursor:pointer;transition:.15s}
-  .gear:hover{color:var(--cyan);border-color:var(--cyan)}
 
   /* ===== TOP BAR / HUD ===== */
   .hud{display:grid;grid-template-columns:auto 1fr auto auto;gap:18px;align-items:center;
@@ -83,8 +79,6 @@
   .readout{position:absolute;left:14px;top:12px;font-family:'VT323',monospace;font-size:1.25rem;
     color:var(--cyan);text-shadow:0 0 10px rgba(25,240,212,.5);pointer-events:none}
   .readout .src{color:var(--dim);font-size:1.05rem}
-  .readout .timer{color:var(--amber);font-size:1.15rem;text-shadow:0 0 10px rgba(255,182,39,.5)}
-  .readout .timer.low{color:var(--magenta);text-shadow:0 0 10px rgba(255,46,136,.6)}
   .shake{animation:shake .32s}
   @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
     30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
@@ -106,20 +100,6 @@
 
   .hint{font-family:'VT323',monospace;font-size:1.05rem;color:var(--dim);text-align:center;min-height:1.4em}
   .hint b{color:var(--paper)}
-
-  /* ===== PANELS (settings + notes) ===== */
-  .panel{border:2px solid var(--line);border-radius:5px;padding:14px 16px;
-    background:linear-gradient(160deg,rgba(13,10,36,.92),rgba(7,6,18,.92));display:none}
-  .panel.open{display:block}
-  .panel h3{font-family:'Press Start 2P',monospace;font-size:.62rem;color:var(--magenta);margin-bottom:12px;letter-spacing:.06em}
-  .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
-  .opt:first-of-type{border-top:none}
-  .opt .q{font-family:'VT323',monospace;font-size:1.2rem;color:var(--paper)}
-  .opt .q small{display:block;color:var(--dim);font-size:.95rem;font-family:'Space Mono',monospace;line-height:1.4}
-  .toggle{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;flex-shrink:0}
-  .toggle span{font-family:'VT323',monospace;font-size:1.05rem;padding:5px 12px;cursor:pointer;color:var(--dim);white-space:nowrap;transition:.12s}
-  .toggle span.sel{background:var(--cyan);color:var(--bg);font-weight:700}
-  .note{font-family:'Space Mono',monospace;font-size:.7rem;color:var(--dim);margin-top:12px;line-height:1.5;border-top:1px solid var(--line);padding-top:10px}
 
   footer{font-family:'VT323',monospace;font-size:1rem;color:var(--dim);text-align:center;margin-top:6px}
   footer .ic{color:var(--green);text-shadow:0 0 10px var(--green)}
@@ -143,57 +123,12 @@
       <div class="logo">FREQ <span class="h">HUNTER</span></div>
       <div class="tagline">▸ UX playtest harness — real audio, hunt the boost</div>
     </div>
-    <div class="toprow-btns">
-      <div class="gear" id="gearBtn">⚙ OPEN QUESTIONS</div>
-    </div>
   </div>
 
-  <!-- ===== OPEN-QUESTION TOGGLES ===== -->
-  <div class="panel" id="settingsPanel">
-    <h3>OPEN QUESTIONS — TUNE THE FEEL</h3>
-    <div class="opt">
-      <div class="q">Guess input
-        <small>How you lock a guess</small></div>
-      <div class="toggle" data-key="input">
-        <span data-val="oneclick" class="sel">One-click</span>
-        <span data-val="commit">Click → COMMIT</span>
-      </div>
-    </div>
-    <div class="opt">
-      <div class="q">Reveal feedback
-        <small>What the SCORE moment shows</small></div>
-      <div class="toggle" data-key="reveal">
-        <span data-val="exact" class="sel">Exact Hz + ¢</span>
-        <span data-val="vague">Vague (marker only)</span>
-        <span data-val="minimal">Hidden target</span>
-      </div>
-    </div>
-    <div class="opt">
-      <div class="q">Miss penalty
-        <small>Does a MISS subtract XP?</small></div>
-      <div class="toggle" data-key="penalty">
-        <span data-val="on" class="sel">−5 XP</span>
-        <span data-val="off">0 XP</span>
-      </div>
-    </div>
-    <div class="opt">
-      <div class="q">Round timing
-        <small>Untimed, or a countdown per round</small></div>
-      <div class="toggle" data-key="timing">
-        <span data-val="untimed" class="sel">Untimed</span>
-        <span data-val="timed">12s timer</span>
-      </div>
-    </div>
-    <div class="opt">
-      <div class="q">Streak rule
-        <small>Which tiers keep a streak alive</small></div>
-      <div class="toggle" data-key="streak">
-        <span data-val="close" class="sel">CLOSE+ counts</span>
-        <span data-val="good">GOOD+ only</span>
-      </div>
-    </div>
-    <div class="note">These five toggles are the <b>OPEN</b> playtestable questions in the spec (ux.md / overview.md / gameplay.md / roadmap.md). They're toggles here precisely because they're unresolved — play a few rounds each way and see which keeps you reaching for "one more round." Everything else (octave scoring, pink-noise bed, fixed 20-level Q/gain curve) follows the LOCKED decisions. <b>This harness informs the OPEN questions; it does not resolve them — that still needs a sign-off.</b></div>
-  </div>
+  <!-- The five feel questions this rig existed to playtest were all signed off in
+       June 2026 and locked into the specs (one-click input, vague reveal, −5 miss
+       penalty, untimed rounds, CLOSE keeps a streak). The toggles are gone — this
+       harness now plays the locked rules only. -->
 
   <!-- HUD -->
   <div class="hud">
@@ -209,7 +144,7 @@
   <!-- SCOPE -->
   <div class="scopewrap" id="scopeWrap">
     <canvas id="scope" width="852" height="300"></canvas>
-    <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span><br><span class="timer" id="timer"></span></div>
+    <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span></div>
     <div class="scope-overlay"><div class="banner" id="banner"></div></div>
   </div>
 
@@ -220,14 +155,13 @@
     <button class="btn primary" id="startBtn">▶ INSERT COIN / START</button>
   </div>
 
-  <footer><span class="ic">▶ INSERT COIN<span class="blink">_</span></span> · playtest harness for the in-round loop · spec v0.2</footer>
+  <footer><span class="ic">▶ INSERT COIN<span class="blink">_</span></span> · playtest harness for the in-round loop · spec v0.2 · locked rules (June 2026 sign-off): one-click · vague reveal · −5 miss · untimed · CLOSE keeps streaks</footer>
 </div>
 
 <script>
 // ---------- config from the locked spec ----------
 const FMIN_DRAW = 20, FMAX_DRAW = 20000;     // scope axis
 const FMIN_TGT = 60,  FMAX_TGT = 14000;      // target range (log-uniform)
-const ROUND_SECS = 12;                       // timed-mode countdown
 const TIERS = [
   {name:'PERFECT', xp:100, oct:1/12, col:'#39ff14'},
   {name:'GOOD',    xp:50,  oct:1/3,  col:'#19f0d4'},
@@ -242,9 +176,7 @@ function xpToAdvance(l){ return Math.round(150 * Math.pow(2500/150,(l-1)/19)); }
 const S = {
   started:false, level:1, xp:0, score:0, streak:0,
   target:null, guess:null, phase:'idle', // idle|playing|revealed
-  prevTarget:null,
-  timerId:null, timeLeft:0,
-  opt:{ input:'oneclick', reveal:'exact', penalty:'on', timing:'untimed', streak:'close' }
+  prevTarget:null
 };
 
 // ---------- audio ----------
@@ -286,7 +218,16 @@ function setBypass(on){
   peaking.gain.cancelScheduledValues(actx.currentTime);
   peaking.gain.setTargetAtTime(g, actx.currentTime, 0.02);
 }
-// quick synth sfx
+// quick synth sfx — run hot AND duck the noise bed underneath, or they drown
+// (June 2026 playtest: result SFX were liked but inaudible over the pink noise)
+function duckBed(dur){
+  if(!actx || !running) return;
+  const t=actx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(master.gain.value,t);
+  master.gain.linearRampToValueAtTime(0.1,t+0.03);   // drop the bed fast
+  master.gain.setTargetAtTime(0.5,t+dur,0.06);       // ease it back after the SFX
+}
 function blip(freq,dur,type,vol){
   if(!actx) return;
   const o=actx.createOscillator(), g=actx.createGain();
@@ -297,11 +238,11 @@ function blip(freq,dur,type,vol){
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.start(t); o.stop(t+dur+0.02);
 }
-function sfxChime(){ blip(880,0.12,'square',0.12); setTimeout(()=>blip(1320,0.16,'square',0.12),90); setTimeout(()=>blip(1760,0.2,'square',0.1),190); }
-function sfxGood(){ blip(660,0.12,'triangle',0.14); setTimeout(()=>blip(990,0.16,'triangle',0.12),90); }
-function sfxClose(){ blip(440,0.14,'sine',0.14); }
-function sfxBuzz(){ blip(110,0.28,'sawtooth',0.16); }
-function sfxLevel(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.18,'square',0.12),i*110)); }
+function sfxChime(){ duckBed(0.5); blip(880,0.12,'square',0.3); setTimeout(()=>blip(1320,0.16,'square',0.3),90); setTimeout(()=>blip(1760,0.2,'square',0.25),190); }
+function sfxGood(){ duckBed(0.35); blip(660,0.12,'triangle',0.32); setTimeout(()=>blip(990,0.16,'triangle',0.28),90); }
+function sfxClose(){ duckBed(0.25); blip(440,0.14,'sine',0.32); }
+function sfxBuzz(){ duckBed(0.4); blip(110,0.28,'sawtooth',0.38); }
+function sfxLevel(){ duckBed(0.65); [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.18,'square',0.3),i*110)); }
 
 // ---------- frequency <-> x mapping ----------
 const cv=document.getElementById('scope'), ctx2=cv.getContext('2d');
@@ -360,31 +301,20 @@ function draw(){
   if(S.phase==='playing' && mouseX!=null){
     drawCross(mouseX,'#ff2e88', fmtHz(xToFreq(mouseX))+'Hz');
   }
-  if(S.phase==='playing' && S.guess!=null && S.opt.input==='commit'){
-    drawCross(freqToX(S.guess),'#ffb627','LOCKED '+fmtHz(S.guess));
-  }
   if(S.phase==='revealed'){
+    // locked vague reveal: target marker + illustrative boost bell, no ±cents readout
     const t=S.target;
-    const showTarget = S.opt.reveal!=='minimal';   // 'minimal' hides the answer entirely
-    if(showTarget){
-      // boost bell (illustrative) + target
-      const q=levelQ(S.level), g=levelGain(S.level);
-      ctx2.beginPath();
-      for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
-        const f=xToFreq(x); const oct=Math.log2(f/t);
-        const bw=1/(q*1.6); const mag=g*Math.exp(-(oct*oct)/(2*bw*bw));
-        const y=base-(mag/18)*(base-PAD.t)*0.8;
-        if(x===PAD.l) ctx2.moveTo(x,y); else ctx2.lineTo(x,y);
-      }
-      ctx2.strokeStyle='rgba(123,92,255,.7)'; ctx2.lineWidth=2;
-      ctx2.shadowColor='#7b5cff'; ctx2.shadowBlur=8; ctx2.stroke(); ctx2.shadowBlur=0;
-      drawCross(freqToX(t),'#39ff14','TARGET '+fmtHz(t));
-    } else {
-      // hidden-target variant: only a direction nudge, never the exact answer
-      const dir = (S.guess!=null && S.guess<t) ? '↑ IT WAS HIGHER' : '↓ IT WAS LOWER';
-      ctx2.fillStyle='#7b5cff'; ctx2.font="16px 'VT323',monospace"; ctx2.textAlign='center';
-      ctx2.fillText('TARGET HIDDEN · '+dir, cv.width/2, PAD.t+20);
+    const q=levelQ(S.level), g=levelGain(S.level);
+    ctx2.beginPath();
+    for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
+      const f=xToFreq(x); const oct=Math.log2(f/t);
+      const bw=1/(q*1.6); const mag=g*Math.exp(-(oct*oct)/(2*bw*bw));
+      const y=base-(mag/18)*(base-PAD.t)*0.8;
+      if(x===PAD.l) ctx2.moveTo(x,y); else ctx2.lineTo(x,y);
     }
+    ctx2.strokeStyle='rgba(123,92,255,.7)'; ctx2.lineWidth=2;
+    ctx2.shadowColor='#7b5cff'; ctx2.shadowBlur=8; ctx2.stroke(); ctx2.shadowBlur=0;
+    drawCross(freqToX(t),'#39ff14','TARGET '+fmtHz(t));
     if(S.guess!=null) drawCross(freqToX(S.guess),'#ffb627','YOU '+fmtHz(S.guess));
   }
 }
@@ -394,7 +324,7 @@ draw();
 const $=id=>document.getElementById(id);
 const hudLevel=$('hudLevel'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
   xpFill=$('xpFill'),xpText=$('xpText'),banner=$('banner'),hint=$('hint'),
-  controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap'),timerEl=$('timer');
+  controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap');
 
 function syncHud(){
   hudLevel.textContent=S.level;
@@ -403,28 +333,6 @@ function syncHud(){
   const need=xpToAdvance(S.level);
   xpFill.style.width=Math.min(100,(S.xp/need)*100)+'%';
   xpText.textContent=S.xp+' / '+need;
-}
-
-// ---------- per-round timer (timed mode) ----------
-function clearTimer(){ if(S.timerId){clearInterval(S.timerId);S.timerId=null;} }
-function startTimer(){
-  clearTimer(); timerEl.classList.remove('low'); timerEl.textContent='';
-  if(S.opt.timing!=='timed') return;
-  S.timeLeft=ROUND_SECS;
-  timerEl.textContent='⏱ '+S.timeLeft+'s';
-  S.timerId=setInterval(()=>{
-    if(S.phase!=='playing'){ clearTimer(); return; }
-    S.timeLeft-=1;
-    if(S.timeLeft<=0){
-      clearTimer(); timerEl.classList.add('low'); timerEl.textContent='⏱ TIME!';
-      // expiry: commit the current crosshair if there is one, else a forced MISS
-      const f=(mouseX!=null)?xToFreq(mouseX):S.target*Math.pow(2,1.3);
-      commitGuess(f, true);
-    } else {
-      timerEl.classList.toggle('low', S.timeLeft<=3);
-      timerEl.textContent='⏱ '+S.timeLeft+'s';
-    }
-  },1000);
 }
 
 // ---------- round flow ----------
@@ -438,38 +346,29 @@ function newRound(){
   banner.classList.remove('show');
   freqRead.textContent='— · LVL '+S.level+'  Q '+levelQ(S.level).toFixed(2)+'  +'+levelGain(S.level).toFixed(1)+'dB';
   renderControls('playing');
-  hint.innerHTML = S.opt.input==='oneclick'
-    ? 'Hunt it: <b>AUDITION</b>, A/B with <b>BYPASS</b>, then <b>click the spectrum</b> to guess.'
-    : 'Hunt it: <b>AUDITION</b>, click the spectrum to aim, then <b>COMMIT</b>.';
-  startTimer();
+  hint.innerHTML = 'Hunt it: <b>AUDITION</b>, A/B with <b>BYPASS</b>, then <b>click the spectrum</b> to guess.';
 }
 
-function commitGuess(f, timedOut){
-  clearTimer();
+function commitGuess(f){
   S.guess=f; S.phase='revealed';
   const oct=Math.abs(Math.log2(f/S.target));
   const tier=TIERS.find(t=>oct<=t.oct);
 
-  // streak rule (OPEN): which tiers keep a streak alive
-  const extendSet = S.opt.streak==='good' ? ['PERFECT','GOOD'] : ['PERFECT','GOOD','CLOSE'];
-  const extendsStreak = extendSet.includes(tier.name);
+  // streak rule (locked): any non-MISS tier keeps a streak alive
+  const extendsStreak = tier.name!=='MISS';
   let armed=false;
   if(extendsStreak){ S.streak++; if(S.streak>=3) armed=true; }
   else S.streak=0;
   const mult = (S.streak>=3)?1.5:1.0;
   let gained = tier.xp;
-  if(tier.name==='MISS' && S.opt.penalty==='off') gained=0;
   if(gained>0) gained=Math.round(gained*mult);
   S.xp=Math.max(0,S.xp+gained);
   S.score=Math.max(0,S.score+gained);
 
-  // feedback banner
-  const cents=Math.round(1200*Math.log2(f/S.target));
+  // feedback banner (locked vague reveal: tier + XP, no ±cents readout)
   banner.style.color=tier.col;
   banner.style.textShadow='0 0 24px '+tier.col;
-  let sub='';
-  if(S.opt.reveal==='exact') sub = ' '+(cents>0?'+':'')+cents+'¢';
-  banner.textContent = tier.name + (gained>=0?' +':' ')+gained+(mult>1?' x1.5':'')+sub;
+  banner.textContent = tier.name + (gained>=0?' +':' ')+gained+(mult>1?' x1.5':'');
   banner.classList.add('show');
 
   if(tier.name==='PERFECT'){ sfxChime(); scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
@@ -486,10 +385,9 @@ function commitGuess(f, timedOut){
     setTimeout(()=>{ banner.style.color='#39ff14'; banner.textContent='LEVEL '+S.level+'!'; banner.classList.add('show'); sfxLevel(); }, 700);
   }
   syncHud();
-  freqRead.textContent = (S.opt.reveal==='minimal') ? 'TARGET HIDDEN' : 'TARGET '+fmtHz(S.target)+'Hz';
+  freqRead.textContent = 'TARGET '+fmtHz(S.target)+'Hz';
   renderControls('revealed');
   if(armed && S.streak===3) hint.innerHTML='🔥 <b>STREAK ARMED</b> — 1.5× XP until you miss.';
-  else if(timedOut) hint.innerHTML='⏱ <b>OUT OF TIME</b> — load the <b>NEXT ROUND</b>.';
   else hint.innerHTML='Listen to the result, then load the <b>NEXT ROUND</b>.';
 }
 
@@ -503,11 +401,7 @@ function renderControls(phase){
     if(running){a.classList.add('on');a.textContent='■ STOP';}
     const by=mk('bypass'+(bypassed?' on':''),'BYPASS A/B',()=>{ setBypass(!bypassed); by.classList.toggle('on',bypassed); by.textContent=bypassed?'BYPASS ✓ clean':'BYPASS A/B'; });
     if(bypassed){by.classList.add('on');by.textContent='BYPASS ✓ clean';}
-    if(S.opt.input==='commit'){
-      mk('commit','COMMIT',()=>{ if(S.guess!=null) commitGuess(S.guess); }, S.guess==null);
-    } else {
-      mk('','CLICK SPECTRUM →',()=>{}, true);
-    }
+    mk('','CLICK SPECTRUM →',()=>{}, true);
     mk('','SKIP',()=>{ commitGuess(S.target*Math.pow(2,1.3)); }); // a deliberate miss, for testing
   } else if(phase==='revealed'){
     const a=mk('audition'+(running?' on':''),running?'■ STOP':'AUDITION',()=>{ setAuditioning(!running); a.classList.toggle('on',running); a.textContent=running?'■ STOP':'AUDITION'; });
@@ -520,16 +414,15 @@ function renderControls(phase){
 function onMove(e){ if(S.phase!=='playing')return; mouseX=Math.max(PAD.l,Math.min(cv.width-PAD.r,evtX(e))); freqRead.textContent=fmtHz(xToFreq(mouseX))+'Hz'; }
 function onClick(e){
   if(S.phase!=='playing')return;
-  const f=xToFreq(Math.max(PAD.l,Math.min(cv.width-PAD.r,evtX(e))));
-  if(S.opt.input==='oneclick'){ commitGuess(f); }
-  else { S.guess=f; renderControls('playing'); }
+  // locked guess input: one click commits (touch: drag to aim, lift to commit)
+  commitGuess(xToFreq(Math.max(PAD.l,Math.min(cv.width-PAD.r,evtX(e)))));
 }
 cv.addEventListener('mousemove',onMove);
 cv.addEventListener('mouseleave',()=>{ if(S.phase==='playing'){mouseX=null;} });
 cv.addEventListener('click',onClick);
 cv.addEventListener('touchmove',e=>{onMove(e);e.preventDefault();},{passive:false});
 cv.addEventListener('touchstart',e=>{onMove(e);},{passive:true});
-cv.addEventListener('touchend',e=>{ if(S.phase==='playing'&&mouseX!=null){ const f=xToFreq(mouseX); if(S.opt.input==='oneclick')commitGuess(f); else {S.guess=f;renderControls('playing');} } });
+cv.addEventListener('touchend',e=>{ if(S.phase==='playing'&&mouseX!=null) commitGuess(xToFreq(mouseX)); });
 
 // ---------- start ----------
 $('startBtn').onclick=()=>{
@@ -540,16 +433,6 @@ $('startBtn').onclick=()=>{
   // auto-flip audition button state on first render
   setTimeout(()=>{ const a=document.querySelector('.btn.audition'); if(a){a.classList.add('on');a.textContent='■ STOP';} },0);
 };
-
-// ---------- open-question toggles ----------
-$('gearBtn').onclick=()=>$('settingsPanel').classList.toggle('open');
-document.querySelectorAll('.toggle').forEach(t=>{
-  const key=t.dataset.key;
-  t.querySelectorAll('span').forEach(s=>{
-    s.onclick=()=>{ t.querySelectorAll('span').forEach(x=>x.classList.remove('sel')); s.classList.add('sel'); S.opt[key]=s.dataset.val;
-      if(S.phase==='playing'){ renderControls('playing'); if(key==='timing') startTimer(); } };
-  });
-});
 
 syncHud();
 </script>

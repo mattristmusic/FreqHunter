@@ -5,8 +5,9 @@ controls, and the feedback that makes the loop addictive. Visual styling lives i
 [design system](../design/design-system.md); screen layouts in the
 [wireframes](../design/wireframes/README.md).
 
-> Status: spec stage. Several interaction details are still **open questions** — see
-> the end of this doc.
+> Status: spec stage. The interaction "feel" questions that were open here are now
+> **locked by playtest sign-off (June 2026)** — see [Open questions](#open-questions)
+> for the calls and their rationale.
 
 ## Design principles
 
@@ -58,9 +59,9 @@ Baselines (defined):
 - **Pause / settings access — a gear corner.** A small persistent **gear icon in a
   corner** of the cabinet face opens the [source & input drawer](#source--input-drawer);
   no nested menus. While the drawer is open the round simply **waits** — the core loop is
-  untimed (the gameplay [baseline](gameplay.md#round-state-machine)), so there is nothing
-  to pause; the hidden target and streak are untouched. (If timed rounds/Speed Run land,
-  the clock freezes while the drawer is open — revisit then.)
+  untimed (🔒 locked; see the gameplay [round state machine](gameplay.md#round-state-machine)),
+  so there is nothing to pause; the hidden target and streak are untouched. (If the timed
+  Speed Run format lands, the clock freezes while the drawer is open — revisit then.)
 - **Where source-select & trim live** — ✅ resolved: a **left-edge source/input drawer**
   (source select + input trim + green-zone meter + noise trim), opened between rounds. See
   [Source & input drawer](#source--input-drawer). This screen owns it.
@@ -148,27 +149,44 @@ noise trim.
 > **PERFECT green · GOOD blue · CLOSE orange · MISS red** — for ~300 ms. (Hue-dependent;
 > see the [accessibility requirements](#accessibility-requirements--audit-before-release) below.)
 
+> ⚠️ **SFX mixing (playtest finding, June 2026):** the result SFX must read clearly
+> **over the program material**. In the browser harness the chimes/buzzer were liked but
+> **inaudible under the pink-noise bed**. Requirement for any implementation: mix the SFX
+> bus well above the hunt signal and/or **duck the game audio during the SCORE beat**
+> (the harness now does both — bed ducks briefly while the result SFX plays). The hunt
+> signal must never mask the feedback — and per the accessibility rule below, every cue
+> keeps its visual twin regardless.
+
 Styling/timing of these effects: [design system](../design/design-system.md).
 
 ## Open questions
 
-> ✅ **Guess input — resolved (from the prototype):** the player **hovers** the scope to
-> preview a bell curve that tracks the cursor, then **clicks to lock** the frequency. On a
-> touchscreen (iOS / AUv3) the equivalent is **drag-and-drop** — drag to move the bell,
-> lift to commit. *Note:* the current prototype also (incorrectly) re-submits a guess on
-> every mouse-drag event; the intended model is **one commit per click / drop**, so the
-> drag-fires-continuously behavior is a bug to fix, not the design.
+> 🔒 **Guess input — locked (prototype call, confirmed by the June 2026 playtest):**
+> **one click wins.** The player **hovers** the scope to preview a bell curve that tracks
+> the cursor, then a single **click locks** the frequency — no separate COMMIT step (the
+> harness's click→COMMIT variant lost the playtest). On a touchscreen (iOS / AUv3) the
+> equivalent is **drag-and-drop** — drag to move the bell, lift to commit. *Note:* the
+> current prototype also (incorrectly) re-submits a guess on every mouse-drag event; the
+> intended model is **one commit per click / drop**, so the drag-fires-continuously
+> behavior is a bug to fix, not the design.
 
-> ❓ **Reveal feedback** — show the exact target frequency + the player's distance in
-> cents, or keep it vague to push pure ear training? Leaning toward showing it
-> (it teaches), but **undecided.**
-> **Prototype baseline (as built):** reveals the target as a **white bell curve for ~1 s
-> on GOOD / CLOSE / MISS, but not on PERFECT** (your own bell already sits on it). Earlier
-> builds drew a cyan vertical line instead. Still **open**: whether to also surface the
-> exact Hz + cents distance.
+> 🔒 **Reveal feedback — locked (playtest sign-off, June 2026): vague, for the casual
+> core loop.** The SCORE beat reveals **where the target was** — the target marker (with
+> its rounded Hz) over the boost bell — but **not** the precision readout (the exact
+> ±cents distance). The harness's "exact Hz + ¢" variant lost the playtest.
+> **Competitive-format idea (recorded direction, not locked):** the competitive
+> [Speed Run](gameplay.md#speed-run-competitive-play-format) format may go further and
+> use the **hidden-target** variant (no marker at all — just a higher/lower nudge), so
+> reveals can't tutor later rounds inside a scored run. Decide when the competitive
+> layer is built.
+> **Prototype note (as built):** the JUCE prototype reveals a white bell for ~1 s on
+> GOOD / CLOSE / MISS but not on PERFECT — align it with the vague rule above when the
+> reveal is next touched.
 
-> ❓ **Negative XP** — does the −5 miss penalty feel motivating or punishing? Affects
-> how a miss is presented. **Undecided** (see [overview](../overview.md)).
+> 🔒 **Negative XP — locked (playtest sign-off, June 2026): keep the −5.** The miss
+> penalty read as motivating, not punishing (the within-level 0-floor takes the sting
+> out — see the [gameplay spec → scoring](gameplay.md#scoring)). A miss is presented as
+> a real cost: red glitch, buzzer, −5.
 
 ## Onboarding & help (defined)
 
@@ -203,7 +221,7 @@ Styling/timing of these effects: [design system](../design/design-system.md).
 
 The hovering guess shows as a **bell curve** at the cursor (a synthetic shape, *not* the
 live filter response). On commit, the guess bell **freezes in place** through the SCORE
-beat while the target reveal (see the ❓ above) overlays it; both clear on the next
+beat while the target reveal (the locked vague reveal above) overlays it; both clear on the next
 round's HIDE. **No persistent memory aid** of past guesses in v1 — keep each round's read
 on the ear, not on screen history (a trail of past targets is a future training-mode
 idea, not the arcade loop).
