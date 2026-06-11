@@ -7,6 +7,11 @@
 GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioProcessor& p)
     : AudioProcessorEditor(p), processor(p)
 {
+    // Global progression: restore the saved profile before anything reads the
+    // level (app.md -> persistence; progression is global, not per-session).
+    profile = profileStore.load();
+    xpManager.restoreState (profile.bank.level, profile.bank.xpIntoLevel);
+
     // Spectrum component
     spectrumComponent = std::make_unique<SpectrumComponent>();
     addAndMakeVisible(spectrumComponent.get());
@@ -19,17 +24,16 @@ GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioP
     addAndMakeVisible(xpManager);
 
     // Apply a level's difficulty (Q, boost gain, scope display) to the processor + UI.
-    // Reused as the level-up callback *and* called once at startup to initialise level 1 —
-    // the callback never fires for the starting level, so without this the first level
-    // would play at the default 12 dB instead of the level-1 boost.
+    // Reused as the level-up callback *and* called once at startup to initialise the
+    // (possibly profile-restored) starting level — the callback never fires for it.
     auto applyDifficultyForLevel = [this](int newLevel, float newBoostGain)
     {
         // Clamp level between 1 and 20
-        int levelClamped = juce::jlimit(1, 20, newLevel);
+        int levelClamped = freqhunter::clampLevel(newLevel);
 
-        // Compute Q factor from 0.5 at level 1 to 5.0 at level 20
+        // Q from 0.5 at level 1 to 5.0 at level 20
         // (locked ascending Q direction — docs/specs/dsp.md → level mapping).
-        currentQ = 0.5f + (levelClamped - 1) * ((5.0f - 0.5f) / 19.0f);
+        currentQ = freqhunter::qForLevel(levelClamped);
         currentGain = newBoostGain;
         processor.setBoostParameters(processor.targetFrequency, currentQ, currentGain);
 
@@ -38,87 +42,71 @@ GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioP
         float newMargin = 1.0f - (levelClamped - 1) * ((1.0f - 0.3f) / 19.0f);
         spectrumComponent->setDifficultyMargin(newMargin);
     };
-    xpManager.onLevelUp = applyDifficultyForLevel;
-
-    // SpectrumComponent guess callback: handle streak system & XP
-spectrumComponent->onGuessSubmitted = [this](double guess)
-{
-    double target = processor.targetFrequency;
-    double diffOctaves = std::abs(std::log2(guess) - std::log2(target));
-
-    const double perfectThreshold = 1.0 / 12.0;  // Within one semitone
-    const double goodThreshold    = 1.0 / 3.0;    // Within 1/3 octave
-    const double closeThreshold   = 1.0;          // Within 1 octave
-
-    bool isCorrect = false;
-    int baseXP = 0;
-
-    // For correct guesses, calculate what the new streak would be.
-    if (diffOctaves <= perfectThreshold)
+    xpManager.onLevelUp = [this, applyDifficultyForLevel](int newLevel, float newBoostGain)
     {
-        isCorrect = true;
-        baseXP = 100;
-        int newStreak = currentStreak + 1;
-        if (newStreak >= 3)
-            feedbackLabel.setText("Perfect! (Streak: " + juce::String(newStreak) + ", x1.5 bonus)", juce::dontSendNotification);
-        else
-            feedbackLabel.setText("Perfect!", juce::dontSendNotification);
-        spectrumComponent->flashBell(juce::Colours::green);
-        spectrumComponent->revealTargetFrequency(processor.targetFrequency);
-    }
-    else if (diffOctaves <= goodThreshold)
+        applyDifficultyForLevel(newLevel, newBoostGain);
+        // Level-up is a save point (app.md -> persistence).
+        syncProfileFromGame();
+        saveProfile();
+    };
+
+    // SpectrumComponent guess callback: scoring, streak & XP (rules in GameLogic.h)
+    spectrumComponent->onGuessSubmitted = [this](double guess)
     {
-        isCorrect = true;
-        baseXP = 50;
-        int newStreak = currentStreak + 1;
-        if (newStreak >= 3)
-            feedbackLabel.setText("Good! (Streak: " + juce::String(newStreak) + ", x1.5 bonus)", juce::dontSendNotification);
-        else
-            feedbackLabel.setText("Good", juce::dontSendNotification);
-        spectrumComponent->flashBell(juce::Colours::blue);
-        spectrumComponent->revealTargetFrequency(processor.targetFrequency);
-    }
-    else if (diffOctaves <= closeThreshold)
-    {
-        isCorrect = true;
-        baseXP = 10;
-        int newStreak = currentStreak + 1;
-        if (newStreak >= 3)
-            feedbackLabel.setText("Close! (Streak: " + juce::String(newStreak) + ", x1.5 bonus)", juce::dontSendNotification);
-        else
-            feedbackLabel.setText("Close", juce::dontSendNotification);
-        spectrumComponent->flashBell(juce::Colours::orange);
-        spectrumComponent->revealTargetFrequency(processor.targetFrequency);
-    }
-    else
-    {
-        baseXP = -5;
-        currentStreak = 0;
-        feedbackLabel.setText("Miss", juce::dontSendNotification);
-        spectrumComponent->flashBell(juce::Colours::red);
-        spectrumComponent->revealTargetFrequency(processor.targetFrequency);
-    }
+        using namespace freqhunter;
 
-    if (isCorrect)
-        ++currentStreak;
+        const double target = processor.targetFrequency;
+        const Tier tier = tierForDistance (octaveDistance (guess, target));
 
-    // Apply a 1.5x multiplier if the streak is 3 or more.
-    float xpMultiplier = (currentStreak >= 3) ? 1.5f : 1.0f;
-    int xpAward = (int)std::round(baseXP * xpMultiplier);
-    xpManager.addXP(xpAward);
+        streak.update (tier);
+        const int xpAward = awardedXp (tier, streak);
 
-    // Keep the on-screen score and streak readouts in sync (score floored at 0).
-    score = juce::jmax(0, score + xpAward);
-    scoreLabel.setText("Score: " + juce::String(score), juce::dontSendNotification);
-    streakLabel.setText("Streak: " + juce::String(currentStreak), juce::dontSendNotification);
+        const juce::String streakSuffix =
+            streak.armed() ? " (Streak: " + juce::String (streak.count) + ", x1.5 bonus)" : "";
 
-    // Generate a new target frequency and update the EQ filter (smoothed apply).
-    processor.targetFrequency = generateNewTargetFrequency();
-    processor.setBoostParameters(processor.targetFrequency, currentQ, currentGain);
-    targetFrequencyLabel.setText("Target: " + juce::String(processor.targetFrequency, 2) + " Hz",
-                                 juce::dontSendNotification);
-};
+        switch (tier)
+        {
+            case Tier::perfect:
+                feedbackLabel.setText ("Perfect!" + streakSuffix, juce::dontSendNotification);
+                spectrumComponent->flashBell (juce::Colours::green);
+                break;
+            case Tier::good:
+                feedbackLabel.setText ("Good" + streakSuffix, juce::dontSendNotification);
+                spectrumComponent->flashBell (juce::Colours::blue);
+                break;
+            case Tier::close:
+                feedbackLabel.setText ("Close" + streakSuffix, juce::dontSendNotification);
+                spectrumComponent->flashBell (juce::Colours::orange);
+                break;
+            case Tier::miss:
+                feedbackLabel.setText ("Miss", juce::dontSendNotification);
+                spectrumComponent->flashBell (juce::Colours::red);
+                break;
+        }
+        spectrumComponent->revealTargetFrequency (processor.targetFrequency);
 
+        xpManager.addXP (xpAward);   // may fire onLevelUp (which saves)
+
+        // Keep the on-screen score and streak readouts in sync (score floored at 0).
+        score = juce::jmax (0, score + xpAward);
+        scoreLabel.setText ("Score: " + juce::String (score), juce::dontSendNotification);
+        streakLabel.setText ("Streak: " + juce::String (streak.count), juce::dontSendNotification);
+
+        // Lifetime stats + the every-N-rounds save point (app.md -> persistence).
+        syncProfileFromGame();
+        profile.lifetime.totalXpEarned += std::max (0, xpAward);
+        profile.lifetime.roundsPlayed  += 1;
+        profile.lifetime.bestStreak     = std::max (profile.lifetime.bestStreak, streak.count);
+        profile.lifetime.tierCounts[(int) tier] += 1;
+        if (++roundsSinceSave >= 10)
+            saveProfile();
+
+        // Generate a new target frequency and update the EQ filter (smoothed apply).
+        processor.targetFrequency = generateNewTargetFrequency();
+        processor.setBoostParameters(processor.targetFrequency, currentQ, currentGain);
+        targetFrequencyLabel.setText("Target: " + juce::String(processor.targetFrequency, 2) + " Hz",
+                                     juce::dontSendNotification);
+    };
 
     // Score & streak labels
     scoreLabel.setText("Score: 0", juce::dontSendNotification);
@@ -154,9 +142,9 @@ spectrumComponent->onGuessSubmitted = [this](double guess)
     targetFrequencyLabel.setText("Target: " + juce::String(processor.targetFrequency, 2) + " Hz",
                                  juce::dontSendNotification);
 
-    // Initialise level-1 difficulty up front (the level-up callback only fires *after* a
-    // level change, never for the starting level). This also sends the initial
-    // (target, Q, gain) parameter set to the processor.
+    // Initialise the starting level's difficulty up front (the level-up callback only
+    // fires *after* a level change, never for the starting level). This also sends the
+    // initial (target, Q, gain) parameter set to the processor.
     applyDifficultyForLevel(xpManager.getCurrentLevel(), xpManager.getCurrentBoostGain());
 
     setSize(600, 400);
@@ -164,6 +152,21 @@ spectrumComponent->onGuessSubmitted = [this](double guess)
 
 GamifiedEQAudioProcessorEditor::~GamifiedEQAudioProcessorEditor()
 {
+    // Editor close is a save point (app.md -> persistence).
+    syncProfileFromGame();
+    saveProfile();
+}
+
+void GamifiedEQAudioProcessorEditor::syncProfileFromGame()
+{
+    profile.bank.level       = xpManager.getCurrentLevel();
+    profile.bank.xpIntoLevel = xpManager.getCurrentXP();
+}
+
+void GamifiedEQAudioProcessorEditor::saveProfile()
+{
+    profileStore.save (profile);
+    roundsSinceSave = 0;
 }
 
 void GamifiedEQAudioProcessorEditor::paint(juce::Graphics& g)

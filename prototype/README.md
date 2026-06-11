@@ -21,7 +21,7 @@ tree at a point in development (not a single evolving project). When in doubt, r
 | `Phase 1` | Introduces the XP/level system. | adds `XPManager` |
 | `Phase 2 XP + Levelling` | XP economy + 20-level progression wired into difficulty. | `+ XPManager` |
 | `Phase 3 Penalty & Challenge Systems` | MISS penalty + challenge/difficulty systems. | `+ XPManager` |
-| `Phase 4 Spec Alignment` | **Latest.** Spec-locked target RNG (octave-uniform 30 Hz–18 kHz + 1/3-oct de-dup), smoothed/click-free parameter changes + bypass ramp via a lock-free UI→audio hand-off, mono+stereo bus support, and the first committed **CMake build**. | `+ CMakeLists.txt` |
+| `Phase 4 Spec Alignment` | **Latest.** Spec-locked target RNG (octave-uniform 30 Hz–18 kHz + 1/3-oct de-dup), smoothed/click-free parameter changes + bypass ramp via a lock-free UI→audio hand-off, mono+stereo bus support, **global profile persistence** (`ProfileStore`: schema-v1 JSON, max-XP merge, atomic rename, `.bak` recovery), pure logic extracted to a JUCE-free `GameLogic.h` with **Catch2 unit tests** pinning the [golden tables](../docs/specs/golden-tables.md), and the first committed **CMake build**. | `+ GameLogic.h, ProfileStore, Tests/, CMakeLists.txt` |
 
 Alongside the phases sits [`basic overview.rtf`](basic%20overview.rtf) — the original
 development-context note the prototype was built from (project overview, core concept,
@@ -61,7 +61,9 @@ are the **file names**, and the classes are named as below.
 | File | Class | What it does |
 | --- | --- | --- |
 | `PluginProcessor.{h,cpp}` | **`GamifiedEQAudioProcessor`** | JUCE `AudioProcessor`. Runs a `dsp::ProcessorChain<peaking IIR filter, Limiter>`. Phase 4: `setBoostParameters(freq, Q, gainDb)` hands a parameter set across a lock-free atomic boundary; the audio thread smooths toward it (~20 ms) and rebuilds coefficients allocation-free per block; `setBoostActive` ramps the wet mix (~15 ms) for click-free A/B. `get/setStateInformation` are **empty stubs** (no persistence yet). |
-| `XPManager.{h,cpp}` | **`XPManager`** (a `juce::Component`) | XP/level tracking + difficulty scaling. `addXP()`, `getXPProgress()`, `getCurrentLevel()`, and an `onLevelUp(newLevel, newBoostGain)` callback. `getXPThresholdForLevel` is the exponential `150 × r^(L−1)` wall; `getBoostGainForLevel` is the linear 18→0.5 dB ramp. Also paints the XP bar. |
+| `XPManager.{h,cpp}` | **`XPManager`** (a `juce::Component`) | XP/level tracking + difficulty scaling, wrapping the unit-tested `freqhunter::XpBank` and curve functions from `GameLogic.h` (exponential `150 × r^(L−1)` wall, linear 18→0.5 dB gain ramp). `addXP()`, `restoreState()` (profile restore), an `onLevelUp(newLevel, newBoostGain)` callback, and the XP-bar painting. |
+| `GameLogic.h` | **`freqhunter::*`** (header-only, JUCE-free) | The pure spec'd rules: octave-distance scoring + tiers, streak/multiplier, XP bank (roll-over/floor/L20 clamp), level curves, target RNG, profile data + max-XP merge. Pinned by `Tests/GameLogicTests.cpp` against the [golden tables](../docs/specs/golden-tables.md). |
+| `ProfileStore.{h,cpp}` | **`ProfileStore`** | The global progression profile ([app spec contract](../docs/specs/app.md#persistence--progression--locked)): schema-v1 JSON, read-merge-write saves with atomic rename, `.bak` fallback, corrupt-aside recovery, never-write-back for newer-schema files. |
 | `SpectrumComponent.{h,cpp}` | **`SpectrumComponent`** (`Component` + `Timer`) | Log-scale spectrum with hover-preview + click/drag guessing (`onGuessSubmitted(freq)`). Draws a Gaussian "bell" at the guess (`setPeakGainDB`, `setDifficultyMargin`), flashes it for feedback (`flashBell`), and can reveal the target (`revealTargetFrequency`). |
 | `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | HUD + game-state coordination: frequency slider, Submit button, score/streak/target/feedback labels, bypass toggle, debug "Next Level" button. Owns `generateNewTargetFrequency()` (Phase 4: the spec-locked draw — octave-uniform 30 Hz–18 kHz with 1/3-octave consecutive-target de-dup) and the per-round streak/score logic. |
 
@@ -81,9 +83,13 @@ throwaway — JUCE keeps the plugin shell and audio while Reflex++ takes over th
 
 The prototype predates several spec decisions; these are **known gaps**, not bugs:
 
-- **Persistence** is absent — `get/setStateInformation` are empty stubs, so XP/level
-  reset every session; the global, max-XP-merged JSON profile the
-  [app spec](../docs/specs/app.md) defines isn't built.
+- ✅ **Persistence** — built in Phase 4: `ProfileStore` implements the
+  [app spec](../docs/specs/app.md) contract (global schema-v1 `profile.json`,
+  read-merge-write with lexicographic max-XP merge, atomic-rename saves, `.bak`
+  fallback + corrupt-aside recovery, never-write-back for newer-schema profiles).
+  Save points: level-up, every 10 rounds, editor close. `get/setStateInformation`
+  stay empty by design — progression is global, not per-instance (the four
+  spec'd per-instance parameters aren't built yet).
 - **Difficulty mapping** is plain linear (Q and gain); the [DSP spec](../docs/specs/dsp.md)
   leaves the interpolation curve open (linear vs. eased).
 - ✅ **Target RNG** — fixed in Phase 4: the spec-locked octave-uniform draw over
@@ -96,7 +102,7 @@ The prototype predates several spec decisions; these are **known gaps**, not bug
 ## Known rough edges
 
 Bugs and frayed mechanics — in rough priority order. Items 1, 2, 4, and 5 were fixed in
-the Phase 3 source; items 7 and 8 in Phase 4; the rest remain open.
+the Phase 3 source; items 3, 7, and 8 in Phase 4; the rest remain open.
 
 1. ✅ **Fixed — drag no longer spams guess submission.** `mouseDown` / `mouseDrag` used to
    both fire `onGuessSubmitted`, so a single click-drag committed a guess on nearly every
@@ -108,8 +114,10 @@ the Phase 3 source; items 7 and 8 in Phase 4; the rest remain open.
    `onLevelUp`, which never fires for the *starting* level. The difficulty logic is now a
    shared `applyDifficultyForLevel` lambda called once at startup with `XPManager`'s
    level-1 (Q, gain) as well as on every level-up.
-3. **No persistence.** `get/setStateInformation` are empty — progression is lost on
-   reload (see divergences above).
+3. ✅ **Fixed (Phase 4) — persistence.** Progression survives reload via the global
+   profile (`ProfileStore`, see divergences above); per-instance plugin state
+   (`get/setStateInformation`) intentionally stays empty pending the spec'd
+   four-parameter tree.
 4. ✅ **Fixed — Score/Streak labels update.** `scoreLabel` and `streakLabel` were set once
    and never touched; they now refresh after each guess (score floored at 0, mirroring the
    XP economy).

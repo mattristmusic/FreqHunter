@@ -4,6 +4,8 @@
 #include "PluginProcessor.h"
 #include "SpectrumComponent.h"
 #include "XPManager.h"
+#include "GameLogic.h"
+#include "ProfileStore.h"
 
 class GamifiedEQAudioProcessorEditor  : public juce::AudioProcessorEditor
 {
@@ -39,36 +41,32 @@ private:
     // Feedback label for guess quality.
     juce::Label feedbackLabel;
 
-    // Game state variables:
-    int currentStreak = 0;
+    // Game state (the rules live in GameLogic.h):
+    freqhunter::Streak streak;
     int score = 0;
+
+    // Global progression profile (app.md -> persistence): loaded at editor
+    // open, merged-saved on level-up, every ~10 rounds, and at editor close.
+    ProfileStore profileStore;
+    freqhunter::ProfileData profile;
+    int roundsSinceSave = 0;
+
+    void syncProfileFromGame();
+    void saveProfile();
 
     // The active level's filter parameters (mirrored so a new round can re-send
     // the full parameter set to the processor).
     float currentQ    = 0.5f;
     float currentGain = 18.0f;
 
-    // Spec-locked target RNG (docs/specs/dsp.md -> target-frequency RNG):
-    // octave-uniform (log-uniform) over a tighter musical range, with
-    // consecutive-target de-duplication — redraw anything closer than 1/3 octave
-    // to the previous round's target (exactly 1/3 octave away is allowed).
+    // Spec-locked target RNG (docs/specs/dsp.md -> target-frequency RNG) —
+    // the draw itself is freqhunter::drawTarget; this wraps it with the
+    // system RNG and the previous-target memory.
     double generateNewTargetFrequency()
     {
-        const double minFreq = 30.0;
-        const double maxFreq = 18000.0;
-        const double minLog2 = std::log2 (minFreq);
-        const double maxLog2 = std::log2 (maxFreq);
-        const double deDupOctaves = 1.0 / 3.0;
-
-        auto& rng = juce::Random::getSystemRandom();
-        double freq = 0.0;
-        for (int attempt = 0; attempt < 64; ++attempt)   // bounded redraw, never spins
-        {
-            freq = std::exp2 (minLog2 + rng.nextDouble() * (maxLog2 - minLog2));
-            if (previousTargetFrequency <= 0.0
-                || std::abs (std::log2 (freq / previousTargetFrequency)) >= deDupOctaves)
-                break;
-        }
+        const double freq = freqhunter::drawTarget (
+            [] { return juce::Random::getSystemRandom().nextDouble(); },
+            previousTargetFrequency);
         previousTargetFrequency = freq;
         return freq;
     }
