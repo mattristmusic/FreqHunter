@@ -36,15 +36,23 @@ Three zones, cabinet-style — everything readable at a glance, no nested menus 
 └──────────────────────────────────────────────────────────┘
 ```
 
-> Note: the `STREAK x3 (1.5x)` readout is illustrative — whether the 1.5× shows live on
-> the *arming* round (vs. only from the next round) depends on the open streak-definition
-> question in the [gameplay spec](../../specs/gameplay.md#streak--multiplier).
+> Note: the `STREAK x3 (1.5x)` readout is correct as sketched — the streak rule is
+> 🔒 locked (June 2026): the 1.5× applies **from the arming round onward**, so it shows
+> live on the third correct guess ([gameplay spec](../../specs/gameplay.md#streak--multiplier)).
+>
+> ⚠️ **Bottom bar is stale — predates the locked input model.** The June 2026 lock is
+> **hover-preview + one-click commit on the scope** with **no separate COMMIT button**,
+> and audio plays continuously (no discrete AUDITION action) — see
+> [ux.md → controls](../../specs/ux.md#controls). Of the sketched buttons only
+> **BYPASS A/B** survives; the bottom zone needs a redesign pass (likely: bypass +
+> last-result readout + the gear/help corner). `TODO:` rework with the screen layouts below.
 
 ## Screens still to wireframe (TODO)
 
 - `TODO:` **Title / attract screen** — "insert coin" idle state.
-- `TODO:` **Reveal moment** — target shown, distance feedback (depends on the open
-  reveal-feedback question in the [UX spec](../../specs/ux.md)).
+- `TODO:` **Reveal moment** — 🔒 the verbosity is locked (June 2026): **vague** reveal —
+  target marker with rounded Hz over the boost bell, **no** ±cents readout
+  ([UX spec](../../specs/ux.md#open-questions)). Layout still to be drawn.
 - `TODO:` **Level-up banner** — full-screen takeover.
 - `TODO:` **Settings / source select** — host signal vs. pink noise + trim, without
   cluttering the cabinet layout.
