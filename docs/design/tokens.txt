@@ -1,0 +1,124 @@
+// FreqHunter — design tokens as a Reflex GLX stylesheet (the implemented
+// source of truth: when Figma and this file diverge, this file wins).
+//
+// Contract: docs/design/design-system.md → "Token export format". App sheets
+// pull this in via   include: ["tokens.txt"];   and inherit the role styles —
+// never restate raw values. Role-style names match the Figma styles 1:1.
+//
+// This file currently lives in docs/design/ (no Reflex target tree exists
+// yet); it moves to the app resource path (:res:FreqHunter/) at the day-1
+// JUCE+Reflex spike, unchanged.
+//
+// Palette (hex ↔ decimal-tuple join keys — see design-system.md → Palette):
+//   bg      #070612   7,6,18        near-black field
+//   bg2     #0d0a24   13,10,36      panels
+//   cyan    #19f0d4   25,240,212    primary phosphor accent
+//   magenta #ff2e88   255,46,136    MISS / alerts
+//   amber   #ffb627   255,182,39    values / CLOSE
+//   violet  #7b5cff   123,92,255    borders, structural glow
+//   green   #39ff14   57,255,20     PERFECT / success / insert-coin
+//   paper   #e9e6ff   233,230,255   primary text
+//   dim     #8a86b8   138,134,184   secondary text
+
+// ---- Type ramp (bundle these as :res: font assets at the spike) ----------
+
+@Font display:                            // Press Start 2P — HUD/cabinet type
+{
+    path: ":res:FreqHunter/fonts/PressStart2P-Regular.ttf";
+    size: 16;
+};
+
+@Font readout:                            // VT323 — big numerics, badges
+{
+    path: ":res:FreqHunter/fonts/VT323-Regular.ttf";
+    size: 28;
+};
+
+@Font body:                               // Space Mono — body copy
+{
+    path: ":res:FreqHunter/fonts/SpaceMono-Regular.ttf";
+    size: 13;
+};
+
+// ---- Surface roles --------------------------------------------------------
+
+AppField:                                 // the cabinet background
+{
+    bg: Fill(colour: 7,6,18);             // bg #070612
+};
+
+PanelCard:                                // cards / drawer panels
+{
+    bg: Fill(colour: 13,10,36),           // bg2 #0d0a24
+        Border(width: 1; colour: 123,92,255);   // violet #7b5cff
+};
+
+// ---- Text roles ------------------------------------------------------------
+// Tier roles: colour is decoration on the tier WORD — never the only signal
+// (design-system.md → palette audit; the words ship with the colours).
+
+HUDLabel:                                 // top-bar labels
+{
+    fg: Text(font: display; colour: 233,230,255);   // paper #e9e6ff
+};
+
+HUDValue:                                 // XP / score numerics
+{
+    fg: Text(font: readout; colour: 255,182,39);    // amber #ffb627
+};
+
+BodyText:
+{
+    fg: Text(font: body; colour: 233,230,255);      // paper #e9e6ff
+};
+
+DimText:                                  // secondary copy (AA on bg and bg2)
+{
+    fg: Text(font: body; colour: 138,134,184);      // dim #8a86b8
+};
+
+TierPerfect: { fg: Text(font: display; colour: 57,255,20);   };  // green   #39ff14
+TierGood:    { fg: Text(font: display; colour: 25,240,212);  };  // cyan    #19f0d4
+TierClose:   { fg: Text(font: display; colour: 255,182,39);  };  // amber   #ffb627
+TierMiss:    { fg: Text(font: display; colour: 255,46,136);  };  // magenta #ff2e88
+
+// ---- Scope roles -----------------------------------------------------------
+// Phosphor glow is built from coloured Shadow / additive canvas geometry —
+// Reflex has no glow/bloom primitive (design-system.md → surface treatments).
+
+ScopeTrace:                               // the glowing spectrum trace
+{
+    // Drawn in a Canvas; trace colour cyan #19f0d4 (25,240,212), glow via
+    // Shadow(width acts as blur radius) in the same hue.
+};
+
+Crosshair:                                // guess bell / crosshair — cyan, 1:1
+{
+    // No transition on position: the crosshair never eases (motion rules).
+};
+
+// ---- Motion tokens ---------------------------------------------------------
+// Canonical values: design-system.md → "Motion & juice" (playtest-mined).
+// Stylesheet-animatable ones use transition + @State; the rest (shake, bloom,
+// XP charge) are clock-driven via &name bindings in code.
+//
+//   motion.press        0.10–0.12 s   button hover/press (transition: below)
+//   motion.pop          0.18 s        result banner pop  (transition + @State)
+//   motion.shake        0.32 s        clock-driven, ±2–4 px, once, × juiceScale
+//   motion.bloomDecay   0.45 s        clock-driven scope flash decay
+//   motion.xpFill       0.50 s        clock-driven, fast-out soft settle
+//   motion.levelUpDelay 0.70 s        sequencing, code-side
+//   motion.banner       ~2 s          level-up hold, any input skips
+//   motion.blink        1.1 s         hard 2-step insert-coin blink
+
+ButtonFace:                               // e.g. BYPASS A/B
+{
+    inherit: PanelCard;
+    fg: Text(font: display; colour: 233,230,255);
+    transition: 0.12;                     // motion.press
+    @State hover:
+    {
+        bg: Fill(colour: 13,10,36),
+            Border(width: 1; colour: 25,240,212);   // cyan focus ring + glow
+    };
+};

@@ -10,13 +10,14 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 
 > ⚠️ **Current state: early JUCE prototype + spec.** The repository contains a working
 > **JUCE prototype** under [`prototype/`](prototype/) — incremental phase snapshots
-> (Phase 0 → Phase 3) of the EQ-game C++: `GamifiedEQAudioProcessor`, `XPManager`,
-> `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`. It is **source-only**: no build
-> system (`.jucer` / `CMakeLists.txt`) is committed, so it does **not** build as-is — the
-> `Source/` files have to be dropped into a JUCE project to compile. The **hybrid
-> JUCE + Reflex++ target stack and most documented systems are still spec-only**; the
-> prototype is the migration starting point, not the shipping app. Before referencing a
-> class as "present," check whether it actually exists in `prototype/` or is still a spec name.
+> (Phase 0 → Phase 4) of the EQ-game C++: `GamifiedEQAudioProcessor`, `XPManager`,
+> `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`. **Phase 4 (Spec Alignment) has
+> a committed CMake build** (fetches JUCE; VST3/AU/Standalone — see
+> [Development workflow](#development-workflow)); phases 0–3 are historical source-only
+> snapshots. The **hybrid JUCE + Reflex++ target stack and most documented systems are
+> still spec-only**; the prototype is the migration starting point, not the shipping
+> app. Before referencing a class as "present," check whether it actually exists in
+> `prototype/` or is still a spec name.
 
 ### Repository contents
 
@@ -25,7 +26,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `README.md` | Entry point: pitch, status, and links into the docs. |
 | `CLAUDE.md` | This file. |
 | `Reflex++.pdf` | **Vendor API reference for Reflex++** (the target-stack UI framework). The authority for verifying any `Reflex::`/`GLX::`/`Data::`/`Async::`/`System::` symbol a spec cites. Open in a PDF viewer, or `pdftotext -layout` it for searching. |
-| `prototype/` | **JUCE prototype (source-only).** Phase snapshots 0 → 3 of the EQ-game C++ (`GamifiedEQAudioProcessor`, `XPManager`, `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`). No build system committed. See [`prototype/README.md`](prototype/README.md). |
+| `prototype/` | **JUCE prototype.** Phase snapshots 0 → 4 of the EQ-game C++ (`GamifiedEQAudioProcessor`, `XPManager`, `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`). **Phase 4 builds via CMake**; phases 0–3 are source-only history. See [`prototype/README.md`](prototype/README.md). |
 | `docs/README.md` | Docs index / table of contents. |
 | `docs/overview.md` | **The design source of truth** (Markdown): concept, game loop, scoring, difficulty, decisions. |
 | `docs/design-principles.md` | The **decision lens**: design hierarchy, player journey, retention loops, archetypes, the "one more round?" test. |
@@ -39,10 +40,11 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `docs/specs/monetization.md` | Business model (🔒 **free-to-play**, locked): the full core BOOST game is free; revenue is a one-time unlock for **additional modes** (flagship **CUT**) + optional cosmetics, with a **free leaderboard** for stickiness. Rejected mechanics + remaining open questions. Not v1. |
 | `docs/specs/licensing.md` | Entitlement mechanism: how a copy is unlocked (free core / trial / **modes-unlocked**) via **IndieKey**; license state stored separately from progression. Owns the entitlement contract other specs link to. |
 | `docs/specs/testing.md` | Verification strategy: unit tests (scoring/curve math), DSP correctness, real-time-safety checks, plugin validators, regression. |
+| `docs/specs/golden-tables.md` | Frozen curve reference data (ruleset v1): per-level XP/Q/gain values the unit tests pin against. |
 | `docs/specs/telemetry.md` | Curve-tuning metrics (guess-error/tier/time-to-commit/drop-off) to retune the fixed curve toward flow — explicitly **not** runtime DDA. Spec stage. |
 | `docs/design/design-system.md` | Palette, typography, motion, visual language. Design tooling is **Figma**; these tokens are the canonical Figma↔Reflex hand-off contract. |
 | `docs/design/wireframes/README.md` | Screen layouts (ASCII sketch + TODO for images). |
-| `docs/pitch/freq_hunter_spec.html` | The original self-contained styled HTML pitch deck (v0.2). Kept as the presentation artifact. |
+| `docs/pitch/freq_hunter_spec.html` | The self-contained styled HTML pitch deck (v0.3 — refreshed June 2026 to match the locked specs). The presentation artifact. |
 | `docs/playtests/` | **Interactive browser playtest harnesses** (Web Audio + canvas, no build) for the spec's "feel" questions — guess input, reveal verbosity, miss penalty, round timing, streak rule — **all five signed off June 2026** and locked into the specs; the toggle panel was removed after sign-off, so the harness plays the locked rules only. Decision-driving probes, **not** the shipping app. The main rig (`freqhunter-ux.html`) moved here from `prototype/`. |
 
 When the product design is in question, **read `docs/overview.md`** (and the relevant
@@ -120,14 +122,22 @@ for plugin distribution were confirmed directly with the Reflex team (June 2026)
 - Push with `git push -u origin <branch-name>`.
 - Do **not** open a pull request unless the user explicitly requests one.
 
-### Building the prototype / when the full project lands
+### Building the prototype
 
-A JUCE prototype lives under `prototype/` but is **source-only** — no `CMakeLists.txt` /
-`.jucer` is committed, so there are **no build/test/run commands yet**. To compile a phase,
-drop its `Source/` files into a JUCE project (Projucer or CMake) that links the JUCE modules
-the code `#include`s (`juce_dsp`, etc.). The phases are incremental snapshots, not a single
-buildable tree — treat **Phase 3** as the latest. When a real build system is committed,
-document the actual build/test/run commands here, replacing this note.
+**Phase 4 (Spec Alignment) is the buildable, latest phase.** From
+`prototype/Phase 4 Spec Alignment/`:
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release   # first configure fetches JUCE (network)
+cmake --build build
+```
+
+Artifacts: `build/FreqHunter_artefacts/Release/` — VST3 (all platforms), AU (macOS),
+Standalone. Linux needs the usual JUCE dev packages (see
+[`prototype/README.md`](prototype/README.md#building-phase-4)). `build/` is git-ignored.
+No tests are wired up yet ([testing spec](docs/specs/testing.md) defines the plan;
+[golden tables](docs/specs/golden-tables.md) hold the reference values). Phases 0–3
+are source-only historical snapshots — don't add build files to them.
 
 - Keep the **DSP Core real-time-safe**: no allocations, locks, logging, or blocking calls
   on the audio thread. Move spectrum analysis and any I/O to async workers off the audio thread.
@@ -148,8 +158,8 @@ document the actual build/test/run commands here, replacing this note.
   modes, risk/reward) are **future**, not v1. The v1 spine is the fixed-loop game with a
   **fixed, hand-tuned 20-level difficulty curve** — runtime adaptive difficulty (DDA) was
   considered and dropped. Don't reintroduce it or pull future systems into v1 without asking.
-- **Don't invent project structure.** A JUCE prototype exists under `prototype/` (source-only
-  phase snapshots), but the hybrid JUCE + Reflex++ target tree does **not** exist yet. Verify
+- **Don't invent project structure.** A JUCE prototype exists under `prototype/` (phase
+  snapshots; Phase 4 builds), but the hybrid JUCE + Reflex++ target tree does **not** exist yet. Verify
   what's actually in `prototype/` before referencing a class — the prototype's real names are
   `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor` / `XPManager` / `SpectrumComponent`
   (the spec's `PluginProcessor` / `PluginEditor` are the conceptual roles, and the file names).

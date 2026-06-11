@@ -54,10 +54,11 @@ well-understood, and already proven in the prototype.
 > **Prototype baseline (as built):** the JUCE prototype builds the band with
 > `makePeakFilter` (RBJ biquad) wrapped in a `ProcessorDuplicator`, followed by a
 > **`juce::dsp::Limiter` at a 0 dB threshold** as the *primary* clip catch for the large
-> low-level boosts (up to +18 dB at level 1). One stereo band; coefficients are rebuilt
-> on every target/level change. Two things to fix on migration: (1) parameter changes are
-> **not yet smoothed** — round and source transitions can click (see below); (2) the
-> always-on limiter should be replaced by input gain staging + a safety-net limiter.
+> low-level boosts (up to +18 dB at level 1). One band; coefficients are rebuilt
+> on every target/level change. Of the two migration fixes flagged here: (1) parameter
+> smoothing is **done in Phase 4** (Spec Alignment — smoothed coefficients + a wet-mix
+> bypass ramp, lock-free UI→audio hand-off); (2) the always-on limiter still needs
+> demoting behind input gain staging + a safety-net role.
 
 ## Filter-type expansion (paid modes) — post-v1
 
@@ -122,15 +123,15 @@ Each paid mode hides a different filter. All are standard biquads except the COM
 `TODO:` (playtest) pick whether to keep plain octave-uniform or layer a fixed perceptual
 curve, and lock the exact range bounds / taper shape from playtest feedback.
 
-> **Prototype baseline (as built — diverges from the above, fix on migration):** the
-> prototype draws **content-blind** over 20 Hz–20 kHz: a uniform random is **squared**
-> (`rand²`) before mapping onto the log axis — biasing targets toward **low**
-> frequencies — and any draw landing in **20–50 Hz is rejected 50 % of the time**. No
-> consecutive-target de-duplication. The v1 spec **drops** both hacks: the `rand²`
-> low-bias gives way to the octave-uniform base, and the 20–50 Hz coin-flip gives way to
-> a clean tighter lower bound. Being content-blind, the prototype already satisfies the
+> **Prototype baseline:** through Phase 3 the prototype drew **content-blind** over
+> 20 Hz–20 kHz with a `rand²` **low-frequency bias** and a 50 % rejection of 20–50 Hz
+> draws, and no consecutive-target de-duplication. **Phase 4 (Spec Alignment) implements
+> the locked draw above** — octave-uniform over 30 Hz–18 kHz with the 1/3-octave de-dup —
+> dropping both old hacks. Being content-blind, the prototype satisfies the
 > seed-determinism / anti-cheat constraint below (it never inspects the signal) — a
-> concrete instance of **Approach A**, not the content-aware strategies.
+> concrete instance of **Approach A**, not the content-aware strategies. (It still uses
+> the system RNG, not a per-round seed — the seeded pure-function form is a
+> [migration item](app.md#game--dsp-control-contract).)
 
 ### Selection strategy — design space (Experimental)
 
@@ -383,7 +384,11 @@ Three distinct transitions must be click-free; each wants a different primitive:
   uses the same equal-power ramp.
 
 All ramps are pre-sized and allocation-free (see [Real-time safety](#real-time-safety-non-negotiable)).
-The prototype does **none** of this yet (hard swaps) — it's the top migration fix.
+**Prototype status:** Phase 4 (Spec Alignment) implements the first two — smoothed
+coefficient parameters (~20 ms, rebuilt per block via allocation-free
+`ArrayCoefficients`) and a ~15 ms wet-mix ramp for the boost on/off A/B, with a
+lock-free atomic parameter hand-off from the UI thread. The **source-switch
+crossfade** lands with the pink-noise source itself (not yet in the prototype).
 
 ## Spectrum analysis → UI
 
@@ -425,9 +430,9 @@ The DSP Core runs on the audio thread. On that thread:
 
 - **Mono vs. stereo — support both.** The band is dual-mono (one coefficient set per
   channel), so mono and stereo are the same code path with a different channel count. No
-  upmix, no downmix; process whatever channels the host gives us. The prototype is
-  stereo-only (`isBusesLayoutSupported` rejects non-stereo) — relax this to also accept
-  mono on migration.
+  upmix, no downmix; process whatever channels the host gives us. (Phases ≤ 3 were
+  stereo-only; Phase 4's `isBusesLayoutSupported` accepts mono and stereo, input
+  matching output.)
 - **Sample-rate changes — recompute coefficients.** Filter coefficients are the only
   rate-dependent state; rebuild them (and the FFT sizing) on every `prepareToPlay`/spec
   change. Targets are stored in Hz, so the hidden target survives a rate change unmoved.

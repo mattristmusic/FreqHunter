@@ -26,9 +26,11 @@ stylesheet chapter, June 2026). It is what the
 [roadmap's day-4 "live-tune via stylesheet hot reload"](../roadmap.md#to-pitch--7-days)
 runs on.
 
-- **The token file is a Reflex GLX stylesheet — `tokens.txt`, checked into Git** as the
-  implemented source of truth. Reflex stylesheets compose via
-  `include: ["tokens.txt", …];`, so the app sheet(s) include it and never restate values.
+- **The token file is a Reflex GLX stylesheet — [`tokens.txt`](tokens.txt), checked into
+  Git** as the implemented source of truth (committed beside this doc; it moves to the
+  `:res:FreqHunter/` resource tree at the day-1 spike, unchanged). Reflex stylesheets
+  compose via `include: ["tokens.txt", …];`, so the app sheet(s) include it and never
+  restate values.
 - **Tokens are *role styles*, not raw constants.** The reference documents **no named
   colour-constant / variable mechanism** in stylesheets — colours are literal RGB tuples
   (`colour: 25,240,212`), and reuse happens through **base styles + `inherit:`**,
