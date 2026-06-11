@@ -185,8 +185,9 @@ makes moot.
   [profile JSON](app.md#persistence--progression--locked) so it can't be spoofed by editing
   the save file. *Earned* cosmetics may live with progression; *purchased* mode/cosmetic
   entitlement does not. (This spec owns **what's sold vs. free**; licensing only enforces it.)
-  **Distribution channel** (direct vs. marketplace) drives revenue share and interacts with
-  the ❓ **Reflex licensing** question — still to be decided together (Q7).
+  **Distribution channel** (direct vs. marketplace) drives revenue share and is still to
+  be decided (Q7); the **Reflex licensing** terms it interacted with are ✅ resolved
+  (June 2026, confirmed directly with the Reflex team — see [app spec](app.md)).
 - **`server-database.md` leaderboard role — elevated.** **Applied:** the free competitive
   board is no longer just a post-pitch nicety — in the free-to-play model it is the
   **stickiness engine and conversion funnel** for the free base. Flagged in
@@ -218,8 +219,8 @@ makes moot.
 6. **Ads:** confirm rejected even as a free-core funding source? (Recommended: yes, reject —
    funded by paid modes instead.)
 7. **Distribution channel & pricing:** direct sale vs. marketplace (revenue share), and the
-   **mode-unlock price** (and any cosmetic price points) — decide alongside **Reflex
-   licensing terms** ([app spec](app.md)).
+   **mode-unlock price** (and any cosmetic price points) — the **Reflex licensing terms**
+   this once waited on are ✅ resolved ([app spec](app.md)).
 8. **Regulatory posture:** confirm we stay clear of randomized-reward regulation by
    rejecting gacha/loot boxes (the table already does — this is a sign-off, not a design).
 

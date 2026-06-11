@@ -214,12 +214,13 @@
     <div class="kicker">Insert Coin <span class="blink">_</span></div>
     <h1 class="title">FREQ<br>HUNTER</h1>
     <div class="subtitle">▸ a gamified EQ ear-training plugin</div>
-    <p class="lede">Train your ears like an arcade cabinet trains your reflexes. The plugin hides an EQ boost at a secret frequency — you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-broader, ever-subtler targets.</p>
+    <p class="lede">Train your ears like an arcade cabinet trains your reflexes. The plugin hides an EQ boost at a secret frequency — you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower, ever-subtler targets.</p>
     <div class="badges">
       <span class="badge c">VST3 / AU / AUv3 / CLAP</span>
       <span class="badge m">JUCE prototype → Reflex++</span>
       <span class="badge a">GPU-native UI</span>
       <span class="badge">C++ single stack</span>
+      <span class="badge a">prototype builds today · playtested · zero open questions</span>
     </div>
   </div>
 </header>
@@ -241,9 +242,9 @@
         <li>Logarithmic spectrum on screen</li>
       </ul></div>
       <div class="card"><h4>3 · GUESS</h4><ul>
-        <li>Click / drag on the spectrum</li>
+        <li>Hover the spectrum — a bell previews the guess</li>
         <li>Crosshair snaps to a frequency</li>
-        <li>Commit to lock the answer</li>
+        <li>One click locks it in (drag-and-drop on touch)</li>
       </ul></div>
       <div class="card"><h4>4 · SCORE</h4><ul>
         <li>Distance in octaves → XP</li>
@@ -286,7 +287,7 @@
       </ul></div>
     </div>
     <h3>HUD layout</h3>
-    <p class="dim">Top bar: LEVEL · XP BAR · SCORE · STREAK. Center: the spectrum scope (the playfield). Bottom: AUDITION / BYPASS / COMMIT controls + the last-round result readout. Everything reads at a glance, cabinet-style — no nested menus mid-round.</p>
+    <p class="dim">Top bar: LEVEL · XP BAR · SCORE · STREAK. Center: the spectrum scope (the playfield — a click on it <em>is</em> the commit). Bottom: the BYPASS A/B button + the last-round result readout + a gear/help corner. Everything reads at a glance, cabinet-style — no nested menus mid-round.</p>
   </div>
 </section>
 
@@ -302,15 +303,15 @@
       <div class="tier t4"><span class="lab">MISS</span><span class="xp">−5</span><span class="cond">beyond 1 octave</span></div>
     </div>
     <h3>Streak bonus</h3>
-    <p class="dim">Three correct guesses in a row arms a <strong>1.5× multiplier</strong> on all subsequent XP until you miss. The combo counter is front-and-center HUD candy — it's the thing that keeps "one more round" going.</p>
+    <p class="dim">Three correct guesses in a row arms a <strong>1.5× multiplier</strong> on all subsequent XP until you miss — applied from the arming round onward, and any non-MISS tier counts (CLOSE keeps a streak alive). The combo counter is front-and-center HUD candy — it's the thing that keeps "one more round" going.</p>
 
     <h2 style="margin-top:48px">Difficulty Progression</h2>
-    <p>Twenty levels. Two knobs get cranked as you climb: the filter gets <strong>broader</strong> (no clear pitch to localize) and <strong>quieter</strong> (harder to even hear), while the XP wall rises exponentially.</p>
+    <p>Twenty levels. Two knobs get cranked as you climb: the filter gets <strong>narrower</strong> (an ever-finer needle to find) and <strong>quieter</strong> (harder to even hear), while the XP wall rises exponentially.</p>
     <table class="tbl">
       <tr><th>Parameter</th><th>Level 1</th><th>Level 20</th><th>Effect on player</th></tr>
-      <tr><td>Q factor</td><td>5.0 (narrow)</td><td>0.5 (wide)</td><td>Narrow rings as a clear pitch (easy); wide is a featureless tilt — harder to pinpoint</td></tr>
+      <tr><td>Q factor</td><td>0.5 (wide)</td><td>5.0 (narrow)</td><td>Wide + loud is an obvious lift (easy); narrow + quiet is a faint surgical resonance — a needle in the spectrum</td></tr>
       <tr><td>Boost gain</td><td>18 dB</td><td>0.5 dB</td><td>Coloration gets subtle — harder to detect at all</td></tr>
-      <tr><td>XP to advance</td><td>~300</td><td>~4000</td><td>Exponential wall — mastery takes real reps</td></tr>
+      <tr><td>XP to advance</td><td>150</td><td>2500</td><td>Exponential wall — mastery takes real reps (retuned down after early playtests)</td></tr>
     </table>
     <p class="dim" style="margin-top:14px">Curve note for the pitch: interpolate Q and gain per-level (linear or eased) so the difficulty ramp feels smooth rather than stepped. Worth A/B-testing the easing during workshop.</p>
   </div>
@@ -320,7 +321,7 @@
   <div class="wrap">
     <span class="sec-num">04 / FULL-STACK METHODOLOGY</span>
     <h2>The Migration Path</h2>
-    <p>You already have a working JUCE prototype. Reflex++ is explicitly modular and ships a <strong>JUCE integration path</strong>, so we don't throw anything away — we adopt Reflex incrementally. JUCE keeps owning the plugin shell and audio lifecycle; Reflex takes over the UI with a GPU-native, hot-reloadable stack.</p>
+    <p>The JUCE prototype is real and <strong>builds from a committed CMake tree</strong> (Phase 4: VST3 / AU / Standalone) — with the spec-locked target RNG and click-free parameter smoothing already implemented. Reflex++ is explicitly modular and ships a <strong>JUCE integration path</strong>, so we don't throw anything away — we adopt Reflex incrementally. JUCE keeps owning the plugin shell and audio lifecycle; Reflex takes over the UI with a GPU-native, hot-reloadable stack.</p>
 
     <h3>Layered stack</h3>
     <div class="stack">
@@ -340,7 +341,7 @@
       <div class="card"><h4>GPU UI, NO WEBVIEW</h4><ul>
         <li>Glow, scanlines, scope = cheap on GPU</li>
         <li>One set of state, not two</li>
-        <li>~2.5 MB binary footprint</li>
+        <li>Small binaries, low memory (measure at first link)</li>
       </ul></div>
       <div class="card"><h4>DATA-DRIVEN STATE</h4><ul>
         <li>PropertySet → JSON serialization built in</li>
@@ -381,7 +382,7 @@
     <p class="dim">Detection logic is source-agnostic: both paths hit one filter, so the game doesn't care where the audio came from. Pink is the default carrier; white noise is a possible later "easy mode" (brighter = high-freq targets easier).</p>
 
     <h3>Persistence &amp; progression</h3>
-    <p>Progression is <strong>global across instances</strong>, not per-session. XP, level, and streak live in a single user-level profile rather than baked into each plugin instance's state.</p>
+    <p>Progression is <strong>global across instances</strong>, not per-session. XP and level live in a single user-level profile rather than baked into each plugin instance's state (the streak is heat-of-the-moment candy — it resets per session, never saved).</p>
     <div class="stack">
       <div class="layer a"><div class="lname">v1 · Local global profile</div><div class="ldesc">One JSON profile in an app-support directory, read/written by every instance via Reflex Data PropertySet → JSON. "Your XP follows you everywhere." Reconcile on save (max-XP merge) so two open instances can't lose progress.</div></div>
       <div class="layer r"><div class="lname">Next · Online leaderboard</div><div class="ldesc">Server + DB + API, called via System::HttpConnection inside an Async::Worker (→ JSON). Unique usernames, score submission, ranked board. Sketched below as the milestone after pitch.</div></div>
@@ -399,7 +400,7 @@ embedAndTrackSize(window);
 GLX::Object&amp; CreateReflexView() {
     return BuildFreqHunterHUD();   <span class="cmt">// scope + HUD + controls</span>
 }</code></pre>
-    <p class="dim">Reflex links as <code>ReflexTargetLibrary</code> for apps that supply their own entry point — which is exactly the case when JUCE owns <code>main</code>. The DSP pushes spectrum data to the GLX scope via a property; the scope's draw lambda reads it on redraw.</p>
+    <p class="dim">Reflex links as <code>ReflexTargetLibrary</code> for apps that supply their own entry point — which is exactly the case when JUCE owns <code>main</code>. The DSP pushes spectrum data to the GLX scope via a property; the scope's draw lambda reads it on redraw. (Snippet symbols come from the Reflex JUCE tutorial — the API reference confirms the library-mode JUCE path; the exact symbols get pinned against headers in the day-1 spike.)</p>
   </div>
 </section>
 
@@ -434,10 +435,10 @@ GLX::Object&amp; CreateReflexView() {
         <li>Lightweight registration + auth</li>
         <li>Profanity filter on names</li>
       </ul></div>
-      <div class="card"><h4>ANTI-CHEAT</h4><ul>
+      <div class="card"><h4>ANTI-CHEAT (DECIDED)</h4><ul>
         <li>XP is computed client-side → spoofable</li>
-        <li>Robust path: submit round seed + guesses, recompute server-side</li>
-        <li>Decide this BEFORE designing the submit payload</li>
+        <li>Submit (seed + guesses); server recomputes the score</li>
+        <li>Ranked runs force the pink-noise carrier, so every round is seed-reproducible</li>
       </ul></div>
       <div class="card"><h4>PRIVACY / LEGAL</h4><ul>
         <li>Usernames = stored user data</li>
@@ -452,23 +453,59 @@ GLX::Object&amp; CreateReflexView() {
   </div>
 </section>
 
+<section id="business">
+  <div class="wrap">
+    <span class="sec-num">07 / BUSINESS MODEL — LOCKED</span>
+    <h2>Free-to-Play, Skill-Honest</h2>
+    <p>The full core game is the acquisition engine; the catalog of <strong>additional filter-type modes</strong> is the revenue. Every mode sold is simultaneously more game <em>and</em> more ear-training — content and product value are the same thing.</p>
+    <div class="grid two">
+      <div class="card"><h4>THE FREE CORE</h4><ul>
+        <li>The complete BOOST game — all 20 levels, free</li>
+        <li>Free competitive leaderboard + daily seed = the stickiness engine</li>
+        <li>Play-formats (Speed Run) stay free</li>
+      </ul></div>
+      <div class="card"><h4>THE PAID UNLOCK</h4><ul>
+        <li>One-time purchase unlocks all additional modes</li>
+        <li>Flagship: <strong>CUT</strong> (hear the dip, not the bump)</li>
+        <li>Then shelves, passes, and the multi-band COMBO "final boss"</li>
+        <li>Optional cosmetics (scope/HUD themes) on top</li>
+      </ul></div>
+      <div class="card"><h4>GUARDRAILS</h4><ul>
+        <li>No subscriptions, no ads, no loot boxes</li>
+        <li>Nothing sold ever shortcuts skill or progression</li>
+        <li>Entitlement stored apart from the save file — can't be spoofed by editing progression</li>
+      </ul></div>
+      <div class="card"><h4>WHY IT WORKS</h4><ul>
+        <li>The free core proves the training value before any ask</li>
+        <li>Each mode is a distinct ear skill — a real catalog, not DLC filler</li>
+        <li>The board keeps free players in the funnel</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
 <section id="open">
   <div class="wrap">
-    <span class="sec-num">07 / DECISIONS &amp; OPEN QUESTIONS</span>
+    <span class="sec-num">08 / DECISIONS — ALL LOCKED</span>
     <h2>State of Play</h2>
+    <p class="dim">Nothing below is a guess. The five interaction "feel" questions were settled by an <strong>interactive browser playtest harness</strong> with formal sign-off (June 2026); the rest by owner decision or direct confirmation with the vendor. Zero open questions remain at the headline level.</p>
     <div class="decided"><span class="tick">LOCKED</span><b>Audio source —</b> user's own signal is primary; internal pink-noise generator as a selectable source that <b>replaces</b> the host signal. Same filter path, click-free switching, own trim.</div>
     <div class="decided"><span class="tick">LOCKED</span><b>Persistence —</b> global across instances. v1 is a local JSON profile (max-XP merge on save); online leaderboard with usernames is the post-pitch milestone above.</div>
-    <div class="open"><b>Guess input —</b> single click-to-commit, or drag-to-confirm with a hold? Drag gives a "scrubbing for it" feel that suits the arcade vibe.</div>
-    <div class="open"><b>Reveal feedback —</b> show exact target frequency + your distance in cents, or keep it vague to push pure ear training? Lean toward showing it — it teaches.</div>
-    <div class="open"><b>Negative XP —</b> the −5 miss penalty: keep it, or does losing XP feel punishing enough to kill the loop? Worth play-testing both.</div>
-    <div class="open"><b>Reflex licensing —</b> confirm terms for plugin distribution before committing the stack. Flag for the pitch.</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>Guess input —</b> hover-preview + <b>one-click commit</b> on desktop; drag-and-drop on touch. Confirmed by the June 2026 playtest.</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>Reveal feedback —</b> <b>vague</b> for the core loop: target marker + rounded Hz, no ±cents readout. The hidden-target variant is reserved for the competitive format. (June 2026 playtest.)</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>Negative XP —</b> the <b>−5 miss penalty stays</b>, floored at 0 within a level — playtested as motivating, not punishing. (June 2026 playtest.)</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>Round timing —</b> the core loop is <b>untimed</b>; clock pressure belongs only to the opt-in Speed Run challenge format. (June 2026 playtest.)</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>Streak rule —</b> any non-MISS tier counts (CLOSE keeps a streak alive); flat 1.5× from the arming round. (June 2026 playtest.)</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>Q direction —</b> ascending with level (0.5 → 5.0, wide → narrow), as the prototype built it. (Owner decision, June 2026.)</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>Business model —</b> free-to-play: the full BOOST game is free; one-time unlock for additional modes (flagship CUT) + optional cosmetics; the leaderboard stays free.</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>Reflex licensing —</b> terms for plugin distribution confirmed directly with the Reflex team. (June 2026.)</div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
     <div class="ins">▶ INSERT COIN TO CONTINUE ◀</div>
-    <p>FREQ HUNTER · gamified EQ ear-training plugin · spec v0.2 · workshop draft</p>
+    <p>FREQ HUNTER · gamified EQ ear-training plugin · spec v0.3 · refreshed to the locked decisions, June 2026</p>
   </div>
 </footer>
 </body>

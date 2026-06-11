@@ -1,9 +1,10 @@
 # FreqHunter — Documentation
 
 This is the documentation tree for **FreqHunter**, a gamified EQ ear-training audio
-plugin. An early **JUCE prototype** exists under [`prototype/`](../prototype/) (source
-only, no build system); these documents define the product it's migrating toward — the
-hybrid JUCE + Reflex++ stack and most systems remain spec-only.
+plugin. An early **JUCE prototype** exists under [`prototype/`](../prototype/) (Phase 4
+builds via CMake; earlier phases are source-only snapshots); these documents define the
+product it's migrating toward — the hybrid JUCE + Reflex++ stack and most systems
+remain spec-only.
 
 ## How the docs are organized
 
@@ -21,10 +22,11 @@ hybrid JUCE + Reflex++ stack and most systems remain spec-only.
 | [specs/monetization.md](specs/monetization.md) | Business model (🔒 free-to-play): free core BOOST game, paid additional modes (CUT) as the revenue spine, optional cosmetics, free leaderboard for stickiness; rejected mechanics; remaining open questions. Not v1. |
 | [specs/licensing.md](specs/licensing.md) | Entitlement mechanism: how a copy is unlocked (free core / trial / modes-unlocked) via IndieKey; where license state is stored (separate from progression). |
 | [specs/testing.md](specs/testing.md) | Verification strategy: unit tests for scoring/curve math, DSP correctness, real-time-safety checks, plugin validators, regression. |
+| [specs/golden-tables.md](specs/golden-tables.md) | Frozen reference values (ruleset v1) for the XP/Q/gain curves — what the unit tests pin against. |
 | [specs/telemetry.md](specs/telemetry.md) | Curve-tuning metrics: guess-error/tier/time-to-commit/drop-off to tune the fixed curve (not runtime DDA). Spec stage. |
 | [design/design-system.md](design/design-system.md) | Visual design system: palette, typography, motion, component language. |
 | [design/wireframes/README.md](design/wireframes/README.md) | Screen-by-screen wireframes. |
-| [pitch/freq_hunter_spec.html](pitch/freq_hunter_spec.html) | The original styled HTML pitch deck (spec v0.2). Kept as the presentation artifact. |
+| [pitch/freq_hunter_spec.html](pitch/freq_hunter_spec.html) | The styled HTML pitch deck (spec v0.3 — refreshed June 2026 to match the locked specs). The presentation artifact. |
 | [playtests/README.md](playtests/README.md) | Interactive browser playtest harnesses for the spec's "feel" questions (Web Audio + canvas, no build) — **all five signed off June 2026**; the harness now plays the locked rules. Decision-driving probes — not the shipping app. |
 
 ## Source of truth & conventions

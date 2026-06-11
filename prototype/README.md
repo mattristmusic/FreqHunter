@@ -1,11 +1,12 @@
 # prototype/ — JUCE prototype
 
-> **Status: source-only.** This folder holds the **existing JUCE prototype** of the
-> EQ-hunting game — the starting point the [specs](../docs/specs/) describe migrating
-> toward a hybrid **JUCE + Reflex++** stack. It is **C++ source only**: there is **no
-> build system here** (no `.jucer` / `CMakeLists.txt`), so it does not build as-is. To
-> compile, drop a phase's `Source/` files into a JUCE project that links the modules the
-> code `#include`s (`juce_dsp`, etc.).
+> **Status: Phase 4 builds; earlier phases are source-only snapshots.** This folder
+> holds the **JUCE prototype** of the EQ-hunting game — the starting point the
+> [specs](../docs/specs/) describe migrating toward a hybrid **JUCE + Reflex++** stack.
+> **`Phase 4 Spec Alignment/` has a committed `CMakeLists.txt`** (fetches JUCE, builds
+> VST3 + AU + Standalone — see [Building](#building-phase-4)); phases 0–3 remain
+> historical source-only snapshots (to compile one, drop its `Source/` files into a
+> JUCE project that links the modules the code `#include`s, `juce_dsp` etc.).
 
 ## Layout — incremental phase snapshots
 
@@ -19,7 +20,8 @@ tree at a point in development (not a single evolving project). When in doubt, r
 | `Phase 0.5` | Iteration on the base (spectrum / editor refinements). | same as Phase 0 |
 | `Phase 1` | Introduces the XP/level system. | adds `XPManager` |
 | `Phase 2 XP + Levelling` | XP economy + 20-level progression wired into difficulty. | `+ XPManager` |
-| `Phase 3 Penalty & Challenge Systems` | **Latest.** MISS penalty + challenge/difficulty systems. | `+ XPManager` |
+| `Phase 3 Penalty & Challenge Systems` | MISS penalty + challenge/difficulty systems. | `+ XPManager` |
+| `Phase 4 Spec Alignment` | **Latest.** Spec-locked target RNG (octave-uniform 30 Hz–18 kHz + 1/3-oct de-dup), smoothed/click-free parameter changes + bypass ramp via a lock-free UI→audio hand-off, mono+stereo bus support, and the first committed **CMake build**. | `+ CMakeLists.txt` |
 
 Alongside the phases sits [`basic overview.rtf`](basic%20overview.rtf) — the original
 development-context note the prototype was built from (project overview, core concept,
@@ -29,7 +31,23 @@ key components). Historical; the [docs](../docs/) supersede it as the design sou
 > phases was **dropped** in favor of the automatic XP-driven 20-level curve (see
 > [gameplay spec → XP economy](../docs/specs/gameplay.md#xp-economy--level-progression)).
 
-## The real classes (as built, Phase 3)
+## Building (Phase 4)
+
+From `Phase 4 Spec Alignment/` (CMake ≥ 3.22 + a C++17 toolchain; the first configure
+fetches JUCE from GitHub, so it needs network):
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+```
+
+Artifacts land in `build/FreqHunter_artefacts/Release/` — **VST3** (all platforms),
+**AU** (macOS), and a **Standalone** app for hostless play-testing. On Linux install the
+usual JUCE deps first (`libasound2-dev libx11-dev libxext-dev libxrandr-dev
+libxinerama-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev`). Verified: Linux
+x64, GCC 13, JUCE 8.0.6 — VST3 + Standalone link clean.
+
+## The real classes (as built, Phase 4)
 
 > These are **prototype implementations** — an experiment to prove the loop is fun, not a
 > committed final design or API. Names, responsibilities, and boundaries are expected to
@@ -42,10 +60,10 @@ are the **file names**, and the classes are named as below.
 
 | File | Class | What it does |
 | --- | --- | --- |
-| `PluginProcessor.{h,cpp}` | **`GamifiedEQAudioProcessor`** | JUCE `AudioProcessor`. Runs a `dsp::ProcessorChain<peaking IIR filter, Limiter>`; `updateBoostFilter(freq)` re-derives coefficients from the hidden target, `currentQFactor`, and `boostGainForDifficulty`. `get/setStateInformation` are **empty stubs** (no persistence yet). |
+| `PluginProcessor.{h,cpp}` | **`GamifiedEQAudioProcessor`** | JUCE `AudioProcessor`. Runs a `dsp::ProcessorChain<peaking IIR filter, Limiter>`. Phase 4: `setBoostParameters(freq, Q, gainDb)` hands a parameter set across a lock-free atomic boundary; the audio thread smooths toward it (~20 ms) and rebuilds coefficients allocation-free per block; `setBoostActive` ramps the wet mix (~15 ms) for click-free A/B. `get/setStateInformation` are **empty stubs** (no persistence yet). |
 | `XPManager.{h,cpp}` | **`XPManager`** (a `juce::Component`) | XP/level tracking + difficulty scaling. `addXP()`, `getXPProgress()`, `getCurrentLevel()`, and an `onLevelUp(newLevel, newBoostGain)` callback. `getXPThresholdForLevel` is the exponential `150 × r^(L−1)` wall; `getBoostGainForLevel` is the linear 18→0.5 dB ramp. Also paints the XP bar. |
 | `SpectrumComponent.{h,cpp}` | **`SpectrumComponent`** (`Component` + `Timer`) | Log-scale spectrum with hover-preview + click/drag guessing (`onGuessSubmitted(freq)`). Draws a Gaussian "bell" at the guess (`setPeakGainDB`, `setDifficultyMargin`), flashes it for feedback (`flashBell`), and can reveal the target (`revealTargetFrequency`). |
-| `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | HUD + game-state coordination: frequency slider, Submit button, score/streak/target/feedback labels, bypass toggle, debug "Next Level" button. Owns `generateNewTargetFrequency()` (log-uniform 20 Hz–20 kHz, biased low via rejection sampling) and the per-round streak/score logic. |
+| `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | HUD + game-state coordination: frequency slider, Submit button, score/streak/target/feedback labels, bypass toggle, debug "Next Level" button. Owns `generateNewTargetFrequency()` (Phase 4: the spec-locked draw — octave-uniform 30 Hz–18 kHz with 1/3-octave consecutive-target de-dup) and the per-round streak/score logic. |
 
 ## How it maps to the target stack
 
@@ -68,14 +86,17 @@ The prototype predates several spec decisions; these are **known gaps**, not bug
   [app spec](../docs/specs/app.md) defines isn't built.
 - **Difficulty mapping** is plain linear (Q and gain); the [DSP spec](../docs/specs/dsp.md)
   leaves the interpolation curve open (linear vs. eased).
-- **Target RNG** biases toward low frequencies; the DSP spec's selection-strategy `TODO:`
-  is still unresolved.
-- **Pink-noise source** and click-free source switching (DSP spec) are not implemented.
+- ✅ **Target RNG** — fixed in Phase 4: the spec-locked octave-uniform draw over
+  30 Hz–18 kHz with 1/3-octave de-dup (the old `rand²` low bias is gone). Still uses
+  the system RNG, not a per-round seed (the seeded pure-function form is a migration item).
+- **Pink-noise source** (and its source-switch crossfade) is not implemented.
+- **Gain staging / limiter demotion** ([dsp → gain staging](../docs/specs/dsp.md#input-gain-staging--headroom))
+  is not implemented — the 0 dB limiter is still the primary clip catch.
 
-## Known rough edges (Phase 3)
+## Known rough edges
 
-Bugs and frayed mechanics in the current prototype — in rough priority order. Items 1, 2,
-4, and 5 have been **fixed** in the Phase 3 source; the rest remain open.
+Bugs and frayed mechanics — in rough priority order. Items 1, 2, 4, and 5 were fixed in
+the Phase 3 source; items 7 and 8 in Phase 4; the rest remain open.
 
 1. ✅ **Fixed — drag no longer spams guess submission.** `mouseDown` / `mouseDrag` used to
    both fire `onGuessSubmitted`, so a single click-drag committed a guess on nearly every
@@ -97,14 +118,15 @@ Bugs and frayed mechanics in the current prototype — in rough priority order. 
 6. **One `Timer`, two jobs.** `flashBell` (300 ms) and `revealTargetFrequency` (1000 ms)
    share the single component `Timer`; firing both (any non-PERFECT guess) makes the flash
    colour linger for the full reveal second.
-7. **Target RNG skews low.** `biasedRandVal = randVal²` pushes the log-frequency toward
-   20 Hz, so most targets cluster at the low end (then 20–50 Hz is *additionally*
-   down-weighted by the rejection step). Revisit against the dsp.md distribution `TODO:` —
-   a near-log-uniform draw is probably the intent.
-8. **Filter update isn't real-time-safe.** `updateBoostFilter` runs on the message thread
-   and writes coefficients the audio thread reads with no synchronization, and
-   `makePeakFilter` heap-allocates. Acceptable in a prototype; the spec's
-   [real-time-safety](../docs/specs/dsp.md) contract needs an atomic coefficient swap.
+7. ✅ **Fixed (Phase 4) — target RNG matches the spec.** The `rand²` low bias and the
+   20–50 Hz coin-flip are gone: the draw is octave-uniform over 30 Hz–18 kHz with
+   1/3-octave consecutive-target de-duplication ([dsp → target RNG](../docs/specs/dsp.md#target-frequency-rng)).
+8. ✅ **Fixed (Phase 4) — parameter path is lock-free and smoothed.** The message thread
+   publishes `(freq, Q, gain)` through atomics; the audio thread picks the set up at the
+   block boundary, smooths ~20 ms, and rebuilds coefficients allocation-free
+   (`ArrayCoefficients` written in place). Bypass A/B ramps the wet mix ~15 ms. The
+   remaining gap vs. the full [RT contract](../docs/specs/dsp.md#real-time-safety-non-negotiable)
+   is the seeded-RNG/snapshot shape from [app → control contract](../docs/specs/app.md#game--dsp-control-contract).
 9. **The "spectrum" shows no spectrum.** `SpectrumComponent` draws a synthetic Gaussian
    bell at the guess position, not an FFT of the audio. The real analyzer (dsp.md) is
    unbuilt.

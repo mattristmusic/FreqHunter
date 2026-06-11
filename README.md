@@ -2,21 +2,21 @@
 
 > 🎯 **A gamified EQ ear-training audio plugin.** Train your ears like an arcade
 > cabinet trains your reflexes: the plugin hides an EQ boost at a secret frequency,
-> you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-broader,
+> you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower,
 > ever-subtler targets.
 
 [![status](https://img.shields.io/badge/status-early%20prototype%20%2B%20spec-orange)](docs/README.md)
-[![spec](https://img.shields.io/badge/spec-v0.2%20workshop%20draft-blueviolet)](docs/overview.md)
+[![spec](https://img.shields.io/badge/spec-v0.3%20locked%20decisions-blueviolet)](docs/overview.md)
 
 ---
 
 ## ⚠️ Project status
 
 **Early prototype + spec.** A working **JUCE prototype** lives under
-[`prototype/`](prototype/) (source-only phase snapshots of the EQ game — see the
-[prototype README](prototype/README.md)). It has **no build system committed**, so it
-doesn't build as-is, and the **hybrid JUCE + Reflex++ target stack and most systems are
-still spec-only**. The docs below define the product the prototype is migrating toward.
+[`prototype/`](prototype/) (phase snapshots of the EQ game — see the
+[prototype README](prototype/README.md)). **Phase 4 builds via CMake** (VST3 / AU /
+Standalone); the **hybrid JUCE + Reflex++ target stack and most systems are still
+spec-only**. The docs below define the product the prototype is migrating toward.
 
 ## The loop
 
@@ -27,7 +27,7 @@ Every round is a four-beat arcade loop:
 3. **GUESS** — click/drag on the spectrum; a crosshair snaps to a frequency; commit to lock it in.
 4. **SCORE** — scored by **octave distance** from the target (pitch-fair across the spectrum) → XP.
 
-Climb 20 levels as the filter widens (Q 5.0 → 0.5) and quiets (gain 18 dB → 0.5 dB),
+Climb 20 levels as the filter narrows (Q 0.5 → 5.0) and quiets (gain 18 dB → 0.5 dB),
 with an exponential XP wall (~150 → ~2500). Late-'80s arcade coin-op aesthetic throughout.
 
 ## Documentation
@@ -52,8 +52,8 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | [Design system](docs/design/design-system.md) | Palette, type, motion, visual language. |
 | [Wireframes](docs/design/wireframes/README.md) | Screen layouts. |
 | [Playtests](docs/playtests/README.md) | Interactive browser harnesses (Web Audio + canvas, no build) for the spec's "feel" questions — all five signed off June 2026; the harness now plays the locked rules. |
-| [Pitch deck](docs/pitch/freq_hunter_spec.html) | The styled HTML spec (v0.2). Download + open in a browser to view. |
-| [Prototype](prototype/README.md) | The existing JUCE prototype (source-only): phase snapshots, real classes, and how they map to the target stack. |
+| [Pitch deck](docs/pitch/freq_hunter_spec.html) | The styled HTML spec (v0.3 — refreshed to the locked decisions, June 2026). Download + open in a browser to view. |
+| [Prototype](prototype/README.md) | The JUCE prototype: phase snapshots (Phase 4 builds via CMake), real classes, and how they map to the target stack. |
 
 > 📄 The pitch deck is a self-contained HTML file — GitHub shows it as raw markup.
 > Download it and open in a browser to see the styled version.

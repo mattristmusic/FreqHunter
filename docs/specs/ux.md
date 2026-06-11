@@ -204,8 +204,12 @@ Styling/timing of these effects: [design system](../design/design-system.md).
 
 - **Never hue-only.** The tier colors (green/blue/orange/red) are always paired with the
   **tier word** (PERFECT/GOOD/CLOSE/MISS) and distinct motion (bloom vs. glitch) — the
-  result must read with zero color perception. Verify the four tier colors also differ in
-  **luminance**; add discrete color-blind palette modes only if the luminance check fails.
+  result must read with zero color perception. **Luminance check: done, fails** (June
+  2026 — green↔cyan land at 1.07:1, and deuteranopia collapses PERFECT↔CLOSE; full
+  numbers in the [design-system palette audit](../design/design-system.md#palette-audit-done--june-2026-computed)).
+  Resolution of record: the **always-on tier word + distinct motion** is the mitigation —
+  color is never the signal — so a discrete colorblind palette mode is **deferred**
+  unless playtests surface a gap the pairing doesn't cover.
 - **Keyboard-only gameplay** — fully covered by the [keyboard map](#keyboard-map-defined--baseline)
   (nudge + commit replaces hover + click).
 - **Deaf/HoH players:** every audio cue already has a visual twin (chime↔bloom,

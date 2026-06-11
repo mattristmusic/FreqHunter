@@ -28,13 +28,12 @@ Two parts of FreqHunter are easy to get *subtly* wrong in ways play-testing won'
 | **DSP correctness** | Peaking-filter response (does the boost actually land at the target Hz with the level's Q/gain?), pink-noise spectrum, click-free switching. | CI / offline analysis. |
 | **Real-time safety** | No allocations/locks/IO on the audio thread; bounded CPU. | Instrumented / sanitizer runs. |
 | **Integration** | JUCE↔Reflex embed, game↔DSP control path, persistence round-trip. | Pre-release. |
-| **Manual / play-test** | Feel, juice, difficulty ramp, the "one more round?" test, **the Q-inversion A/B** (below). | Workshop & before release. |
+| **Manual / play-test** | Feel, juice, difficulty ramp, the "one more round?" test. | Workshop & before release. |
 
-> **Q-inversion play-test.** The [Q direction](dsp.md#playtest-validate-the-q-inversion-prototype-toggle)
-> (widen-with-difficulty) is a perceptual *hypothesis*, not a provable formula — it can
-> only be settled by ear. The next prototype must ship a **dev Q-direction toggle**
-> (inverted vs. legacy ramp, gain held constant); run the blind A/B in the workshop and
-> record the result here before the direction is treated as locked.
+> **Q direction — locked (owner decision, June 2026).** The
+> [Q ramp](dsp.md#level--q-gain-mapping) **ascends** with level (0.5 → 5.0, wide→narrow),
+> matching the prototype; the formerly planned dev Q-direction toggle / blind A/B is
+> dropped. The level-mapping golden table below pins the locked direction.
 
 ## What to unit-test (against the canonical specs)
 
@@ -44,18 +43,36 @@ These are pure functions with exact expected values — pin them to the owning s
   behavior** ([gameplay → scoring](gameplay.md#scoring): inclusive, tightest-first).
   Test the exact boundary cases (a guess *exactly* 1/12 octave away is PERFECT).
 - **Level → (Q, gain)** — endpoints and every interpolated level
-  ([dsp → level mapping](dsp.md#level--q-gain-mapping)). Once the interpolation formula is
-  locked, assert all 20 levels against a golden table.
-- **XP-to-advance** — every level threshold ([gameplay → XP economy](gameplay.md#xp-economy--level-progression)),
-  once the curve is locked.
+  ([dsp → level mapping](dsp.md#level--q-gain-mapping)): assert all 20 levels against the
+  committed **[golden tables](golden-tables.md)** (linear baseline; re-derive if the
+  eased-curve A/B lands).
+- **XP-to-advance** — every level threshold ([gameplay → XP economy](gameplay.md#xp-economy--level-progression))
+  against the same [golden tables](golden-tables.md).
 - **Streak / multiplier** — arming after 3, 1.5× application, reset on miss — against the
   resolved [streak definition](gameplay.md#streak--multiplier).
+- **Target RNG contract** ([dsp → target RNG](dsp.md#target-frequency-rng)) — over many
+  draws: every target inside the locked bounds; **consecutive-target de-dup** holds (no
+  draw lands *closer* than 1/3 octave to the previous target; **exactly** 1/3 octave away
+  is allowed — pin the boundary); distribution ~octave-uniform (chi-square over per-octave
+  bins, loose tolerance); and **seed determinism** — the same `(seed, roundIndex)` always
+  reproduces the same target (the [ranked-recompute precondition](server-database.md)).
+- **Level-20 clamp / end state** ([gameplay → end state](gameplay.md#end-state)) — at the
+  cap, XP past `threshold(20)` never increments the level, never wraps, never overflows;
+  the bar reads full; the level counter **never decreases** under any XP sequence.
 - **Profile merge** — `max-XP merge` semantics ([app → persistence](app.md#persistence--progression--locked)):
-  concurrent-write scenarios must never lose progress.
+  the lexicographic `(level, xpIntoLevel)` rule and per-counter max, **commutativity**
+  (merge(A,B) == merge(B,A)), and concurrent-write scenarios must never lose progress.
+- **Profile write protocol** ([app → concurrent instance safety](app.md#concurrent-instance-safety-defined)) —
+  integration-level: a multi-thread/multi-process stress test hammering read-merge-write
+  saves never produces a torn or regressed file (atomic-rename verified on **Windows**
+  too, where `rename` semantics differ); a simulated **partial write / failed rename**
+  leaves the original intact; corrupt-file recovery walks the documented
+  `.bak → .corrupt-<date> → fresh` ladder ([app → error recovery](app.md#error-recovery-defined)).
 
 > Because the constants live in their owning specs, these tests double as a **drift
 > alarm**: if a number changes in a spec but not the golden table (or vice versa), CI
-> fails. Keep the golden tables pointing back at the spec section they encode.
+> fails. The tables are committed at [golden-tables.md](golden-tables.md) (ruleset v1)
+> and point back at the spec sections they encode.
 
 ## DSP correctness
 

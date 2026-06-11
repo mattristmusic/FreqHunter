@@ -105,14 +105,28 @@ GLX::Object& CreateReflexView() {
 The DSP pushes spectrum data to the GLX scope via a property; the scope's draw lambda
 re-runs and reads it **on `Redraw()`**.
 
-> ⚠️ **Verify against the actual tutorial — these symbols are not in the API reference.**
-> `ReflexTargetLibrary`, `Bootstrap::Global global;`, `REFLEX_BOOTSTRAP_TYPE_APP`,
-> `CreateReflexView()`, and `embedAndTrackSize()` are quoted from the *Reflex JUCE
-> integration tutorial*, **not** the Reflex++ API reference (which documents none of
-> them). Treat the snippet as illustrative until checked against the real tutorial /
-> headers. One known mismatch: the reference documents a lowercase global **instance**
-> `Bootstrap::global` (used as `AcquireProperty<T>(Bootstrap::global, "id")`), so the
-> capitalised `Bootstrap::Global global;` declaration above needs confirming.
+> ⚠️ **Checked against the API reference (`Reflex++.pdf`, June 2026) — tutorial symbols
+> confirmed absent.** `ReflexTargetLibrary`, `Bootstrap::Global global;`,
+> `REFLEX_BOOTSTRAP_TYPE_APP`, `CreateReflexView()`, and `embedAndTrackSize()` appear
+> **nowhere in the reference** — they exist only in the *Reflex JUCE integration
+> tutorial*. What the reference *does* confirm:
+>
+> - The **library-mode path is real**: "lower-level modules can be embedded into existing
+>   host architectures and initialised independently, allowing integration into other
+>   frameworks such as JUCE" (Framework vs library).
+> - `System::Window` and `GLX::WindowClient` are documented types — but **no
+>   native-parent (HWND/`NSView`) embed call is documented**, so the actual editor-embed
+>   API must come from the tutorial/headers.
+> - The documented bootstrap global is the lowercase **instance** `Bootstrap::global`
+>   (`AcquireProperty<T>(Bootstrap::global, "id")`); the capitalised
+>   `Bootstrap::Global global;` declaration above is unconfirmed.
+> - For init without owning `main` (our case), the reference recommends
+>   `Reflex::Detail::Module` for explicit module-init order and "prefer explicit
+>   initialisation over global construction"; it also warns **multi-instance plugin**
+>   environments need once-only setup care.
+>
+> So the snippet stays **illustrative**; pin the real symbols against the tutorial ZIP /
+> headers during the [day-1 spike](../roadmap.md).
 
 > 🔧 **Canvas is not immediate-mode — the scope must drive its own redraws.** GLX canvas
 > callbacks (`SetCanvas` / `SetColourCanvas` / `SetGraphicCanvas`) are **not invoked every
@@ -124,10 +138,11 @@ re-runs and reads it **on `Redraw()`**.
 > (`GLX::CreateAnimationClock` / `GLX::Object::OnClock`), **not** `Async::CreateClock`/
 > `CreatePeriodic`, which the reference explicitly warns against in UI code.
 
-> ❓ **OPEN — Reflex licensing:** confirm terms for plugin distribution before
-> committing to the stack. Flag for the pitch. (This is the *runtime-distribution* right
-> for Reflex — distinct from the *end-user product* license, which is the
-> [licensing spec](licensing.md).)
+> ✅ **RESOLVED — Reflex licensing (June 2026):** terms for plugin distribution were
+> confirmed directly with the Reflex team; the stack is cleared to commit. `TODO:` file
+> the written terms with the release records when the paperwork lands. (This is the
+> *runtime-distribution* right for Reflex — distinct from the *end-user product*
+> license, which is the [licensing spec](licensing.md).)
 
 ## Game ↔ DSP control contract
 
@@ -386,9 +401,9 @@ backlog stays cheap.
   server's `rulesetVersion`/`rngVersion`, all of which move independently.
 - **Distribution channels:** **direct download from the [site](web.md) first** — the
   free core is the acquisition engine and needs no storefront. Marketplace listings are
-  a post-launch question, decided together with monetization
-  [Q7 (channel & pricing)](monetization.md#open-business-model-questions) and the Reflex
-  licensing terms.
+  a post-launch question, decided with monetization
+  [Q7 (channel & pricing)](monetization.md#open-business-model-questions) — within the
+  Reflex licensing terms already confirmed ([above](#integration-shape)).
 - **Update mechanism (baseline):** v1 = **manual** (site download). Post-v1: a passive
   in-app **update-available notice** (a version check against the site — no
   auto-download, no installer privileges from inside a host). Folds into the same
