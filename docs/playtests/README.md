@@ -35,8 +35,9 @@ flagged a juice bug: the result **SFX were liked but inaudible over the pink-noi
 bed** — the harness now **ducks the bed during result SFX** and runs the SFX hotter, and
 the shipping requirement is recorded in [ux.md → Feedback & juice](../specs/ux.md#feedback--juice).
 
-> The **Reflex licensing** open question is a business/legal call, not a feel question —
-> nothing to playtest, so it isn't here.
+> The **Reflex licensing** question was a business/legal call, not a feel question —
+> nothing to playtest, so it was never here. (Since ✅ resolved directly with the Reflex
+> team, June 2026 — see the [app spec](../specs/app.md).)
 
 The rest of the harness has always followed the **LOCKED** decisions: octave-distance
 scoring and tiers, the pink-noise bed, and the fixed 20-level Q/gain curve

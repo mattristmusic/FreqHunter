@@ -64,11 +64,11 @@ Scoring tiers: PERFECT (+100, within 1/12 octave) · GOOD (+50, within 1/3 octav
 CLOSE (+10, within 1 octave) · MISS (−5, beyond 1 octave). A 3-in-a-row streak arms a
 1.5× XP multiplier until the next miss.
 
-Difficulty (20 levels) cranks two knobs: filter **Q** narrows→widens (5.0 → 0.5 — a
-narrow high-Q boost rings as a clear pitch that's *easier* to localize, so widening it is
-what makes higher levels harder) and **boost gain** drops (18 dB → 0.5 dB), while the
-XP-to-advance wall rises exponentially (~150 → ~2500). Q and gain should be
-**interpolated per-level** (linear or eased), not stepped.
+Difficulty (20 levels) cranks two knobs: filter **Q** widens→narrows (0.5 → 5.0 —
+🔒 locked June 2026, ascending as the prototype built it: paired with the falling gain,
+the boost becomes an ever-smaller, fainter cue to find) and **boost gain** drops
+(18 dB → 0.5 dB), while the XP-to-advance wall rises exponentially (~150 → ~2500). Q and
+gain should be **interpolated per-level** (linear or eased), not stepped.
 
 Aesthetic: late-'80s arcade coin-op — phosphor glow on near-black, CRT scanlines, pixel
 HUD font, vector-scope spectrum, juice (screen-shake/bloom on hits, buzzer on miss).
@@ -100,22 +100,16 @@ Other locked design decisions:
 - **Audio source** — the player's own insert signal is primary; an internal **pink-noise generator** is a selectable source that **replaces** the host signal (same filter path, click-free switching, own trim). Detection logic is source-agnostic.
 - **Persistence** — progression is **global across instances**, not per-session: a single user-level JSON profile read/written by every instance, with **max-XP merge on save** so two open instances can't lose progress. An online leaderboard (API + DB, via Reflex Async) is a **post-pitch** milestone, not v1.
 
-<<<<<<< HEAD
-Open questions still flagged in the spec (don't assume answers): only **Reflex licensing
-terms for plugin distribution** remains. The June 2026 playtest locked the five former
-feel questions: **one-click** guess input; an **untimed** core loop (timing belongs only
-to a challenge format like Speed Run); the streak rule (any non-MISS tier counts, so
-**CLOSE keeps a streak alive**); **keep the −5** miss penalty; and a **vague** reveal for
-the casual core loop (target marker, no ±cents readout — hidden-target is a recorded
-direction for the competitive format).
-=======
-Open questions still flagged in the spec (don't assume answers): reveal feedback
-verbosity, whether to keep the −5 miss penalty, timed vs. untimed rounds, the streak
-definition (which tiers count; whether the arming round gets the multiplier), and Reflex
-licensing terms for plugin distribution. Guess input is ✅ **resolved** (hover-preview +
-click-to-commit on desktop, drag-and-drop on touch) — see `docs/overview.md` → "Decisions
-at a glance" for the maintained locked/open list.
->>>>>>> origin/main
+Open questions: **none at the headline level** — but don't resolve per-spec tuning
+TODOs unilaterally. The June 2026 playtest locked the five former feel questions:
+**one-click** guess input; an **untimed** core loop (timing belongs only to a challenge
+format like Speed Run); the streak rule (any non-MISS tier counts, so **CLOSE keeps a
+streak alive**); **keep the −5** miss penalty; and a **vague** reveal for the casual
+core loop (target marker, no ±cents readout — hidden-target is a recorded direction for
+the competitive format). The **Q direction** is locked **ascending** (0.5 → 5.0 with
+level, per the prototype — owner decision, June 2026), and **Reflex licensing** terms
+for plugin distribution were confirmed directly with the Reflex team (June 2026). See
+`docs/overview.md` → "Decisions at a glance" for the maintained locked/open list.
 
 ## Development workflow
 

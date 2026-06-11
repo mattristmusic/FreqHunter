@@ -218,64 +218,39 @@ Difficulty cranks two knobs across 20 levels:
 
 | Parameter | Level 1 (easiest) | Level 20 (hardest) |
 | --- | --- | --- |
-| Q factor | 5.0 (narrow) | 0.5 (wide) |
+| Q factor | 0.5 (wide) | 5.0 (narrow) |
 | Boost gain | 18 dB | 0.5 dB |
 
-**Why Q *widens* with difficulty (inverted from the prototype).** Both knobs must push
-difficulty the **same** direction, and they don't if Q narrows as you climb:
+**Q direction 🔒 LOCKED (owner decision, June 2026) — ascending, as the prototype built
+it.** **L1 = wide + loud** (Q 0.5, +18 dB): a broad, obvious tonal lift — easy to detect
+and forgiving to pin down. **L20 = narrow + quiet** (Q 5.0, +0.5 dB): a faint, surgical
+resonance — a needle in the spectrum. **Gain** is the primary detection axis (loud is
+obvious, quiet is subtle); **narrowing Q** shrinks the affected region as the gain falls,
+so the cue gets both fainter *and* smaller as the player climbs. Difficulty is
+**stimulus-only** — the scoring tiers stay **fixed** across all levels (owned by
+[gameplay.md](gameplay.md#scoring)); we do *not* also tighten the accuracy window per
+level, to avoid double-penalizing.
 
-- **Narrow, high-Q boost** → a concentrated resonant *tone* with a clear pitch the ear
-  latches onto → **easy to localize** the center.
-- **Wide, low-Q boost** → a broad, featureless tonal *tilt* with no pitch center →
-  **hard to localize** even when audible.
-- **Gain** is the *detection* axis: loud (18 dB) is obvious, quiet (0.5 dB) is subtle.
-
-So **L1 = narrow + loud** (an obvious ringing tone, easiest) and **L20 = wide + quiet**
-(a subtle broad tilt, hardest). Both knobs now agree. This **reverses the prototype's**
-Q direction (and the old "narrower = harder" rationale, which conflated detection with
-localization). Difficulty is **stimulus-only** — the scoring tiers stay **fixed** across
-all levels (owned by [gameplay.md](gameplay.md#scoring)); we do *not* also tighten the
-accuracy window per level, to avoid double-penalizing.
-
-This is the **spec default, but it rests on a perceptual claim** (narrow high-Q =
-easier to localize) that must be **confirmed with ears, not adopted on reasoning alone** —
-see the playtest below before treating it as final.
-
-### Playtest: validate the Q inversion (prototype toggle)
-
-> **Hypothesis under test:** a narrow, high-Q boost rings as a clear pitch that is *easier*
-> to localize than a wide, low-Q one — so Q should **widen** (not narrow) with difficulty.
-
-The **next prototype must expose a Q-direction toggle** so this can be A/B'd directly:
-
-- **Toggle = a single switch** flipping the Q ramp between **inverted** (spec:
-  `Q = 5.0 → 0.5`, narrow→wide) and **legacy** (prototype: `Q = 0.5 → 5.0`, wide→narrow).
-  Gain ramp and everything else stay identical; only the Q endpoints swap. Keep it a
-  dev/debug control (not a shipping player option) — it exists to settle the question.
-- **Protocol:** same player(s), same levels, blind to which mode is active; flip between
-  modes and compare **localization accuracy** (octave error) and **subjective "which
-  felt harder / cleaner to hunt."** Pair with the
-  [telemetry guess-error metrics](telemetry.md) if the prototype logs them.
-- **Win condition:** the inversion is confirmed if, at matched gain, **narrow boosts are
-  hit more accurately than wide ones** (and players report the narrow ring as the easier
-  cue). If the result is the *opposite* or a wash, revert to the legacy direction (or make
-  Q difficulty-neutral and let gain carry the curve) — and update this section + the
-  dependent docs accordingly.
+> **History — the inverted ramp (considered and dropped).** An earlier spec draft
+> reversed the direction (Q 5.0 → 0.5, narrow→wide) on the hypothesis that a narrow
+> high-Q boost rings as a clear pitch and is therefore *easier* to localize than a wide,
+> featureless tilt. The direction was settled by owner call (June 2026) in favor of the
+> prototype's ascending ramp — which is also what the signed-off
+> [playtest harness](../playtests/README.md) plays (`levelQ`) — and the formerly planned
+> dev Q-direction A/B toggle is **dropped**. Don't reintroduce the inversion without
+> reopening the decision.
 
 - **Interpolate per-level** (linear baseline), **not stepped**, so the ramp feels smooth.
 
 `TODO:` (A/B during the workshop) — (1) revisit eased curves (e.g. ease-in on gain so
 early levels stay forgiving); (2) **rebalance the endpoints** so the hardest level is
-*hard-but-doable* — a Q 0.5 / 0.5 dB boost may be effectively inaudible, and an 18 dB
-Q 5.0 boost may ring harshly (consider capping the narrow end ~3–4). Document the exact
-formula once tuned.
+*hard-but-doable* — a Q 5.0 / 0.5 dB boost may be effectively inaudible, and the L1
+Q 0.5 / +18 dB boost lifts most of the spectrum (mind the
+[headroom identity](#input-gain-staging--headroom)). Document the exact formula once tuned.
 
-> **Prototype baseline (as built — diverges, fix on migration):** the prototype
-> interpolates **linearly in level index** but in the **opposite Q direction** —
-> `Q = 0.5 + (L−1)/19 × (5.0 − 0.5)` (narrow at L20) and
-> `gain = 18 + (L−1)/19 × (0.5 − 18)` dB. The gain ramp matches the spec; the **Q ramp
-> is reversed** and must be flipped to `Q = 5.0 + (L−1)/19 × (0.5 − 5.0)` to match the
-> table above. No easing yet.
+> **Prototype baseline (as built — matches the locked direction):** the prototype
+> interpolates **linearly in level index**: `Q = 0.5 + (L−1)/19 × (5.0 − 0.5)` and
+> `gain = 18 + (L−1)/19 × (0.5 − 18)` dB — both ramps match the table above. No easing yet.
 
 ## Audio source 🔒 LOCKED
 
@@ -497,8 +472,9 @@ suspend) — it's about *whether there's anything to play*, not how a block is p
 
 ## Open questions
 
-- ❓ **Q inversion** (widen-with-difficulty) — perceptual hypothesis; validate via the
-  next prototype's [dev Q-direction toggle](#playtest-validate-the-q-inversion-prototype-toggle) before locking.
+- 🔒 Q direction — **locked (owner decision, June 2026):** ascending with level
+  (0.5 → 5.0, wide→narrow), as the prototype built it — see
+  [level mapping](#level--q-gain-mapping). The dev A/B toggle is dropped.
 - ❓ Interpolation easing for Q/gain (linear baseline vs. eased) — A/B-test.
 - ❓ Q/gain endpoint rebalance so the hardest level stays hard-but-doable — A/B-test.
 - ❓ Perceptual weighting curve for the target draw (plain octave-uniform vs. a fixed

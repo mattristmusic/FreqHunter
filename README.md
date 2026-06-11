@@ -2,7 +2,7 @@
 
 > 🎯 **A gamified EQ ear-training audio plugin.** Train your ears like an arcade
 > cabinet trains your reflexes: the plugin hides an EQ boost at a secret frequency,
-> you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-broader,
+> you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower,
 > ever-subtler targets.
 
 [![status](https://img.shields.io/badge/status-early%20prototype%20%2B%20spec-orange)](docs/README.md)
@@ -27,7 +27,7 @@ Every round is a four-beat arcade loop:
 3. **GUESS** — click/drag on the spectrum; a crosshair snaps to a frequency; commit to lock it in.
 4. **SCORE** — scored by **octave distance** from the target (pitch-fair across the spectrum) → XP.
 
-Climb 20 levels as the filter widens (Q 5.0 → 0.5) and quiets (gain 18 dB → 0.5 dB),
+Climb 20 levels as the filter narrows (Q 0.5 → 5.0) and quiets (gain 18 dB → 0.5 dB),
 with an exponential XP wall (~150 → ~2500). Late-'80s arcade coin-op aesthetic throughout.
 
 ## Documentation

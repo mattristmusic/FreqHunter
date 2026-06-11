@@ -20,7 +20,7 @@ retention loops, archetypes) is in [design-principles.md](design-principles.md).
 FreqHunter is a **gamified EQ ear-training audio plugin** styled as a late-'80s
 arcade coin-op. The plugin hides an EQ boost at a secret frequency; the player hunts
 it down on a spectrum display, banks XP, and climbs 20 levels of progressively
-broader and subtler targets that are harder to pin down. The skills transfer directly to real mixing decisions:
+narrower and subtler targets that are harder to pin down. The skills transfer directly to real mixing decisions:
 the ear gets faster and more precise.
 
 ## The four-beat loop
@@ -36,7 +36,7 @@ actually train critical listening:
 | **4 · SCORE** | Distance in octaves → XP. Streak multiplier applies. Target is revealed, next round loads. |
 
 Two meta-beats wrap the loop: **PROGRESS** (XP banks toward the next level; level-up
-widens Q and drops gain) and **TRANSFER** (the skill maps to real mixing — the
+narrows Q and drops gain) and **TRANSFER** (the skill maps to real mixing — the
 actual product value).
 
 ## Scoring
@@ -60,7 +60,7 @@ front-and-center HUD candy — it's what keeps "one more round" going.
 ## Difficulty progression
 
 Twenty levels. Two knobs get cranked as the player climbs — the filter gets
-**broader** (Q 5.0→0.5, no clear pitch center to localize) and **quieter** (gain 18→0.5 dB, harder to
+**narrower** (Q 0.5→5.0, an ever-finer needle to find) and **quieter** (gain 18→0.5 dB, harder to
 even hear) — while the XP-to-advance wall rises exponentially (~150→~2500). The
 **canonical numbers** live in their owning specs: the Q/gain endpoints in the
 [DSP spec → level mapping](specs/dsp.md#level--q-gain-mapping), the XP curve in the
@@ -110,10 +110,18 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   ([UX spec](specs/ux.md#open-questions))
 - **Negative XP** — 🔒 locked (June 2026 playtest): **keep the −5** miss penalty
   (floored at 0 within a level). ([Gameplay spec](specs/gameplay.md#scoring))
+- **Q direction** — 🔒 locked (owner decision, June 2026): Q **ascends** with level
+  (0.5 → 5.0, wide→narrow), as the prototype built it — paired with the falling gain,
+  the cue gets smaller and fainter as the player climbs.
+  ([DSP spec](specs/dsp.md#level--q-gain-mapping))
+- **Reflex licensing** — ✅ resolved (June 2026): terms for plugin distribution
+  confirmed directly with the Reflex team. ([App spec](specs/app.md))
 
 **❓ Open**
 
-- **Reflex licensing** — confirm terms for plugin distribution before committing the stack.
+- None at the headline level. Remaining open items are per-spec tuning questions
+  (curve easing/endpoints, target-RNG bounds/weighting, gain-staging numbers, SFX mix),
+  tracked in each spec's own open-questions section.
 
 ## Related specs
 
