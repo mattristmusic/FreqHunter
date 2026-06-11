@@ -220,6 +220,7 @@
       <span class="badge m">JUCE prototype → Reflex++</span>
       <span class="badge a">GPU-native UI</span>
       <span class="badge">C++ single stack</span>
+      <span class="badge a">prototype builds today · playtested · zero open questions</span>
     </div>
   </div>
 </header>
@@ -320,7 +321,7 @@
   <div class="wrap">
     <span class="sec-num">04 / FULL-STACK METHODOLOGY</span>
     <h2>The Migration Path</h2>
-    <p>You already have a working JUCE prototype. Reflex++ is explicitly modular and ships a <strong>JUCE integration path</strong>, so we don't throw anything away — we adopt Reflex incrementally. JUCE keeps owning the plugin shell and audio lifecycle; Reflex takes over the UI with a GPU-native, hot-reloadable stack.</p>
+    <p>The JUCE prototype is real and <strong>builds from a committed CMake tree</strong> (Phase 4: VST3 / AU / Standalone) — with the spec-locked target RNG and click-free parameter smoothing already implemented. Reflex++ is explicitly modular and ships a <strong>JUCE integration path</strong>, so we don't throw anything away — we adopt Reflex incrementally. JUCE keeps owning the plugin shell and audio lifecycle; Reflex takes over the UI with a GPU-native, hot-reloadable stack.</p>
 
     <h3>Layered stack</h3>
     <div class="stack">
@@ -452,10 +453,42 @@ GLX::Object&amp; CreateReflexView() {
   </div>
 </section>
 
+<section id="business">
+  <div class="wrap">
+    <span class="sec-num">07 / BUSINESS MODEL — LOCKED</span>
+    <h2>Free-to-Play, Skill-Honest</h2>
+    <p>The full core game is the acquisition engine; the catalog of <strong>additional filter-type modes</strong> is the revenue. Every mode sold is simultaneously more game <em>and</em> more ear-training — content and product value are the same thing.</p>
+    <div class="grid two">
+      <div class="card"><h4>THE FREE CORE</h4><ul>
+        <li>The complete BOOST game — all 20 levels, free</li>
+        <li>Free competitive leaderboard + daily seed = the stickiness engine</li>
+        <li>Play-formats (Speed Run) stay free</li>
+      </ul></div>
+      <div class="card"><h4>THE PAID UNLOCK</h4><ul>
+        <li>One-time purchase unlocks all additional modes</li>
+        <li>Flagship: <strong>CUT</strong> (hear the dip, not the bump)</li>
+        <li>Then shelves, passes, and the multi-band COMBO "final boss"</li>
+        <li>Optional cosmetics (scope/HUD themes) on top</li>
+      </ul></div>
+      <div class="card"><h4>GUARDRAILS</h4><ul>
+        <li>No subscriptions, no ads, no loot boxes</li>
+        <li>Nothing sold ever shortcuts skill or progression</li>
+        <li>Entitlement stored apart from the save file — can't be spoofed by editing progression</li>
+      </ul></div>
+      <div class="card"><h4>WHY IT WORKS</h4><ul>
+        <li>The free core proves the training value before any ask</li>
+        <li>Each mode is a distinct ear skill — a real catalog, not DLC filler</li>
+        <li>The board keeps free players in the funnel</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
 <section id="open">
   <div class="wrap">
-    <span class="sec-num">07 / DECISIONS — ALL LOCKED</span>
+    <span class="sec-num">08 / DECISIONS — ALL LOCKED</span>
     <h2>State of Play</h2>
+    <p class="dim">Nothing below is a guess. The five interaction "feel" questions were settled by an <strong>interactive browser playtest harness</strong> with formal sign-off (June 2026); the rest by owner decision or direct confirmation with the vendor. Zero open questions remain at the headline level.</p>
     <div class="decided"><span class="tick">LOCKED</span><b>Audio source —</b> user's own signal is primary; internal pink-noise generator as a selectable source that <b>replaces</b> the host signal. Same filter path, click-free switching, own trim.</div>
     <div class="decided"><span class="tick">LOCKED</span><b>Persistence —</b> global across instances. v1 is a local JSON profile (max-XP merge on save); online leaderboard with usernames is the post-pitch milestone above.</div>
     <div class="decided"><span class="tick">LOCKED</span><b>Guess input —</b> hover-preview + <b>one-click commit</b> on desktop; drag-and-drop on touch. Confirmed by the June 2026 playtest.</div>
