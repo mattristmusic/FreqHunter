@@ -147,17 +147,43 @@ font assets — `TODO:` bundle equivalents.)
 
 ## Motion & juice
 
-Feedback is core to the feel (see [UX spec](../specs/ux.md) for when each fires):
+Feedback is core to the feel (see [UX spec](../specs/ux.md) for when each fires).
+The numbers below are the **as-signed-off baseline mined from the June 2026 playtest
+harness** (`docs/playtests/freqhunter-ux.html`) — the feel players approved — promoted
+here as the canonical motion tokens. All are hot-reload tunables ([token
+contract](#token-export-format-figma--reflex-glx--defined)); tune live, then update
+this table.
 
-- **Perfect hit** — screen-shake + flash + bloom; chime.
-- **Combo** — counter tick with sound; 1.5× streak multiplier emphasized.
-- **XP gain** — XP bar fills with a charging hum.
-- **Level-up** — full-screen takeover banner.
-- **Miss** — red glitch + buzzer.
-- **Idle** — blinking "insert coin" cursor energy.
+| Token | Value | Used for |
+| --- | --- | --- |
+| `motion.press` | 100–120 ms, linear | Button hover/press state changes (`transition:` + `@State`). |
+| `motion.pop` | 180 ms, scale 0.85 → 1.0, ease-out | Result banner / HUD element pop-in. |
+| `motion.shake` | 320 ms, ±2–4 px horizontal, ~3 decaying cycles, fires **once** | PERFECT screen-shake on the scope frame. |
+| `motion.bloomDecay` | 450 ms | Scope flash: inset glow at the tier color (~80 px spread, 0.35–0.4 α) decaying back to the ambient violet glow. PERFECT = green, MISS = magenta; GOOD/CLOSE get no frame flash (the banner + SFX carry them). |
+| `motion.xpFill` | 500 ms, `cubic-bezier(.2, .8, .2, 1)` (fast-out, soft settle) | XP bar fill after a score. |
+| `motion.levelUpDelay` | 700 ms | Gap between the result banner and the LEVEL-UP banner so the two beats read separately. |
+| `motion.banner` | ~2 s hold, then auto-return; any input skips | LEVEL-UP full-screen takeover (locked in [ux.md](../specs/ux.md#screen--navigation-state-machine)). |
+| `motion.blink` | 1.1 s, hard 2-step (no fade) | "Insert coin" idle cursor on ATTRACT. |
 
-`TODO:` define exact durations, easing curves, and shake/bloom intensities (these are
-hot-reloadable in Reflex, so tune live during the workshop).
+Rules that ride the tokens:
+
+- **The crosshair never eases.** Hover/drag tracking is 1:1 with the pointer, zero
+  smoothing — scope-authentic, and anything else makes the one-click commit feel laggy.
+- **One shake per result.** The shake fires once on PERFECT and never stacks or loops;
+  MISS gets the glitch/flash, not a shake.
+- **Vestibular safety (recommended):** expose a single `motion.juiceScale` (0–1) user
+  setting multiplying shake amplitude and glitch intensity, so motion-sensitive players
+  can zero it without losing the tier word/color feedback.
+- **Reflex mapping:** press/hover states are stylesheet-only (`transition:` + `@State`);
+  shake/bloom/XP-charge animate via `GLX::CreateAnimationClock` / `OnClock` driving
+  `&name`-bound properties + `Redraw()` (see the [app spec's canvas
+  note](../specs/app.md#integration-shape)) — never `Async` clocks in UI code.
+
+The named beats (what fires when) stay as before: **Perfect hit** = shake + flash +
+bloom + chime · **Combo** = counter tick · **XP gain** = bar fill + charging hum ·
+**Level-up** = takeover banner · **Miss** = red glitch + buzzer · **Idle** = blinking
+"insert coin". `TODO:` the combo-tick and XP-hum micro-animations have no harness
+baseline — define when the real HUD is built (hot-reload makes this cheap).
 
 ## The spectrum scope
 
@@ -167,12 +193,46 @@ hot-reloadable in Reflex, so tune live during the workshop).
 
 ## Sound design & audio assets
 
-`TODO:` define and source:
-- **Feedback sounds** — chime (PERFECT), chord/tone (GOOD), lower tone (CLOSE), buzzer (MISS). Specifications: sample rate, duration, format (WAV/FLAC), volume levels (dBFS), fade in/out (to avoid clicks).
-- **UI hum** — charging hum for XP bar fill, tick for combo counter.
-- **Level-up banner** — full-screen takeover sound.
-- **Ambient/idle** — blinking "insert coin" cursor energy sound (very subtle).
-- **Licensing & attribution** — in-house creation, licensed from library, or royalty-free? Include in credits/docs.
+**Source & licensing (defined): in-house, rendered from the signed-off synth recipes.**
+The June 2026 playtest harness synthesizes every cue from oscillator primitives; players
+liked them. Render those exact recipes to WAV assets — the sound ships as playtested,
+there is nothing to license or attribute, and the recipes below *are* the source of
+truth (re-render, don't re-design, unless a recipe is deliberately revised).
+
+**The cue set (as signed off):**
+
+| Cue | Recipe | Duck hold |
+| --- | --- | --- |
+| **PERFECT** chime | 3 square blips, 880 → 1320 → 1760 Hz (A5·E6·A6) at 0/90/190 ms; 120/160/200 ms long; slight fade across the three. | 500 ms |
+| **GOOD** | 2 triangle blips, 660 → 990 Hz (E5·B5) at 0/90 ms; 120/160 ms. | 350 ms |
+| **CLOSE** | 1 sine blip, 440 Hz (A4), 140 ms. | 250 ms |
+| **MISS** buzzer | 1 sawtooth blip, 110 Hz (A2), 280 ms, slightly hotter than the others. | 400 ms |
+| **LEVEL-UP** fanfare | Square arpeggio C5·E5·G5·C6 (523/659/784/1047 Hz), one note per 110 ms, each 180 ms. | 650 ms |
+
+- **Blip envelope (all cues):** 10 ms linear attack → exponential decay to silence over
+  the note length — click-free by construction; no other fades needed.
+- **Asset spec:** mono WAV, **48 kHz / 24-bit**, peak ≈ **−6 dBFS**, each < 1 s.
+  Bundled as Reflex `:res:` resources.
+- **Tonal identity:** the tier ladder descends in *brightness and pitch* (square → 
+  triangle → sine → sawtooth-low), so tiers are tellable apart by ear alone — the audio
+  twin of the never-hue-only rule.
+
+**Ducking (locked behavior — the playtest SFX-audibility fix,
+[ux.md → feedback](../specs/ux.md#feedback--juice)):** when a result cue fires, the game
+bed (hunt signal) drops to ~**−14 dB** relative (linear ramp, **30 ms**), holds for the
+cue's duck-hold time above, then recovers exponentially (**τ ≈ 60 ms**). SFX mix well
+above the bed; the hunt signal must never mask the feedback.
+
+**Plugin routing reality (constraint, not aesthetics):** a plugin's only speaker path is
+its **own audio output bus**, so SFX are mixed into the output **after** the boost filter
+(the game filter must never color the SFX) — and they must be **muted during offline
+render** (gate on the host's non-realtime flag) so chimes are never printed into a
+client's bounce. The duck applies to the *game bed* inside the plugin, never to the
+host's dry signal when bypassed.
+
+`TODO:` (with the HUD build) the **XP charging hum**, **combo tick**, and any
+**ambient/idle** energy — no harness baseline exists; design them against the motion
+tokens above, same envelope/asset rules.
 
 ## Related
 
