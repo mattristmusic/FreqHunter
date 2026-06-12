@@ -1,0 +1,74 @@
+{
+  "comment": "Frozen rngVersion-1 + Speed Run scoring fixtures, generated from the prototype's GameLogic.h (the canonical implementation, as merged to main in PR #24). The server recompute must reproduce these exactly (targets within 1e-9 relative; splitmix64 outputs bit-exact; scores within 1e-9 absolute). If GameLogic.h's draw ever changes, that is an rngVersion bump: add a NEW fixture file, never edit this one (docs/specs/server-database.md -> versioning).",
+  "rngVersion": 1,
+  "rulesetVersion": 1,
+  "bounds": { "minTargetHz": 30.0, "maxTargetHz": 18000.0, "deDupOctaves": 0.3333333333333333 },
+  "algorithm": "sequential splitmix64 stream per seed (state advances per call); uniform01 = top 53 bits / 2^53; draw = octave-uniform 2^(log2(30) + u*(log2(18000)-log2(30))), redrawn (max 64 attempts) while < 1/3 octave from the previous emitted target; seed 0 remaps to 0x9E3779B97F4A7C15",
+  "splitmix64Streams": [
+    { "initialState": "0x0000000000000001", "outputs": ["10451216379200822465", "13757245211066428519", "17911839290282890590"] },
+    { "initialState": "0x00000000DEADBEEF", "outputs": ["5395234354446855067", "16021672434157553954"] }
+  ],
+  "targetSequences": [
+    {
+      "seed": "0x4672657148756E74",
+      "targetsHz": [
+        943.52582476029409,
+        37.232509913139737,
+        60.509990458165937,
+        5006.5222197568482,
+        8257.9931286812989,
+        326.16305887132086,
+        2235.0448079814464,
+        206.51964871417292,
+        15625.599671274058,
+        3228.8884161343531
+      ]
+    },
+    {
+      "seed": "0x0123456789ABCDEF",
+      "targetsHz": [
+        51.309464467936628,
+        6216.108436020997,
+        98.470723836089121,
+        1754.5316435805846,
+        30.952745868212578,
+        50.367260140496946,
+        3052.2150798575876,
+        924.60747686422803,
+        15308.737944145625,
+        78.516994345990184
+      ]
+    },
+    {
+      "seed": "0x0000000000000000",
+      "comment": "zero seed remaps to 0x9E3779B97F4A7C15 (never a degenerate stream)",
+      "targetsHz": [
+        474.21064562805088,
+        35.526978267507047,
+        14940.950822947985,
+        59.233643728072678,
+        243.49033986061801,
+        91.233110918623026,
+        4174.402145045161,
+        144.43828233655327,
+        13243.613880540766,
+        378.93895833379969
+      ]
+    }
+  ],
+  "speedRun": {
+    "numTargets": 10,
+    "rampLevels": [1, 3, 5, 7, 9, 12, 14, 16, 18, 20],
+    "bonusMax": 0.5,
+    "bonusFloorMs": 1500.0,
+    "bonusZeroMs": 10000.0,
+    "targetScores": [
+      { "tier": "perfect", "level": 20, "tCommitMs": 1500, "score": 300 },
+      { "tier": "perfect", "level": 1, "tCommitMs": 800, "score": 150 },
+      { "tier": "good", "level": 12, "tCommitMs": 5750, "score": 98.68421052631578 },
+      { "tier": "close", "level": 1, "tCommitMs": 12000, "score": 10 },
+      { "tier": "miss", "level": 20, "tCommitMs": 1500, "score": 0 },
+      { "tier": "good", "level": 9, "tCommitMs": 10000, "score": 71.05263157894737 }
+    ]
+  }
+}

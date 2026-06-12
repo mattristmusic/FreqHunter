@@ -169,7 +169,8 @@ What a run's **score** is:
   never goes negative) and `levelWeight = 1 + (L − 1) / 19` (×1 at level 1 → ×2 at
   level 20, linear). Simple, recompute-friendly, and rewards surviving deeper into the
   [gauntlet sweep](gameplay.md#speed-run-competitive-play-format); the time axis enters
-  via the Speed Run format's accuracy-gated time bonus (its `TODO:`), not here.
+  via the Speed Run format's accuracy-gated time bonus (now **defined as a baseline**
+  there — `× (1 + speedBonus)`, up to +50% at the 1.5 s plausibility floor), not here.
 
 ## Rank titles & consistency badges (the consistency axis)
 
@@ -205,11 +206,11 @@ place this week). Planned windows:
 
 | Window | Role |
 | --- | --- |
-| **Daily** | The [daily-seed challenge](#daily-seed--the-natural-first-online-feature) — same targets for everyone that day; ships **first**. |
+| **Daily** | The [daily-seed challenge](#daily-seed--the-natural-first-online-feature) — same targets for everyone that day; ships **first**, left column of the [v1 board view](#board-view-defined--daily--all-time-one-screen). |
 | **Weekly** | Rolling 7-day board — the main "come back this week" retention lever. |
-| **Monthly** | Rolling-30-day / calendar-month board. |
+| **Monthly** | Rolling-30-day board. |
 | **Yearly** | Calendar-year board. |
-| **All-time** | The permanent hall-of-fame board. |
+| **All-time** | The permanent hall-of-fame board — ships **with the daily** (the right column of the v1 board view). |
 
 - **Why all of them:** short windows reset often, so lapsed and new players keep getting a
   fresh, winnable board (retention); long windows preserve prestige for the all-time best.
@@ -223,14 +224,32 @@ place this week). Planned windows:
   **`rulesetVersion` / `rngVersion`** policy ([versioning](#versioning--never-silently-rescore-old-runs))
   — a "this week" board still segregates or freezes scoring per ruleset.
 - **Build order:** the **daily** window (daily seed) is the
-  [natural first online feature](#daily-seed--the-natural-first-online-feature); the rolling
-  weekly / monthly / yearly / all-time set arrives with the general board, not at day one.
-- ❓ **OPEN:** whether windows are derived on-read from one submission store or maintained as
-  **rollups** (baseline lean: derive-on-read with per-window indexes until scale says
-  otherwise); rolling vs. calendar boundaries (rolling-7-day vs. Mon–Sun); and which window
-  is the **default view** (lean: daily — it ships first and is the freshest board).
-  The rollover timezone is now decided: **00:00 UTC**, shared with the
+  [natural first online feature](#daily-seed--the-natural-first-online-feature), and the
+  **all-time** window ships **with** it (owner direction, June 2026 — the two share one
+  screen, see the board view below); the rolling weekly / monthly / yearly set arrives
+  with the general board later.
+- ✅ **DECIDED (June 2026):** windows are **derived on-read** from the single submission
+  store, with per-window indexes — no rollup tables until real scale says otherwise
+  (every window is a `WHERE submitted_at >= …` over an indexed peak query; rollups are an
+  optimization, not a design). Boundaries: **rolling** for weekly/monthly (rolling-7-day /
+  rolling-30-day — always a full window for every player, no dead Monday-morning boards),
+  **calendar** for yearly. The rollover timezone is **00:00 UTC**, shared with the
   [daily seed](#daily-seed--the-natural-first-online-feature).
+
+### Board view (defined — daily + all-time, one screen)
+
+**The v1 board screen shows the DAILY and ALL-TIME windows side by side as two columns**
+(owner direction, June 2026): **DAILY on the left** (today's race — the default focus,
+freshest, reachable for everyone) and **ALL-TIME on the right** (the permanent
+hall of fame). Columns rather than stacked rows: a plugin editor is wider than tall, and
+two ~10-row score columns side by side is exactly the twin high-score-table read of an
+arcade cabinet — stacking would force scrolling or cramp both lists. One `GET` per column
+(`/board/daily` + `/board/alltime`); the daily column header carries the
+[reset countdown](#daily-seed--the-natural-first-online-feature) in local time. When the
+weekly/monthly/yearly windows land, a window selector swaps the **right** column
+(all-time stays its default); the daily column is fixed — it's the come-back-tomorrow
+hook and never hides. Layout sketch in the
+[wireframes](../design/wireframes/README.md#leaderboard-dual-board-baseline).
 
 ## Candidate account & profile data model
 
@@ -340,6 +359,26 @@ now the planned set there.
 - The local profile carries the pitch demo.
 - The backend is the obvious next step after pitch.
 
+## v1 schema (defined — the data-minimized cut)
+
+The [candidate data model above](#candidate-account--profile-data-model) is the wishlist;
+this is what v1 actually stores — every field tied to a shipping feature, per the
+[data-minimization flag](#-data-minimization--scope-flags-read-before-planning-the-schema).
+Real name, postal address, gender/age, purchase history, and usage analytics are **all
+excluded** (telemetry stays [anonymous and separate](telemetry.md); entitlement stays with
+[licensing](licensing.md)).
+
+| Table | Fields | Why |
+| --- | --- | --- |
+| `accounts` | `id`, `username` (unique, profanity-filtered), `email` (unique), `password_hash`, `created_at` | [Identity](#identity): claimed unique name + lightweight auth. Nothing else. |
+| `runs` | `id`, `account_id`, `submitted_at`, `ruleset_version`, `rng_version`, `seed`, `run_shape`, `guesses` (JSONB: `[{hz, tCommitMs}]`), `server_score`, `flagged` | One row per verified submission — the submission *is* the replay ([scoring replay](#scope-flag)); `server_score` is the recomputed value, never client-reported; `flagged` carries the [plausibility review mark](#submission-integrity-beyond-recompute). |
+| `daily_seeds` | `day` (date, PK), `seed` | Audit copy of the [HMAC-derived seed](#daily-seed--the-natural-first-online-feature) actually served each day (derivable, stored for forensics). |
+
+Boards are **derived on-read**: peak (`MAX(server_score)`) per account per window over
+`runs`, with indexes on `(submitted_at, server_score)` — per the
+[windows decision](#leaderboard-time-windows). Badges/titles read the same store; no
+separate badge tables until badges ship.
+
 **Stack (defined — baseline; boring on purpose, decided properly at build time):**
 
 - **Database: managed PostgreSQL.** Relational, one ranked index per
@@ -361,6 +400,12 @@ now the planned set there.
   registration [Identity](#identity) calls for; no social-login dependency at v1 of the
   backend. Sessions via short-lived tokens; the plugin stores a refresh token in the
   same per-user app-support area as the profile (it's account data, not progression).
+
+> 🛠️ **Reference implementation:** [`server/`](../../server/) — the v1 service (daily
+> seed, run submission + server-side recompute, daily/all-time boards, the
+> [v1 schema](#v1-schema-defined--the-data-minimized-cut) as migrations). Its recompute
+> module is pinned against the prototype's `GameLogic.h` via shared fixtures
+> ([testing spec](testing.md)).
 
 ## Related
 

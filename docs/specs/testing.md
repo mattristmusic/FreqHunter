@@ -57,6 +57,11 @@ These are pure functions with exact expected values — pin them to the owning s
   is allowed — pin the boundary); distribution ~octave-uniform (chi-square over per-octave
   bins, loose tolerance); and **seed determinism** — the same `(seed, roundIndex)` always
   reproduces the same target (the [ranked-recompute precondition](server-database.md)).
+  The seeded draw (**rngVersion 1**) is additionally pinned to **frozen fixtures**
+  (`server/test/fixtures/rng-v1.json`, generated from `GameLogic.h`) that the
+  [server](server-database.md)'s TypeScript recompute must reproduce — the
+  cross-language parity gate. A fixture failure means the draw changed: that's an
+  **rngVersion bump** (new fixture file, old one kept), never a fixture edit.
 - **Level-20 clamp / end state** ([gameplay → end state](gameplay.md#end-state)) — at the
   cap, XP past `threshold(20)` never increments the level, never wraps, never overflows;
   the bar reads full; the level counter **never decreases** under any XP sequence.

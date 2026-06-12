@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FREQ HUNTER — Hunt the frequency. Train your ear.</title>
+<meta name="description" content="FreqHunter is a gamified EQ ear-training audio plugin styled as a late-'80s arcade cabinet. Hunt hidden EQ boosts on a spectrum scope, bank XP, climb 20 levels — and train ears that transfer to real mixing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* Tokens — canonical palette from docs/design/design-system.md */
+  :root{
+    --bg:#070612;
+    --bg2:#0d0a24;
+    --grid:rgba(0,255,200,.06);
+    --cyan:#19f0d4;
+    --magenta:#ff2e88;
+    --amber:#ffb627;
+    --violet:#7b5cff;
+    --green:#39ff14;
+    --paper:#e9e6ff;
+    --dim:#8a86b8;
+    --line:rgba(123,92,255,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--paper);
+    font-family:'Space Mono',monospace;
+    line-height:1.65;
+    overflow-x:hidden;
+    position:relative;
+  }
+  /* CRT scanlines + vignette */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0,rgba(0,0,0,.18) 1px,transparent 1px,transparent 3px);
+    mix-blend-mode:multiply;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);
+  }
+  .bg-grid{
+    position:fixed;inset:0;z-index:-1;
+    background-color:var(--bg);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+      radial-gradient(circle at 20% 10%,rgba(123,92,255,.25),transparent 45%),
+      radial-gradient(circle at 85% 80%,rgba(255,46,136,.18),transparent 45%);
+    background-size:42px 42px,42px 42px,100% 100%,100% 100%;
+  }
+
+  .wrap{max-width:980px;margin:0 auto;padding:0 28px}
+
+  /* ===== HERO ===== */
+  header.hero{
+    min-height:92vh;display:flex;flex-direction:column;justify-content:center;
+    padding:80px 0 48px;text-align:center;
+  }
+  .kicker{
+    font-family:'VT323',monospace;font-size:1.5rem;letter-spacing:.35em;
+    color:var(--cyan);text-transform:uppercase;margin-bottom:24px;
+    text-shadow:0 0 12px var(--cyan);
+  }
+  .blink{animation:blink 1.1s steps(2,start) infinite}
+  @keyframes blink{to{visibility:hidden}}
+  h1.title{
+    font-family:'Press Start 2P',monospace;
+    font-size:clamp(2rem,8vw,4.6rem);line-height:1.15;
+    color:var(--paper);letter-spacing:.02em;
+    text-shadow:
+      3px 3px 0 var(--magenta),
+      6px 6px 0 var(--violet),
+      0 0 40px rgba(255,46,136,.5);
+  }
+  .subtitle{
+    font-family:'VT323',monospace;font-size:clamp(1.5rem,4vw,2.1rem);color:var(--amber);
+    margin-top:22px;text-shadow:0 0 14px rgba(255,182,39,.5);
+  }
+  .lede{
+    max-width:620px;margin:26px auto 0;font-size:1.05rem;color:var(--dim);
+  }
+
+  /* ===== SIGNUP FORM / CTA ===== */
+  .cta{
+    margin:40px auto 0;max-width:560px;padding:26px 24px;
+    border:2px solid var(--line);border-radius:4px;
+    background:linear-gradient(160deg,rgba(13,10,36,.92),rgba(7,6,18,.92));
+  }
+  .cta .cta-lab{
+    font-family:'Press Start 2P',monospace;font-size:.75rem;line-height:1.7;
+    color:var(--green);text-shadow:0 0 10px var(--green);display:block;margin-bottom:14px;
+  }
+  .cta p{font-size:.85rem;color:var(--dim);margin-bottom:16px}
+  .cta form{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .cta input[type=email]{
+    flex:1 1 240px;min-width:0;
+    font-family:'VT323',monospace;font-size:1.3rem;letter-spacing:.04em;
+    color:var(--paper);background:#05040f;
+    border:2px solid var(--line);border-radius:3px;padding:9px 14px;
+  }
+  .cta input[type=email]::placeholder{color:var(--dim)}
+  .cta input[type=email]:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 14px rgba(25,240,212,.35)}
+  .cta button{
+    font-family:'Press Start 2P',monospace;font-size:.7rem;
+    color:var(--bg);background:var(--green);border:2px solid var(--green);border-radius:3px;
+    padding:12px 18px;cursor:pointer;text-transform:uppercase;
+    box-shadow:0 0 18px rgba(57,255,20,.35);
+    transition:transform .12s linear,box-shadow .12s linear;
+  }
+  .cta button:hover,.cta button:focus-visible{transform:translateY(-2px);box-shadow:0 0 28px rgba(57,255,20,.6);outline:none}
+  .cta .fine{font-size:.72rem;color:var(--dim);margin:14px 0 0}
+
+  /* ===== SECTIONS ===== */
+  section{padding:64px 0;border-top:1px solid var(--line)}
+  .sec-num{
+    font-family:'Press Start 2P',monospace;font-size:.85rem;color:var(--magenta);
+    margin-bottom:14px;display:block;
+  }
+  h2{
+    font-family:'Press Start 2P',monospace;
+    font-size:clamp(1.2rem,3.2vw,1.9rem);line-height:1.3;
+    color:var(--cyan);margin-bottom:28px;text-shadow:0 0 18px rgba(25,240,212,.4);
+  }
+  h3{
+    font-family:'VT323',monospace;font-size:1.65rem;color:var(--amber);
+    margin:28px 0 10px;letter-spacing:.04em;
+  }
+  p{margin-bottom:16px;color:var(--paper)}
+  p.dim{color:var(--dim)}
+  strong{color:var(--green)}
+  a{color:var(--cyan)}
+
+  /* card grid */
+  .grid{display:grid;gap:18px;margin-top:8px}
+  .grid.two{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .grid.four{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .card{
+    border:2px solid var(--line);border-radius:4px;padding:22px;
+    background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));
+    transition:transform .15s,border-color .15s,box-shadow .15s;
+  }
+  .card:hover{transform:translateY(-4px);border-color:var(--cyan);
+    box-shadow:0 0 24px rgba(25,240,212,.25)}
+  .card h4{
+    font-family:'Press Start 2P',monospace;font-size:.8rem;color:var(--magenta);
+    margin-bottom:14px;line-height:1.5;
+  }
+  .card ul{list-style:none;font-size:.95rem;color:var(--dim)}
+  .card li{padding:4px 0 4px 18px;position:relative}
+  .card li::before{content:"▸";position:absolute;left:0;color:var(--cyan)}
+
+  /* score tiers */
+  .tiers{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:12px}
+  .tier{border:2px solid;border-radius:4px;padding:16px;text-align:center}
+  .tier .lab{font-family:'Press Start 2P',monospace;font-size:.7rem;display:block;margin-bottom:10px}
+  .tier .xp{font-family:'VT323',monospace;font-size:2.4rem;line-height:1}
+  .tier .cond{font-size:.8rem;color:var(--dim);margin-top:8px;display:block}
+  .t1{border-color:var(--green)} .t1 .lab,.t1 .xp{color:var(--green)}
+  .t2{border-color:var(--cyan)} .t2 .lab,.t2 .xp{color:var(--cyan)}
+  .t3{border-color:var(--amber)} .t3 .lab,.t3 .xp{color:var(--amber)}
+  .t4{border-color:var(--magenta)} .t4 .lab,.t4 .xp{color:var(--magenta)}
+
+  /* ===== CSS spectrum-scope mock (placeholder visual) ===== */
+  .scope{
+    margin-top:22px;border:2px solid var(--line);border-radius:4px;
+    background:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+      linear-gradient(160deg,rgba(13,10,36,.95),rgba(5,4,15,.98));
+    background-size:36px 36px,36px 36px,100% 100%;
+    position:relative;height:240px;overflow:hidden;
+  }
+  .scope .trace{
+    position:absolute;inset:auto 0 0 0;height:100%;
+    background:linear-gradient(to top,rgba(25,240,212,.30),rgba(25,240,212,.06) 55%,transparent 75%);
+    clip-path:polygon(0 78%,8% 70%,16% 74%,24% 64%,32% 68%,40% 58%,48% 62%,
+      54% 50%,58% 26%,62% 50%,68% 60%,76% 56%,84% 66%,92% 62%,100% 72%,100% 100%,0 100%);
+    filter:drop-shadow(0 0 8px rgba(25,240,212,.7));
+  }
+  .scope .target{
+    position:absolute;top:0;bottom:0;left:58%;width:0;
+    border-left:2px dashed var(--magenta);
+    filter:drop-shadow(0 0 6px var(--magenta));
+  }
+  .scope .target span{
+    position:absolute;top:10px;left:8px;white-space:nowrap;
+    font-family:'Press Start 2P',monospace;font-size:.55rem;color:var(--magenta);
+  }
+  .scope .crosshair{
+    position:absolute;top:0;bottom:0;left:42%;width:0;
+    border-left:1px solid var(--cyan);
+    filter:drop-shadow(0 0 5px var(--cyan));
+  }
+  .scope .crosshair span{
+    position:absolute;bottom:10px;left:8px;white-space:nowrap;
+    font-family:'VT323',monospace;font-size:1.1rem;color:var(--cyan);
+  }
+  .scope .hud{
+    position:absolute;top:10px;left:14px;display:flex;gap:18px;
+    font-family:'VT323',monospace;font-size:1.05rem;letter-spacing:.06em;
+  }
+  .scope .hud b{color:var(--amber);font-weight:400}
+  .scope .hud i{color:var(--green);font-style:normal}
+  .scope .axis{
+    position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:space-between;
+    padding:0 14px;font-family:'VT323',monospace;font-size:.95rem;color:var(--dim);
+  }
+
+  /* footer */
+  footer{padding:50px 0;text-align:center;border-top:1px solid var(--line)}
+  footer .ins{font-family:'Press Start 2P',monospace;font-size:.85rem;color:var(--green);
+    text-shadow:0 0 12px var(--green)}
+  footer p{color:var(--dim);font-size:.85rem;margin:14px 0 0}
+  footer a{color:var(--cyan)}
+
+  ::selection{background:var(--magenta);color:#fff}
+
+  /* Accessibility: honor reduced-motion (design-system motion rules; blink = motion.blink token) */
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .blink{animation:none}
+    .card,.cta button{transition:none}
+    .card:hover,.cta button:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Insert Coin <span class="blink" aria-hidden="true">_</span></p>
+    <h1 class="title">FREQ<br>HUNTER</h1>
+    <p class="subtitle">Hunt the frequency. Train your ear.</p>
+    <p class="lede">A gamified EQ ear-training plugin, styled like a late-'80s arcade cabinet. It hides an EQ boost at a secret frequency — you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower, ever-subtler targets.</p>
+
+    <!--
+      PRE-RELEASE CTA (phase 1 of the phased CTA in docs/specs/web.md):
+      mailing-list signup. At launch, replace this block with the FREE DOWNLOAD CTA.
+    -->
+    <div class="cta">
+      <span class="cta-lab">▶ GET IT ON LAUNCH</span>
+      <p>FreqHunter isn't out yet. Drop your email and we'll send you exactly one thing: the download link, the day it ships. The full core game will be free.</p>
+      <!--
+        PLACEHOLDER FORM ACTION — no mailing-list provider chosen yet.
+        When one is picked (Buttondown / Mailchimp-class, per docs/specs/web.md):
+          1. Replace REPLACE-ME below with the real embed-subscribe endpoint
+             (e.g. Buttondown: https://buttondown.com/api/emails/embed-subscribe/<username>).
+          2. Update site/privacy.html with the provider's name + data handling.
+        There are TWO copies of this form on the page (hero + repeat CTA) — update both.
+      -->
+      <form action="https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME" method="post">
+        <label for="email-hero" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
+        <input type="email" id="email-hero" name="email" placeholder="you@studio.com" required autocomplete="email">
+        <button type="submit">Notify Me</button>
+      </form>
+      <p class="fine">No spam, no newsletter-of-the-week. One email at launch. Unsubscribe anytime. <a href="privacy.html">Privacy</a>.</p>
+    </div>
+  </div>
+</header>
+
+<section id="how-it-works" aria-labelledby="h-how">
+  <div class="wrap">
+    <span class="sec-num">01 / HOW IT WORKS</span>
+    <h2 id="h-how">The Four-Beat Loop</h2>
+    <p>Every round is the same tight arcade loop — tight enough to be addictive, honest enough to actually train critical listening.</p>
+    <div class="grid four">
+      <div class="card"><h4>1 · HIDE</h4><ul>
+        <li>A peaking filter boosts one random frequency</li>
+        <li>Q + gain set by your current level</li>
+        <li>The target stays secret</li>
+      </ul></div>
+      <div class="card"><h4>2 · LISTEN</h4><ul>
+        <li>Audition the colored signal</li>
+        <li>Optional A/B against bypass</li>
+        <li>Log-scale spectrum on screen</li>
+      </ul></div>
+      <div class="card"><h4>3 · GUESS</h4><ul>
+        <li>Hover the spectrum — the crosshair snaps to a frequency</li>
+        <li>One click locks it in</li>
+        <li>No timer. Trust your ear</li>
+      </ul></div>
+      <div class="card"><h4>4 · SCORE</h4><ul>
+        <li>Distance in octaves → XP</li>
+        <li>Streak multiplier kicks in</li>
+        <li>Target revealed, next round loads</li>
+      </ul></div>
+    </div>
+
+    <h3>Scoring — pitch-fair by octave distance</h3>
+    <p class="dim">Scoring is by <strong>octave distance</strong> from the target, so it's fair across the whole spectrum — being 100&nbsp;Hz off at 200&nbsp;Hz is a disaster, but trivial at 10&nbsp;kHz.</p>
+    <div class="tiers">
+      <div class="tier t1"><span class="lab">PERFECT</span><span class="xp">+100</span><span class="cond">within 1/12 octave (a semitone)</span></div>
+      <div class="tier t2"><span class="lab">GOOD</span><span class="xp">+50</span><span class="cond">within 1/3 octave</span></div>
+      <div class="tier t3"><span class="lab">CLOSE</span><span class="xp">+10</span><span class="cond">within 1 octave</span></div>
+      <div class="tier t4"><span class="lab">MISS</span><span class="xp">−5</span><span class="cond">beyond 1 octave</span></div>
+    </div>
+    <p class="dim" style="margin-top:16px">Three hits in a row arm a <strong>1.5× XP multiplier</strong> until your next miss — the combo counter is what keeps "one more round" going. Twenty levels crank two knobs against you: the boost gets <strong>narrower</strong> (an ever-finer needle to find) and <strong>quieter</strong> (harder to even hear), from an obvious 18&nbsp;dB lift down to a 0.5&nbsp;dB whisper.</p>
+  </div>
+</section>
+
+<section id="pitch" aria-labelledby="h-pitch">
+  <div class="wrap">
+    <span class="sec-num">02 / THE PITCH</span>
+    <h2 id="h-pitch">Ear Training That Plays Like a Game</h2>
+    <p>Every engineer is told to train their ears. Almost nobody does, because ear-training tools feel like homework: drills, flash cards, grade books. FreqHunter flips the design — it's an <strong>arcade game first</strong>, with frequency recognition as the skill the game happens to demand. You don't practice; you chase a high score.</p>
+    <div class="grid two">
+      <div class="card"><h4>WHY A GAME WORKS</h4><ul>
+        <li>Instant feedback every round — guess, reveal, score</li>
+        <li>XP, levels, and streaks make reps something you want</li>
+        <li>Difficulty ramps as your ear sharpens — always at the edge of your skill</li>
+        <li>Rounds take seconds: it fits between takes</li>
+      </ul></div>
+      <div class="card"><h4>TRANSFER TO REAL MIXING</h4><ul>
+        <li>"Where is that boxiness?" is literally the game</li>
+        <li>Runs as an insert on <em>your</em> tracks — train on the material you mix</li>
+        <li>Octave-based scoring builds pitch-true instincts across the spectrum</li>
+        <li>Faster EQ decisions, fewer sweeps, more confidence</li>
+      </ul></div>
+    </div>
+    <p class="dim">It runs right in your DAW as a plugin insert — hunt frequencies on your own session audio, or flip to the built-in noise source for a clean, repeatable training bed.</p>
+  </div>
+</section>
+
+<section id="visuals" aria-labelledby="h-visuals">
+  <div class="wrap">
+    <span class="sec-num">03 / THE CABINET</span>
+    <h2 id="h-visuals">Phosphor &amp; Scanlines</h2>
+    <p>The whole feel is a late-'80s coin-op: phosphor glow on near-black, CRT scanlines, chunky pixel type, and a vector-scope spectrum that <em>is</em> the game screen — with screen-shake and bloom when you nail a target, and a buzzer when you don't.</p>
+
+    <!--
+      TODO (visuals): this CSS mock is a placeholder. Replace with real assets from the
+      workshop build per docs/specs/web.md — scope/HUD screenshots and/or a short
+      gameplay loop video (muted, autoplay-safe, with reduced-motion fallback poster).
+    -->
+    <div class="scope" role="img" aria-label="Mock-up of the FreqHunter game screen: a glowing cyan spectrum trace on a dark grid, a cyan crosshair at the player's guess, and a dashed magenta marker revealing the hidden target frequency. HUD shows level 7, a 3-hit streak, and the score.">
+      <div class="hud" aria-hidden="true"><span>LVL <b>07</b></span><span>STREAK <i>×3</i></span><span>SCORE <b>4 150</b></span></div>
+      <div class="trace" aria-hidden="true"></div>
+      <div class="crosshair" aria-hidden="true"><span>1.2 kHz</span></div>
+      <div class="target" aria-hidden="true"><span>TARGET</span></div>
+      <div class="axis" aria-hidden="true"><span>20</span><span>100</span><span>500</span><span>2k</span><span>10k</span><span>20k</span></div>
+    </div>
+    <p class="dim" style="margin-top:14px">Concept mock — real gameplay captures land here once the build is public.</p>
+  </div>
+</section>
+
+<section id="signup" aria-labelledby="h-signup">
+  <div class="wrap">
+    <span class="sec-num">04 / READY PLAYER ONE</span>
+    <h2 id="h-signup">Be There at the Title Screen</h2>
+    <!--
+      PRE-RELEASE CTA repeat (same phased CTA as the hero — see comment there).
+      Same PLACEHOLDER action: replace REPLACE-ME together with the hero form.
+    -->
+    <div class="cta" style="margin-left:0">
+      <span class="cta-lab">▶ GET IT ON LAUNCH</span>
+      <p>One email when FreqHunter ships, with the free download link. That's it.</p>
+      <form action="https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME" method="post">
+        <label for="email-footer" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
+        <input type="email" id="email-footer" name="email" placeholder="you@studio.com" required autocomplete="email">
+        <button type="submit">Notify Me</button>
+      </form>
+      <p class="fine">No spam. Unsubscribe anytime. <a href="privacy.html">Privacy</a>.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p class="ins">▶ INSERT COIN TO CONTINUE ◀</p>
+    <!-- TODO: replace with the real contact address once one exists. -->
+    <p>Contact: <a href="mailto:hello@example.com">hello@example.com</a> <em>(placeholder)</em> · <a href="privacy.html">Privacy policy</a></p>
+    <!-- TODO (social): no social links yet — add here when accounts exist, e.g.
+         <a href="...">Bluesky</a> · <a href="...">YouTube</a> · <a href="...">Instagram</a> -->
+    <p>FREQ HUNTER · a gamified EQ ear-training plugin · © 2026</p>
+  </div>
+</footer>
+</body>
+</html>

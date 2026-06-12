@@ -134,7 +134,10 @@ curve, and lock the exact range bounds / taper shape from playtest feedback.
 > roundIndex, bounds)` in the prototype's `GameLogic.h`): deterministic from `(seed,
 > roundIndex)` with no system RNG on the draw path, so a ranked run reproduces from its
 > seed — the [control-contract](app.md#game--dsp-control-contract) form that ranked
-> recompute requires.
+> recompute requires. This is the frozen **rngVersion-1** algorithm: the
+> [server recompute](server-database.md#anti-cheat-) carries a TypeScript port of it,
+> pinned bit-for-bit against shared fixtures generated from the C++
+> (`server/test/fixtures/rng-v1.json`) — any draw change is an rngVersion bump.
 
 ### Selection strategy — design space (Experimental)
 
@@ -387,7 +390,7 @@ Three distinct transitions must be click-free; each wants a different primitive:
   uses the same equal-power ramp.
 
 All ramps are pre-sized and allocation-free (see [Real-time safety](#real-time-safety-non-negotiable)).
-**Prototype status:** Phase 4 (Spec Alignment) implements the first two — smoothed
+**Prototype status:** Phase 4 (Spec Alignment) implements all three — smoothed
 coefficient parameters (~20 ms, rebuilt per block via allocation-free
 `ArrayCoefficients`) and a ~15 ms wet-mix ramp for the boost on/off A/B, with a
 lock-free atomic parameter hand-off from the UI thread. The **source-switch

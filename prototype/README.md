@@ -21,7 +21,7 @@ tree at a point in development (not a single evolving project). When in doubt, r
 | `Phase 1` | Introduces the XP/level system. | adds `XPManager` |
 | `Phase 2 XP + Levelling` | XP economy + 20-level progression wired into difficulty. | `+ XPManager` |
 | `Phase 3 Penalty & Challenge Systems` | MISS penalty + challenge/difficulty systems. | `+ XPManager` |
-| `Phase 4 Spec Alignment` | **Latest.** Spec-locked target RNG (octave-uniform 30 Hz–18 kHz + 1/3-oct de-dup), smoothed/click-free parameter changes + bypass ramp via a lock-free UI→audio hand-off, mono+stereo bus support, **global profile persistence** (`ProfileStore`: schema-v1 JSON, max-XP merge, atomic rename, `.bak` recovery), pure logic extracted to a JUCE-free `GameLogic.h` with **Catch2 unit tests** pinning the [golden tables](../docs/specs/golden-tables.md), and the first committed **CMake build**. | `+ GameLogic.h, ProfileStore, Tests/, CMakeLists.txt` |
+| `Phase 4 Spec Alignment` | **Latest.** Spec-locked target RNG (octave-uniform 30 Hz–18 kHz + 1/3-oct de-dup), smoothed/click-free parameter changes + bypass ramp via a lock-free UI→audio hand-off, mono+stereo bus support, **global profile persistence** (`ProfileStore`: schema-v1 JSON, max-XP merge, atomic rename, `.bak` recovery), pure logic extracted to a JUCE-free `GameLogic.h` with **Catch2 unit tests** pinning the [golden tables](../docs/specs/golden-tables.md), and the first committed **CMake build**. June 2026: + the frozen **rngVersion-1 seeded draw**, **Speed Run scoring baselines**, and the **pink-noise source** (equal-power crossfade, own trim). | `+ GameLogic.h, ProfileStore, Tests/, CMakeLists.txt` |
 
 Alongside the phases sits [`basic overview.rtf`](basic%20overview.rtf) — the original
 development-context note the prototype was built from (project overview, core concept,
@@ -99,7 +99,11 @@ The prototype predates several spec decisions; these are **known gaps**, not bug
   deterministic function of `(seed, roundIndex)` — no system RNG on the draw path — so a
   ranked run is reproducible from its seed alone ([leaderboard recompute prerequisite](../docs/specs/dsp.md#-cross-spec-conflict--content-aware-selection-vs-server-side-anti-cheat)).
   The editor seeds one sequence per run (system-random for casual play; a ranked run would
-  take the server's seed).
+  take the server's seed). This is the frozen **rngVersion-1** draw: the
+  [server](../server/) carries a TypeScript port pinned against shared fixtures generated
+  from this C++ (`server/test/fixtures/rng-v1.json`). `GameLogic.h` also carries the
+  Speed Run time-attack scoring baselines (ramp, level weight, accuracy-gated speed
+  bonus) the server recompute mirrors.
 - ✅ **Pink-noise source** — built in Phase 4: an internal pink generator (Paul Kellet
   refined filter, per-channel, RT-safe) that **replaces** the host carrier via an
   equal-power (~15 ms) crossfade, with its own trim — the forced bed for v1 ranked play

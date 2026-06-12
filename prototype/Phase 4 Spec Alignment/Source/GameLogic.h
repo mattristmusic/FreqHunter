@@ -253,6 +253,53 @@ inline double targetForRound (std::uint64_t seed, std::uint64_t roundIndex,
 }
 
 //==============================================================================
+// Speed Run time-attack scoring (gameplay.md -> speed run; provisional baseline,
+// tune before the board ships). Board points only — never feeds the XP bank,
+// and the v1 streak multiplier does NOT apply in-format (the speed bonus is its
+// replacement there). Mirrored by the server recompute (server/), pinned by the
+// shared fixtures in server/test/fixtures/rng-v1.json.
+
+constexpr int    kSpeedRunTargets   = 10;
+constexpr double kSpeedBonusMax     = 0.5;       // +50% at the plausibility floor
+constexpr double kSpeedBonusFloorMs = 1500.0;    // server min-plausible commit
+constexpr double kSpeedBonusZeroMs  = 10000.0;   // slow-but-accurate pays base
+
+// level(i) = 1 + round((i-1) x 19 / (N-1)), 1-indexed: an even sweep of the
+// locked 20-level curve, always ending on L20.
+inline int speedRunLevelForTarget (int targetIndex, int numTargets = kSpeedRunTargets)
+{
+    return 1 + (int) std::lround ((double) (targetIndex - 1) * 19.0
+                                  / (double) (numTargets - 1));
+}
+
+inline double levelWeight (int level)
+{
+    return 1.0 + (double) (clampLevel (level) - 1) / 19.0;
+}
+
+// Board tier points: the canonical XP values with MISS worth 0 (the board
+// never goes negative — server-database.md -> ranking metric).
+inline int boardTierPoints (Tier t)
+{
+    return t == Tier::miss ? 0 : baseXpForTier (t);
+}
+
+// Accuracy-gated: a MISS pays nothing regardless of speed.
+inline double speedBonus (Tier t, double tCommitMs)
+{
+    if (t == Tier::miss)
+        return 0.0;
+    const double x = (kSpeedBonusZeroMs - tCommitMs)
+                     / (kSpeedBonusZeroMs - kSpeedBonusFloorMs);
+    return kSpeedBonusMax * std::clamp (x, 0.0, 1.0);
+}
+
+inline double speedRunTargetScore (Tier t, int level, double tCommitMs)
+{
+    return boardTierPoints (t) * levelWeight (level) * (1.0 + speedBonus (t, tCommitMs));
+}
+
+//==============================================================================
 // Profile data & merge (app.md -> persistence, locked: lexicographic max on
 // (level, xpIntoLevel); per-counter max on lifetime stats. Every field is
 // monotone, so merge is commutative and racing instances converge.)
