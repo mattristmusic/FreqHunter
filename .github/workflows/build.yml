@@ -31,3 +31,29 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  # Leaderboard server (server/): type-check + the vitest suite, including the
+  # rng-v1 fixture parity gate against the prototype's GameLogic.h. No database
+  # needed (route tests run on the in-memory repository).
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit -p tsconfig.json
+
+      - name: Test
+        run: npm test
