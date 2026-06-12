@@ -172,6 +172,91 @@ double drawTarget (UniformFn&& uniform01, double previousTargetHz)
 }
 
 //==============================================================================
+// Seeded target draw — rngVersion 1 (dsp.md -> target RNG; app.md -> who draws
+// the target). The pure (seed, roundIndex, previousTargetHz) -> targetHz form
+// the server recompute mirrors for ranked play, so every constant and operation
+// below is FROZEN under kRngVersion: any change is an rngVersion bump
+// (server-database.md -> versioning), with the old version kept callable.
+
+constexpr int kRngVersion = 1;
+
+inline std::uint64_t splitMix64 (std::uint64_t x)
+{
+    x += 0x9E3779B97F4A7C15ull;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ull;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBull;
+    return x ^ (x >> 31);
+}
+
+// Uniform [0, 1) from (seed, roundIndex, attempt) — counter-based rather than a
+// carried generator, so any round is reproducible without replaying the stream.
+// Top 53 bits -> the double mantissa, exact in any IEEE-754 implementation.
+inline double seededUniform01 (std::uint64_t seed, std::uint64_t roundIndex,
+                               std::uint64_t attempt)
+{
+    std::uint64_t h = splitMix64 (seed);
+    h = splitMix64 (h ^ roundIndex);
+    h = splitMix64 (h ^ attempt);
+    return (double) (h >> 11) * 0x1.0p-53;
+}
+
+// Same bounds/de-dup contract as drawTarget, randoms from the counter stream.
+// A round's draw depends on the previous accepted target, so a run's target
+// sequence is reproducible from the seed alone by chaining from round 0.
+inline double drawTargetSeeded (std::uint64_t seed, int roundIndex,
+                                double previousTargetHz)
+{
+    std::uint64_t attempt = 0;
+    return drawTarget ([&] { return seededUniform01 (seed, (std::uint64_t) roundIndex,
+                                                     attempt++); },
+                       previousTargetHz);
+}
+
+//==============================================================================
+// Speed Run time-attack scoring (gameplay.md -> speed run; provisional baseline,
+// tune before the board ships). Board points only — never feeds the XP bank.
+
+constexpr int    kSpeedRunTargets   = 10;
+constexpr double kSpeedBonusMax     = 0.5;       // +50% at the plausibility floor
+constexpr double kSpeedBonusFloorMs = 1500.0;    // server min-plausible commit
+constexpr double kSpeedBonusZeroMs  = 10000.0;   // slow-but-accurate pays base
+
+// level(i) = 1 + round((i-1) x 19 / (N-1)), 1-indexed: an even sweep of the
+// locked 20-level curve, always ending on L20.
+inline int speedRunLevelForTarget (int targetIndex, int numTargets = kSpeedRunTargets)
+{
+    return 1 + (int) std::lround ((double) (targetIndex - 1) * 19.0
+                                  / (double) (numTargets - 1));
+}
+
+inline double levelWeight (int level)
+{
+    return 1.0 + (double) (clampLevel (level) - 1) / 19.0;
+}
+
+// Board tier points: the canonical XP values with MISS worth 0 (the board
+// never goes negative — server-database.md -> ranking metric).
+inline int boardTierPoints (Tier t)
+{
+    return t == Tier::miss ? 0 : baseXpForTier (t);
+}
+
+// Accuracy-gated: a MISS pays nothing regardless of speed.
+inline double speedBonus (Tier t, double tCommitMs)
+{
+    if (t == Tier::miss)
+        return 0.0;
+    const double x = (kSpeedBonusZeroMs - tCommitMs)
+                     / (kSpeedBonusZeroMs - kSpeedBonusFloorMs);
+    return kSpeedBonusMax * std::clamp (x, 0.0, 1.0);
+}
+
+inline double speedRunTargetScore (Tier t, int level, double tCommitMs)
+{
+    return boardTierPoints (t) * levelWeight (level) * (1.0 + speedBonus (t, tCommitMs));
+}
+
+//==============================================================================
 // Profile data & merge (app.md -> persistence, locked: lexicographic max on
 // (level, xpIntoLevel); per-counter max on lifetime stats. Every field is
 // monotone, so merge is commutative and racing instances converge.)

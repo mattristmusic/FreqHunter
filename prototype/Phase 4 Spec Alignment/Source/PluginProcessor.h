@@ -46,6 +46,15 @@ public:
     void setBoostActive (bool shouldBeActive);
     bool isBoostActive() const noexcept { return targetBoostActive.load(); }
 
+    // Message-thread API: source select (host insert <-> pink noise, replace-style
+    // per dsp.md -> audio source) and the pink bed's own trim. The audio thread
+    // equal-power-crossfades between the two carriers, so switching is click-free
+    // and the boost A/B stays orthogonal (it compares against whichever carrier
+    // is active, pre-filter).
+    void setSourceSelect (bool pinkNoiseShouldBeActive);
+    bool isPinkNoiseActive() const noexcept { return targetPinkActive.load(); }
+    void setNoiseTrimDb (float trimDb);
+
     // Game-side state (message thread only; the audio thread never reads this —
     // it works from the atomics/smoothers below).
     double targetFrequency = 1000.0;
@@ -67,6 +76,8 @@ private:
     std::atomic<float> pendingGainDb   { 18.0f };
     std::atomic<bool>  paramsDirty     { false };
     std::atomic<bool>  targetBoostActive { true };
+    std::atomic<bool>  targetPinkActive  { false };
+    std::atomic<float> pendingNoiseTrimDb { -19.0f };   // green-zone default (app.md)
 
     // Audio-thread smoothing state (dsp.md -> smoothing & transitions, ~20 ms).
     // Frequency ramps multiplicatively so a sweep is even on the log axis.
@@ -74,6 +85,17 @@ private:
     juce::SmoothedValue<float> qSmoothed      { 0.5f };
     juce::SmoothedValue<float> gainDbSmoothed { 18.0f };
     juce::SmoothedValue<float> wetMixSmoothed { 1.0f };   // boost on/off ramp
+
+    // Source crossfade (0 = insert, 1 = pink): the mix drives an equal-power
+    // (cosine) fade between the uncorrelated carriers (dsp.md -> smoothing).
+    juce::SmoothedValue<float> sourceMixSmoothed { 0.0f };
+    juce::SmoothedValue<float> noiseTrimGainSmoothed {
+        juce::Decibels::decibelsToGain (-19.0f) };
+
+    // Pink-noise generator state (Paul Kellet 3-stage filter over white noise).
+    // Audio-thread-only; this is the *carrier* noise, never the game-seed RNG.
+    juce::Random noiseRandom;
+    float pinkState[3] = { 0.0f, 0.0f, 0.0f };
 
     juce::AudioBuffer<float> dryBuffer;   // pre-sized in prepareToPlay
     double currentSampleRate = 44100.0;

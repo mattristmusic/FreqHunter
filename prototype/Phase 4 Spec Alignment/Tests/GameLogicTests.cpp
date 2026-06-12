@@ -197,6 +197,86 @@ TEST_CASE ("Target RNG: bounds, de-dup, ~octave-uniform", "[rng]")
 }
 
 //==============================================================================
+TEST_CASE ("Seeded draw (rngVersion 1): deterministic, bounded, de-duped, frozen", "[rng][seeded]")
+{
+    // Chain determinism: replaying a run from the seed reproduces it exactly
+    // (the ranked-recompute precondition, server-database.md -> anti-cheat).
+    const std::uint64_t seed = 0x4672657148756e74ull;
+    double prevA = 0.0, prevB = 0.0;
+    for (int round = 0; round < 200; ++round)
+    {
+        prevA = drawTargetSeeded (seed, round, prevA);
+        prevB = drawTargetSeeded (seed, round, prevB);
+        REQUIRE (prevA == prevB);
+        REQUIRE (prevA >= kMinTargetHz);
+        REQUIRE (prevA <= kMaxTargetHz);
+    }
+
+    // Bounds + de-dup hold across a long chained run.
+    double prev = 0.0;
+    for (int round = 0; round < 2000; ++round)
+    {
+        const double f = drawTargetSeeded (seed, round, prev);
+        if (prev > 0.0)
+            REQUIRE (octaveDistance (f, prev) >= kDeDupOctaves - 1e-12);
+        prev = f;
+    }
+
+    // Frozen fixture values (server/test/fixtures/rng-v1.json) — the exact
+    // sequence any rngVersion-1 implementation must reproduce. A failure here
+    // means the draw changed: that is an rngVersion bump, not a fix-the-test.
+    static const double expected[10] = {
+        5600.8182480743026,  1035.5529075369691, 628.00703415693374,
+        310.3788302663578,   108.18262770493052, 42.371051651225955,
+        61.463552237799853,  82.240494361206174, 7293.3838793635832,
+        36.166501362473873 };
+    prev = 0.0;
+    for (int round = 0; round < 10; ++round)
+    {
+        prev = drawTargetSeeded (seed, round, prev);
+        INFO ("round " << round);
+        CHECK (prev == Approx (expected[round]).epsilon (1e-12));
+    }
+
+    CHECK (seededUniform01 (1, 0, 0) == Approx (0.69351213901022923).epsilon (1e-15));
+    CHECK (seededUniform01 (0xDEADBEEFull, 5, 2)
+           == Approx (0.47761239113563414).epsilon (1e-15));
+
+    // Different seeds diverge immediately.
+    CHECK (drawTargetSeeded (seed, 0, 0.0) != drawTargetSeeded (seed + 1, 0, 0.0));
+}
+
+//==============================================================================
+TEST_CASE ("Speed Run baseline: ramp, level weight, accuracy-gated speed bonus", "[speedrun]")
+{
+    // level(i) = 1 + round((i-1) x 19 / 9) for the N = 10 baseline
+    // (gameplay.md -> speed run, provisional baseline).
+    static const int rampN10[10] = { 1, 3, 5, 7, 9, 12, 14, 16, 18, 20 };
+    for (int i = 1; i <= 10; ++i)
+        CHECK (speedRunLevelForTarget (i) == rampN10[i - 1]);
+
+    CHECK (levelWeight (1)  == Approx (1.0));
+    CHECK (levelWeight (20) == Approx (2.0));
+
+    // Bonus: +50% at the 1.5 s plausibility floor (faster never pays more),
+    // zero at >= 10 s, linear between; a MISS pays nothing regardless of speed.
+    CHECK (speedBonus (Tier::perfect, 1500.0)  == Approx (0.5));
+    CHECK (speedBonus (Tier::perfect, 100.0)   == Approx (0.5));
+    CHECK (speedBonus (Tier::good,    5750.0)  == Approx (0.25));
+    CHECK (speedBonus (Tier::good,    10000.0) == Approx (0.0));
+    CHECK (speedBonus (Tier::close,   60000.0) == Approx (0.0));
+    CHECK (speedBonus (Tier::miss,    1500.0)  == Approx (0.0));
+
+    // Board points never go negative; per-target scores match the frozen fixtures.
+    CHECK (boardTierPoints (Tier::miss) == 0);
+    CHECK (speedRunTargetScore (Tier::perfect, 20, 1500.0)  == Approx (300.0));
+    CHECK (speedRunTargetScore (Tier::perfect, 1,  800.0)   == Approx (150.0));
+    CHECK (speedRunTargetScore (Tier::good,    12, 5750.0)  == Approx (98.68421052631578));
+    CHECK (speedRunTargetScore (Tier::close,   1,  12000.0) == Approx (10.0));
+    CHECK (speedRunTargetScore (Tier::miss,    20, 1500.0)  == Approx (0.0));
+}
+
+//==============================================================================
 TEST_CASE ("Profile merge: lexicographic (level, xp), per-counter max, commutative", "[profile]")
 {
     ProfileData a, b;

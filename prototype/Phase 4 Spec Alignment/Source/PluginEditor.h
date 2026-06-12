@@ -28,6 +28,8 @@ private:
     juce::Label streakLabel;
     juce::Label targetFrequencyLabel;
     juce::ToggleButton bypassButton { "Bypass" };
+    juce::ToggleButton pinkNoiseButton { "Pink noise" };
+    juce::Slider noiseTrimSlider;
 
     // SpectrumComponent for the frequency display.
     std::unique_ptr<SpectrumComponent> spectrumComponent;
@@ -59,18 +61,21 @@ private:
     float currentQ    = 0.5f;
     float currentGain = 18.0f;
 
-    // Spec-locked target RNG (docs/specs/dsp.md -> target-frequency RNG) —
-    // the draw itself is freqhunter::drawTarget; this wraps it with the
-    // system RNG and the previous-target memory.
+    // Spec-locked target RNG (docs/specs/dsp.md -> target-frequency RNG),
+    // seeded pure-function form (rngVersion 1; app.md -> who draws the target).
+    // Casual play seeds randomly per editor session; ranked play hands in the
+    // server's daily seed instead and replays the identical chain.
     double generateNewTargetFrequency()
     {
-        const double freq = freqhunter::drawTarget (
-            [] { return juce::Random::getSystemRandom().nextDouble(); },
-            previousTargetFrequency);
+        const double freq = freqhunter::drawTargetSeeded (
+            sessionSeed, roundIndex++, previousTargetFrequency);
         previousTargetFrequency = freq;
         return freq;
     }
 
+    std::uint64_t sessionSeed =
+        (std::uint64_t) juce::Random::getSystemRandom().nextInt64();
+    int roundIndex = 0;
     double previousTargetFrequency = 0.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GamifiedEQAudioProcessorEditor)

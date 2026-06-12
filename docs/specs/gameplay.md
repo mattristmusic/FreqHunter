@@ -364,14 +364,20 @@ naturally rewards reaching the harder, later targets. It borrows the **DSP diffi
 not the XP economy**: no XP walls or level-ups inside a timed run, and it never touches the
 global level counter. The difficulty is **run-fixed and identical for every competitor**
 (driven by the seed), **not** the player's current level — a player-relative difficulty would
-make board scores incomparable. `TODO:` ramp pacing within a run (targets per level / how
-fast the sweep climbs).
+make board scores incomparable. **Ramp pacing (defined — baseline, provisional):** the
+run's *N* targets sweep the curve evenly by index —
+`level(i) = 1 + round((i − 1) × 19 / (N − 1))` for target `i` of `N` (1-indexed). At the
+baseline N = 10 that plays levels **1 · 3 · 5 · 7 · 9 · 12 · 14 · 16 · 18 · 20** — one
+target per stop, always ending on the L20 needle.
 
 **Run shapes — both (time-attack ranked, endless solo).**
 
 - **Time-attack** — fixed *N* targets on a shared seed, score = fastest **accurate** clear.
   Finite, directly comparable, server-recompute-friendly → the **ranked / daily** shape.
-  `TODO:` run length *N*.
+  **Run length (defined — baseline, provisional): N = 10** — with the locked untimed-feel
+  pacing that's a ~2–4 minute daily race: short enough to retry on a coffee break, long
+  enough that one lucky PERFECT can't carry a run. Tune against real daily-completion
+  telemetry before calling it final.
 - **Endless / survival** — difficulty keeps ramping (past L20) until the run ends; score =
   how far/high you got. The always-on **solo score-chase** — stickier, but less
   board-comparable, so it rides the personal-best / consistency surface rather than the
@@ -381,10 +387,27 @@ fast the sweep climbs).
 **Scoring — accuracy-gated speed (keeps it skill-honest).** Time must only advance the score
 on **non-MISS** guesses (or score = accuracy × speed), so the format rewards **fast
 recognition**, not fast *clicking* — speed is a genuine Mastery-tier ear skill, not a
-luck-mash. `TODO:` the exact time→points curve and how it folds into the board's
-difficulty-weighted run score. The v1 [streak multiplier](#streak--multiplier) may carry over
-or be replaced by a speed/combo stack — `TODO:` (interacts with
-[combo expansion](#combo-expansion)'s speed multipliers).
+luck-mash. **Time→points curve (defined — baseline, provisional; numbers concrete so the
+build can start, tune before the board ships):**
+
+```
+targetScore = tierPoints × levelWeight × (1 + speedBonus)
+speedBonus  = isMiss ? 0 : 0.5 × clamp((10000 − tCommitMs) / 8500, 0, 1)
+```
+
+`tierPoints` (100/50/10, MISS = 0) and `levelWeight = 1 + (L − 1)/19` are the board's
+[per-run score formula](server-database.md#ranking-metric--peak-high-score-per-window);
+the bonus tops out at **+50% at ≤ 1.5 s** (the server's
+[minimum-plausible commit time](server-database.md#submission-integrity-beyond-recompute) —
+faster never pays more) and fades to **zero at ≥ 10 s** — a slow-but-accurate run still
+banks the full accuracy score. MISS pays nothing regardless of speed, so the gate is
+structural. **Streak (settled with this baseline):** the v1
+[streak multiplier](#streak--multiplier) does **not** apply inside Speed Run — the speed
+bonus *is* its replacement in this format (one multiplier axis, and run scores stay exactly
+the board formula); the streak counter still ticks for HUD candy and
+[consistency badges](server-database.md#rank-titles--consistency-badges-the-consistency-axis).
+These pure functions live in the prototype's `GameLogic.h` and are mirrored by the
+[server recompute](server-database.md#anti-cheat-).
 
 **Reveal in-format (recorded direction, June 2026 sign-off):** competitive runs may use
 the **hidden-target** reveal variant — no target marker, just a higher/lower nudge —
@@ -406,11 +429,16 @@ for anti-cheat, and it leans hard on the
 format** version of that pressure (vs. a modifier toggled onto an ordinary progression run).
 Both can coexist.
 
-> **Locking note (per the onboarding-coherence concern):** the **gauntlet difficulty** and
-> the **both-shapes** plan are **recorded direction, not hard-locked**. The `TODO:`s above —
-> and how the format surfaces in onboarding / the mode picker — should be settled **when the
-> competitive layer is actually built**, so the whole "what do I hunt × how do I play it"
-> offering stays coherent rather than being frozen piecemeal now.
+> **Locking note (updated June 2026 — the competitive layer is now in build).** The
+> **time-attack** shape's parameters are set above as **provisional baselines** (N = 10,
+> the even level ramp, the time→points curve, no streak multiplier in-format) so the
+> [daily board](server-database.md#daily-seed--the-natural-first-online-feature) can be
+> built — they are deliberately *not* 🔒-locked; confirm them against the first weeks of
+> real daily runs. Ranked daily runs adopt the **hidden-target reveal** (the recorded
+> competitive direction — no marker, higher/lower nudge only) as their baseline. The
+> **endless/survival** shape stays deferred (solo, unranked — its end-condition and
+> past-L20 `TODO:`s stand), and how the format surfaces in onboarding / the mode picker is
+> still settled with the broader mode-picker work.
 
 ### Studio-rank titles (career ladder)
 

@@ -128,6 +128,26 @@ GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioP
     };
     addAndMakeVisible(bypassButton);
 
+    // Source select (host insert <-> pink noise, replace-style) + the pink bed's
+    // own trim (dsp.md -> audio source, locked). Prototype controls — the styled
+    // source/input drawer is the Reflex UI's job (ux.md).
+    pinkNoiseButton.setToggleState(processor.isPinkNoiseActive(), juce::dontSendNotification);
+    pinkNoiseButton.onClick = [this]
+    {
+        processor.setSourceSelect(pinkNoiseButton.getToggleState());
+    };
+    addAndMakeVisible(pinkNoiseButton);
+
+    noiseTrimSlider.setRange(-36.0, 0.0, 0.1);
+    noiseTrimSlider.setValue(-19.0, juce::dontSendNotification);
+    noiseTrimSlider.setTextValueSuffix(" dB");
+    noiseTrimSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 70, 20);
+    noiseTrimSlider.onValueChange = [this]
+    {
+        processor.setNoiseTrimDb((float) noiseTrimSlider.getValue());
+    };
+    addAndMakeVisible(noiseTrimSlider);
+
     // Temporary "Next Level" debug button
     nextLevelButton.setButtonText("Next Level");
     nextLevelButton.onClick = [this]
@@ -201,6 +221,8 @@ void GamifiedEQAudioProcessorEditor::resized()
 
     const int buttonHeight = 30;
     bypassButton.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
+    pinkNoiseButton.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
+    noiseTrimSlider.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
     nextLevelButton.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
 
     // Place target frequency label in top-left corner (optional)

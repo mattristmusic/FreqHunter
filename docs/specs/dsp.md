@@ -129,9 +129,13 @@ curve, and lock the exact range bounds / taper shape from playtest feedback.
 > the locked draw above** — octave-uniform over 30 Hz–18 kHz with the 1/3-octave de-dup —
 > dropping both old hacks. Being content-blind, the prototype satisfies the
 > seed-determinism / anti-cheat constraint below (it never inspects the signal) — a
-> concrete instance of **Approach A**, not the content-aware strategies. (It still uses
-> the system RNG, not a per-round seed — the seeded pure-function form is a
-> [migration item](app.md#game--dsp-control-contract).)
+> concrete instance of **Approach A**, not the content-aware strategies. **The seeded
+> pure-function form is now implemented (June 2026):** Phase 4's `GameLogic.h` carries
+> the frozen **rngVersion-1** draw (`(seed, roundIndex, previousTargetHz) → targetHz`,
+> SplitMix64 counter stream), the editor draws through it (random per-session seed for
+> casual play; ranked hands in the server's daily seed), and the
+> [server recompute](server-database.md#anti-cheat-) mirrors it against shared fixtures
+> (`server/test/fixtures/rng-v1.json`).
 
 ### Selection strategy — design space (Experimental)
 
@@ -384,11 +388,13 @@ Three distinct transitions must be click-free; each wants a different primitive:
   uses the same equal-power ramp.
 
 All ramps are pre-sized and allocation-free (see [Real-time safety](#real-time-safety-non-negotiable)).
-**Prototype status:** Phase 4 (Spec Alignment) implements the first two — smoothed
+**Prototype status:** Phase 4 (Spec Alignment) implements all three — smoothed
 coefficient parameters (~20 ms, rebuilt per block via allocation-free
-`ArrayCoefficients`) and a ~15 ms wet-mix ramp for the boost on/off A/B, with a
-lock-free atomic parameter hand-off from the UI thread. The **source-switch
-crossfade** lands with the pink-noise source itself (not yet in the prototype).
+`ArrayCoefficients`), a ~15 ms wet-mix ramp for the boost on/off A/B, and (June 2026)
+the **pink-noise source** itself: a Paul Kellet 3-stage generator with its own trim
+(−19 dB default, the green-zone level) behind a ~15 ms **equal-power source crossfade**,
+replace-style, with the A/B dry tap taken post-carrier so bypass never unmutes the host
+in pink mode. All hand-offs stay lock-free atomics from the UI thread.
 
 ## Spectrum analysis → UI
 

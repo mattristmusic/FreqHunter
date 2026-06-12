@@ -21,7 +21,7 @@ tree at a point in development (not a single evolving project). When in doubt, r
 | `Phase 1` | Introduces the XP/level system. | adds `XPManager` |
 | `Phase 2 XP + Levelling` | XP economy + 20-level progression wired into difficulty. | `+ XPManager` |
 | `Phase 3 Penalty & Challenge Systems` | MISS penalty + challenge/difficulty systems. | `+ XPManager` |
-| `Phase 4 Spec Alignment` | **Latest.** Spec-locked target RNG (octave-uniform 30 Hz–18 kHz + 1/3-oct de-dup), smoothed/click-free parameter changes + bypass ramp via a lock-free UI→audio hand-off, mono+stereo bus support, **global profile persistence** (`ProfileStore`: schema-v1 JSON, max-XP merge, atomic rename, `.bak` recovery), pure logic extracted to a JUCE-free `GameLogic.h` with **Catch2 unit tests** pinning the [golden tables](../docs/specs/golden-tables.md), and the first committed **CMake build**. | `+ GameLogic.h, ProfileStore, Tests/, CMakeLists.txt` |
+| `Phase 4 Spec Alignment` | **Latest.** Spec-locked target RNG (octave-uniform 30 Hz–18 kHz + 1/3-oct de-dup), smoothed/click-free parameter changes + bypass ramp via a lock-free UI→audio hand-off, mono+stereo bus support, **global profile persistence** (`ProfileStore`: schema-v1 JSON, max-XP merge, atomic rename, `.bak` recovery), pure logic extracted to a JUCE-free `GameLogic.h` with **Catch2 unit tests** pinning the [golden tables](../docs/specs/golden-tables.md), and the first committed **CMake build**. June 2026: + the frozen **rngVersion-1 seeded draw**, **Speed Run scoring baselines**, and the **pink-noise source** (equal-power crossfade, own trim). | `+ GameLogic.h, ProfileStore, Tests/, CMakeLists.txt` |
 
 Alongside the phases sits [`basic overview.rtf`](basic%20overview.rtf) — the original
 development-context note the prototype was built from (project overview, core concept,
@@ -93,9 +93,19 @@ The prototype predates several spec decisions; these are **known gaps**, not bug
 - **Difficulty mapping** is plain linear (Q and gain); the [DSP spec](../docs/specs/dsp.md)
   leaves the interpolation curve open (linear vs. eased).
 - ✅ **Target RNG** — fixed in Phase 4: the spec-locked octave-uniform draw over
-  30 Hz–18 kHz with 1/3-octave de-dup (the old `rand²` low bias is gone). Still uses
-  the system RNG, not a per-round seed (the seeded pure-function form is a migration item).
-- **Pink-noise source** (and its source-switch crossfade) is not implemented.
+  30 Hz–18 kHz with 1/3-octave de-dup (the old `rand²` low bias is gone). ✅ **Seeded
+  (June 2026):** the draw is now the frozen **rngVersion-1** pure function
+  (`drawTargetSeeded(seed, roundIndex, prev)`, SplitMix64 counter stream) — the editor
+  seeds randomly per session for casual play; ranked play replays the server's daily
+  seed. Pinned by unit tests and shared cross-language fixtures
+  (`server/test/fixtures/rng-v1.json`). `GameLogic.h` also carries the Speed Run
+  time-attack scoring baselines (ramp, level weight, accuracy-gated speed bonus) the
+  [server](../server/) recompute mirrors.
+- ✅ **Pink-noise source** — implemented (June 2026): Paul Kellet 3-stage generator,
+  replace-style with its own trim (−19 dB default) behind an equal-power ~15 ms
+  crossfade; the A/B dry tap is taken post-carrier, so bypass compares the active
+  source clean-vs-boosted and never unmutes the host in pink mode. Prototype UI: a
+  toggle + trim slider (the styled source drawer is the Reflex build's job).
 - **Gain staging / limiter demotion** ([dsp → gain staging](../docs/specs/dsp.md#input-gain-staging--headroom))
   is not implemented — the 0 dB limiter is still the primary clip catch.
 

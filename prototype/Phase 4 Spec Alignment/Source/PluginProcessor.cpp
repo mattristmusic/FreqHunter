@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <cmath>
 
 GamifiedEQAudioProcessor::GamifiedEQAudioProcessor()
 #ifndef JucePlugin_PreferredChannelConfigurations
@@ -114,11 +115,19 @@ void GamifiedEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
     qSmoothed.reset (sampleRate, 0.02);
     gainDbSmoothed.reset (sampleRate, 0.02);
     wetMixSmoothed.reset (sampleRate, 0.015);
+    sourceMixSmoothed.reset (sampleRate, 0.015);
+    noiseTrimGainSmoothed.reset (sampleRate, 0.02);
 
     freqSmoothed.setCurrentAndTargetValue (pendingFreqHz.load());
     qSmoothed.setCurrentAndTargetValue (pendingQ.load());
     gainDbSmoothed.setCurrentAndTargetValue (pendingGainDb.load());
     wetMixSmoothed.setCurrentAndTargetValue (targetBoostActive.load() ? 1.0f : 0.0f);
+    sourceMixSmoothed.setCurrentAndTargetValue (targetPinkActive.load() ? 1.0f : 0.0f);
+    noiseTrimGainSmoothed.setCurrentAndTargetValue (
+        juce::Decibels::decibelsToGain (pendingNoiseTrimDb.load()));
+
+    // Reset audio state, retain game state (dsp.md -> audio I/O edge cases).
+    pinkState[0] = pinkState[1] = pinkState[2] = 0.0f;
 
     applyCurrentCoefficients();
 }
@@ -178,9 +187,47 @@ void GamifiedEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         applyCurrentCoefficients();
     }
 
-    // Always run the chain and mix wet/dry, so the boost on/off A/B is a click-free
-    // ramp (dsp.md -> smoothing & transitions) and the filter state stays warm.
     const int numChannels = juce::jmin (buffer.getNumChannels(), dryBuffer.getNumChannels());
+
+    // Build the carrier in place: host insert <-> pink noise, replace-style, on an
+    // equal-power (cosine) crossfade so switching the uncorrelated sources is
+    // click-free with no amplitude dip (dsp.md -> smoothing & transitions). Pink
+    // noise is generated mono and shared across channels (the band is dual-mono).
+    sourceMixSmoothed.setTargetValue (targetPinkActive.load() ? 1.0f : 0.0f);
+    noiseTrimGainSmoothed.setTargetValue (
+        juce::Decibels::decibelsToGain (pendingNoiseTrimDb.load()));
+
+    if (sourceMixSmoothed.getCurrentValue() > 0.0f || sourceMixSmoothed.getTargetValue() > 0.0f)
+    {
+        auto* const* data = buffer.getArrayOfWritePointers();
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float mix  = sourceMixSmoothed.getNextValue();
+            const float trim = noiseTrimGainSmoothed.getNextValue();
+            const float insertGain = std::cos (mix * juce::MathConstants<float>::halfPi);
+            const float pinkGain   = std::sin (mix * juce::MathConstants<float>::halfPi);
+
+            const float white = noiseRandom.nextFloat() * 2.0f - 1.0f;
+            pinkState[0] = 0.99765f * pinkState[0] + white * 0.0990460f;
+            pinkState[1] = 0.96300f * pinkState[1] + white * 0.2965164f;
+            pinkState[2] = 0.57000f * pinkState[2] + white * 1.0526913f;
+            const float pink = (pinkState[0] + pinkState[1] + pinkState[2]
+                                + white * 0.1848f) * 0.11f * trim;
+
+            for (int ch = 0; ch < numChannels; ++ch)
+                data[ch][i] = data[ch][i] * insertGain + pink * pinkGain;
+        }
+    }
+    else
+    {
+        sourceMixSmoothed.skip (numSamples);
+        noiseTrimGainSmoothed.skip (numSamples);
+    }
+
+    // Always run the chain and mix wet/dry, so the boost on/off A/B is a click-free
+    // ramp (dsp.md -> smoothing & transitions) and the filter state stays warm. The
+    // dry copy is taken *after* the carrier build, so Bypass A/Bs the unfiltered
+    // version of the active source — it never unmutes the host in pink mode.
     for (int ch = 0; ch < numChannels; ++ch)
         dryBuffer.copyFrom (ch, 0, buffer, ch, 0, numSamples);
 
@@ -224,6 +271,16 @@ void GamifiedEQAudioProcessor::setBoostParameters (double targetFrequencyHz, flo
 void GamifiedEQAudioProcessor::setBoostActive (bool shouldBeActive)
 {
     targetBoostActive.store (shouldBeActive);
+}
+
+void GamifiedEQAudioProcessor::setSourceSelect (bool pinkNoiseShouldBeActive)
+{
+    targetPinkActive.store (pinkNoiseShouldBeActive);
+}
+
+void GamifiedEQAudioProcessor::setNoiseTrimDb (float trimDb)
+{
+    pendingNoiseTrimDb.store (juce::jlimit (-36.0f, 0.0f, trimDb));
 }
 
 void GamifiedEQAudioProcessor::applyCurrentCoefficients()

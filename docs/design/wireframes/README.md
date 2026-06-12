@@ -5,8 +5,8 @@ Screen layouts for the FreqHunter game UI. Styling is defined in the
 
 > Status: spec stage. Every screen in the [ux.md navigation
 > machine](../../specs/ux.md#screen--navigation-state-machine) has a low-fidelity ASCII
-> baseline below (leaderboard excepted — post-pitch). **`TODO:` produce the real Figma
-> frames** and export them here as PNG/SVG (see the last section).
+> baseline below — including the leaderboard (dual-board baseline, June 2026). **`TODO:`
+> produce the real Figma frames** and export them here as PNG/SVG (see the last section).
 
 > 🎨 **Wireframes and mockups are done in Figma** (see [design system →
 > tooling](../design-system.md#design-tooling)). Export frames to this folder as
@@ -119,11 +119,36 @@ noise trim.
 └────────────────┴─────────────────────────────────────────┘
 ```
 
-## Leaderboard (post-pitch)
+## Leaderboard (dual-board baseline)
 
-Reachable from ATTRACT once online lands — see the
-[server & database spec](../../specs/server-database.md). Layout TBD with the
-competitive layer; only the entry point (the ATTRACT button) is reserved for now.
+Reachable from ATTRACT — see the
+[server & database spec → board view](../../specs/server-database.md#board-view-defined--daily--all-time-one-screen).
+**Defined (owner direction, June 2026): DAILY and ALL-TIME side by side as two columns** —
+the twin high-score tables of an arcade cabinet. Daily left (default focus, reset countdown
+in the header), all-time right; rank titles/badges ride beside names, never affecting order.
+When weekly/monthly/yearly windows land, a selector swaps the **right** column only.
+
+```
+┌──────────────────────────────────────────────────────────┐
+│            ★  H I G H   S C O R E S  ★            ← back  │
+├─────────────────────────────┬─────────────────────────────┤
+│  DAILY — resets in 07:42    │  ALL-TIME                   │
+│  ─────────────────────────  │  ─────────────────────────  │
+│  1  KAJ        4 820  ★ME   │  1  VOX        6 144        │
+│  2  RIN        4 615        │  2  KAJ        5 980        │
+│  3  M4X        4 410        │  3  TYL        5 871        │
+│  …                          │  …                          │
+│ 10  BEX        2 905        │ 10  RIN        4 990        │
+│  ─────────────────────────  │  ─────────────────────────  │
+│  YOU: #14 · 2 610           │  YOU: #41 · 4 615           │
+├─────────────────────────────┴─────────────────────────────┤
+│        [ PLAY TODAY'S DAILY ]              ⚙  ?           │
+└──────────────────────────────────────────────────────────┘
+```
+
+- The **your-rank footer row** per column keeps the board reachable even when the player
+  is nowhere near the top 10 (the "you're 4 places off" hook).
+- The bottom CTA always routes into today's [Speed Run time-attack](../../specs/gameplay.md#speed-run-competitive-play-format).
 
 ## Figma frames (TODO)
 
