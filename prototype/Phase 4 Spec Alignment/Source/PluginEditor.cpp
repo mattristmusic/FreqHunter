@@ -128,6 +128,15 @@ GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioP
     };
     addAndMakeVisible(bypassButton);
 
+    // Source select (dsp.md -> audio source): pink noise replaces the host carrier
+    // (the forced bed for v1 ranked play). Orthogonal to Bypass A/B above.
+    pinkNoiseButton.setToggleState(false, juce::dontSendNotification);
+    pinkNoiseButton.onClick = [this]
+    {
+        processor.setPinkNoiseActive(pinkNoiseButton.getToggleState());
+    };
+    addAndMakeVisible(pinkNoiseButton);
+
     // Temporary "Next Level" debug button
     nextLevelButton.setButtonText("Next Level");
     nextLevelButton.onClick = [this]
@@ -201,6 +210,7 @@ void GamifiedEQAudioProcessorEditor::resized()
 
     const int buttonHeight = 30;
     bypassButton.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
+    pinkNoiseButton.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
     nextLevelButton.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
 
     // Place target frequency label in top-left corner (optional)
