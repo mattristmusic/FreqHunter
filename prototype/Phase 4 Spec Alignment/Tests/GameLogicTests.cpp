@@ -197,6 +197,59 @@ TEST_CASE ("Target RNG: bounds, de-dup, ~octave-uniform", "[rng]")
 }
 
 //==============================================================================
+TEST_CASE ("Seeded target draw: seed-deterministic, indexable, ranked-reproducible", "[rng][seed]")
+{
+    // app.md -> control contract: the draw is a pure function of (seed, roundIndex)
+    // so ranked rounds recompute server-side. dsp.md -> the leaderboard prerequisite.
+
+    SECTION ("same seed reproduces the same stream bit-for-bit")
+    {
+        SeededTargetSequence a (0xC0FFEEu), b (0xC0FFEEu);
+        for (int i = 0; i < 500; ++i)
+            REQUIRE (a.next() == b.next());
+    }
+
+    SECTION ("random-access targetForRound() matches the live sequence")
+    {
+        SeededTargetSequence seq (777u);
+        for (std::uint64_t i = 0; i < 64; ++i)
+            REQUIRE (seq.next() == targetForRound (777u, i));
+    }
+
+    SECTION ("different seeds give different first targets")
+    {
+        CHECK (targetForRound (1u, 0) != targetForRound (2u, 0));
+    }
+
+    SECTION ("seeded stream still honours the locked bounds + 1/3-octave de-dup")
+    {
+        SeededTargetSequence seq (0xDEADBEEFu);
+        double previous = 0.0;
+        for (int i = 0; i < 5000; ++i)
+        {
+            const double f = seq.next();
+            REQUIRE (f >= kMinTargetHz);
+            REQUIRE (f <= kMaxTargetHz);
+            if (previous > 0.0)
+                REQUIRE (octaveDistance (f, previous) >= kDeDupOctaves - 1e-12);
+            previous = f;
+        }
+    }
+
+    SECTION ("custom bounds are respected")
+    {
+        const TargetBounds bounds { 100.0, 1000.0 };
+        SeededTargetSequence seq (42u, bounds);
+        for (int i = 0; i < 1000; ++i)
+        {
+            const double f = seq.next();
+            REQUIRE (f >= bounds.minHz);
+            REQUIRE (f <= bounds.maxHz);
+        }
+    }
+}
+
+//==============================================================================
 TEST_CASE ("Profile merge: lexicographic (level, xp), per-counter max, commutative", "[profile]")
 {
     ProfileData a, b;

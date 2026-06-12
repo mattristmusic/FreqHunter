@@ -129,9 +129,12 @@ curve, and lock the exact range bounds / taper shape from playtest feedback.
 > the locked draw above** — octave-uniform over 30 Hz–18 kHz with the 1/3-octave de-dup —
 > dropping both old hacks. Being content-blind, the prototype satisfies the
 > seed-determinism / anti-cheat constraint below (it never inspects the signal) — a
-> concrete instance of **Approach A**, not the content-aware strategies. (It still uses
-> the system RNG, not a per-round seed — the seeded pure-function form is a
-> [migration item](app.md#game--dsp-control-contract).)
+> concrete instance of **Approach A**, not the content-aware strategies. The draw is now
+> in its **seeded pure-function form** (`SeededTargetSequence` / `targetForRound(seed,
+> roundIndex, bounds)` in the prototype's `GameLogic.h`): deterministic from `(seed,
+> roundIndex)` with no system RNG on the draw path, so a ranked run reproduces from its
+> seed — the [control-contract](app.md#game--dsp-control-contract) form that ranked
+> recompute requires.
 
 ### Selection strategy — design space (Experimental)
 
@@ -388,7 +391,9 @@ All ramps are pre-sized and allocation-free (see [Real-time safety](#real-time-s
 coefficient parameters (~20 ms, rebuilt per block via allocation-free
 `ArrayCoefficients`) and a ~15 ms wet-mix ramp for the boost on/off A/B, with a
 lock-free atomic parameter hand-off from the UI thread. The **source-switch
-crossfade** lands with the pink-noise source itself (not yet in the prototype).
+crossfade** is also in Phase 4, landing with the pink-noise source: an equal-power
+(cosine) ~15 ms fade between the host insert and the internal pink generator
+(replace-style), driven by a smoothed source-mix ramp.
 
 ## Spectrum analysis → UI
 

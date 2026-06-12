@@ -155,10 +155,11 @@ constexpr double kMaxTargetHz  = 18000.0;
 constexpr double kDeDupOctaves = 1.0 / 3.0;
 
 template <typename UniformFn>
-double drawTarget (UniformFn&& uniform01, double previousTargetHz)
+double drawTarget (UniformFn&& uniform01, double previousTargetHz,
+                   double minHz = kMinTargetHz, double maxHz = kMaxTargetHz)
 {
-    const double minLog2 = std::log2 (kMinTargetHz);
-    const double maxLog2 = std::log2 (kMaxTargetHz);
+    const double minLog2 = std::log2 (minHz);
+    const double maxLog2 = std::log2 (maxHz);
 
     double freq = 0.0;
     for (int attempt = 0; attempt < 64; ++attempt)   // bounded redraw, never spins
@@ -168,6 +169,86 @@ double drawTarget (UniformFn&& uniform01, double previousTargetHz)
             || octaveDistance (freq, previousTargetHz) >= kDeDupOctaves)
             break;
     }
+    return freq;
+}
+
+//==============================================================================
+// Seeded target draw (app.md -> game<->dsp control contract: "game logic owns
+// the seed and the draw. The RNG is a pure function `(seed, roundIndex, bounds)
+// -> targetHz` in DSP-Core code, so the same code can run server-side for ranked
+// recompute"). This wraps the locked draw above (octave-uniform + 1/3-octave
+// consecutive de-dup) with a deterministic, content-blind PRNG so a ranked round
+// is fully reproducible from its seed alone — the leaderboard anti-cheat
+// prerequisite (dsp.md -> cross-spec conflict; ranked = pink-noise only).
+//
+// The de-dup chains round-to-round (each target stays >= 1/3 octave from the
+// *previous emitted* target), so the stream is generated in order:
+// SeededTargetSequence carries the PRNG state + previous target (O(1)/round, the
+// live client path). targetForRound() replays the sequence to an index for
+// random-access recompute. Both share one code path so client and server can't
+// drift apart.
+
+struct TargetBounds
+{
+    double minHz = kMinTargetHz;
+    double maxHz = kMaxTargetHz;
+};
+
+// splitmix64 — a small, portable, well-distributed 64-bit mixer. Fixed-width
+// unsigned ops only, so it produces the same stream bit-for-bit on every
+// platform/compiler (client and server must agree exactly).
+inline std::uint64_t splitmix64 (std::uint64_t& state)
+{
+    std::uint64_t z = (state += 0x9E3779B97F4A7C15ull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+}
+
+class SeededTargetSequence
+{
+public:
+    explicit SeededTargetSequence (std::uint64_t seed, TargetBounds b = {})
+        : state (seed != 0 ? seed : 0x9E3779B97F4A7C15ull), bounds (b) {}
+
+    // The next round's target: octave-uniform within bounds, kept >= 1/3 octave
+    // from the previous draw (drawTarget's locked redraw rule).
+    double next()
+    {
+        const double freq = drawTarget ([this] { return nextUniform01(); },
+                                        previousHz, bounds.minHz, bounds.maxHz);
+        previousHz = freq;
+        ++index;
+        return freq;
+    }
+
+    std::uint64_t roundsDrawn() const { return index; }
+
+private:
+    // 53-bit mantissa in [0, 1).
+    double nextUniform01()
+    {
+        return (double) (splitmix64 (state) >> 11) * (1.0 / 9007199254740992.0);
+    }
+
+    std::uint64_t state;
+    TargetBounds  bounds;
+    double        previousHz = 0.0;
+    std::uint64_t index = 0;
+};
+
+// Random-access form matching the app.md signature `(seed, roundIndex, bounds)
+// -> targetHz`. Replays the deterministic sequence to `roundIndex` (0-based) and
+// returns that round's target. O(roundIndex); server recompute that walks a run
+// in order should prefer SeededTargetSequence (O(1) per round) — this is the
+// convenience/verification entry point.
+inline double targetForRound (std::uint64_t seed, std::uint64_t roundIndex,
+                              TargetBounds bounds = {})
+{
+    SeededTargetSequence seq (seed, bounds);
+    double freq = 0.0;
+    for (std::uint64_t i = 0; i <= roundIndex; ++i)
+        freq = seq.next();
     return freq;
 }
 
