@@ -129,13 +129,15 @@ curve, and lock the exact range bounds / taper shape from playtest feedback.
 > the locked draw above** — octave-uniform over 30 Hz–18 kHz with the 1/3-octave de-dup —
 > dropping both old hacks. Being content-blind, the prototype satisfies the
 > seed-determinism / anti-cheat constraint below (it never inspects the signal) — a
-> concrete instance of **Approach A**, not the content-aware strategies. **The seeded
-> pure-function form is now implemented (June 2026):** Phase 4's `GameLogic.h` carries
-> the frozen **rngVersion-1** draw (`(seed, roundIndex, previousTargetHz) → targetHz`,
-> SplitMix64 counter stream), the editor draws through it (random per-session seed for
-> casual play; ranked hands in the server's daily seed), and the
-> [server recompute](server-database.md#anti-cheat-) mirrors it against shared fixtures
-> (`server/test/fixtures/rng-v1.json`).
+> concrete instance of **Approach A**, not the content-aware strategies. The draw is now
+> in its **seeded pure-function form** (`SeededTargetSequence` / `targetForRound(seed,
+> roundIndex, bounds)` in the prototype's `GameLogic.h`): deterministic from `(seed,
+> roundIndex)` with no system RNG on the draw path, so a ranked run reproduces from its
+> seed — the [control-contract](app.md#game--dsp-control-contract) form that ranked
+> recompute requires. This is the frozen **rngVersion-1** algorithm: the
+> [server recompute](server-database.md#anti-cheat-) carries a TypeScript port of it,
+> pinned bit-for-bit against shared fixtures generated from the C++
+> (`server/test/fixtures/rng-v1.json`) — any draw change is an rngVersion bump.
 
 ### Selection strategy — design space (Experimental)
 
@@ -390,11 +392,11 @@ Three distinct transitions must be click-free; each wants a different primitive:
 All ramps are pre-sized and allocation-free (see [Real-time safety](#real-time-safety-non-negotiable)).
 **Prototype status:** Phase 4 (Spec Alignment) implements all three — smoothed
 coefficient parameters (~20 ms, rebuilt per block via allocation-free
-`ArrayCoefficients`), a ~15 ms wet-mix ramp for the boost on/off A/B, and (June 2026)
-the **pink-noise source** itself: a Paul Kellet 3-stage generator with its own trim
-(−19 dB default, the green-zone level) behind a ~15 ms **equal-power source crossfade**,
-replace-style, with the A/B dry tap taken post-carrier so bypass never unmutes the host
-in pink mode. All hand-offs stay lock-free atomics from the UI thread.
+`ArrayCoefficients`) and a ~15 ms wet-mix ramp for the boost on/off A/B, with a
+lock-free atomic parameter hand-off from the UI thread. The **source-switch
+crossfade** is also in Phase 4, landing with the pink-noise source: an equal-power
+(cosine) ~15 ms fade between the host insert and the internal pink generator
+(replace-style), driven by a smoothed source-mix ramp.
 
 ## Spectrum analysis → UI
 

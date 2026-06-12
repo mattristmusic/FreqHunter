@@ -107,7 +107,16 @@ void GamifiedEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
     processorChain.prepare (spec);
     processorChain.get<1>().setThreshold (0.0f);
 
-    dryBuffer.setSize (getTotalNumOutputChannels(), samplesPerBlock);
+    const int numOut = getTotalNumOutputChannels();
+    dryBuffer.setSize (numOut, samplesPerBlock);
+    pinkBuffer.setSize (numOut, samplesPerBlock);
+
+    // Pre-size the per-channel pink generator state (message thread — allocation
+    // is fine here, never on the audio thread). Seed each channel distinctly so
+    // L/R noise is decorrelated.
+    pinkChannels.assign ((size_t) juce::jmax (1, numOut), PinkChannel{});
+    for (size_t ch = 0; ch < pinkChannels.size(); ++ch)
+        pinkChannels[ch].rngState = 0x9E3779B9u * (std::uint32_t) (ch + 1) + 0x12345678u;
 
     // Snap the smoothers to the pending parameter set (no ramp across a prepare —
     // dsp.md: reset audio state on suspend/resume, retain game state).
@@ -116,18 +125,12 @@ void GamifiedEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
     gainDbSmoothed.reset (sampleRate, 0.02);
     wetMixSmoothed.reset (sampleRate, 0.015);
     sourceMixSmoothed.reset (sampleRate, 0.015);
-    noiseTrimGainSmoothed.reset (sampleRate, 0.02);
 
     freqSmoothed.setCurrentAndTargetValue (pendingFreqHz.load());
     qSmoothed.setCurrentAndTargetValue (pendingQ.load());
     gainDbSmoothed.setCurrentAndTargetValue (pendingGainDb.load());
     wetMixSmoothed.setCurrentAndTargetValue (targetBoostActive.load() ? 1.0f : 0.0f);
     sourceMixSmoothed.setCurrentAndTargetValue (targetPinkActive.load() ? 1.0f : 0.0f);
-    noiseTrimGainSmoothed.setCurrentAndTargetValue (
-        juce::Decibels::decibelsToGain (pendingNoiseTrimDb.load()));
-
-    // Reset audio state, retain game state (dsp.md -> audio I/O edge cases).
-    pinkState[0] = pinkState[1] = pinkState[2] = 0.0f;
 
     applyCurrentCoefficients();
 }
@@ -178,6 +181,7 @@ void GamifiedEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         gainDbSmoothed.setTargetValue (pendingGainDb.load());
     }
     wetMixSmoothed.setTargetValue (targetBoostActive.load() ? 1.0f : 0.0f);
+    sourceMixSmoothed.setTargetValue (targetPinkActive.load() ? 1.0f : 0.0f);
 
     if (freqSmoothed.isSmoothing() || qSmoothed.isSmoothing() || gainDbSmoothed.isSmoothing())
     {
@@ -189,45 +193,57 @@ void GamifiedEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
 
     const int numChannels = juce::jmin (buffer.getNumChannels(), dryBuffer.getNumChannels());
 
-    // Build the carrier in place: host insert <-> pink noise, replace-style, on an
-    // equal-power (cosine) crossfade so switching the uncorrelated sources is
-    // click-free with no amplitude dip (dsp.md -> smoothing & transitions). Pink
-    // noise is generated mono and shared across channels (the band is dual-mono).
-    sourceMixSmoothed.setTargetValue (targetPinkActive.load() ? 1.0f : 0.0f);
-    noiseTrimGainSmoothed.setTargetValue (
-        juce::Decibels::decibelsToGain (pendingNoiseTrimDb.load()));
-
-    if (sourceMixSmoothed.getCurrentValue() > 0.0f || sourceMixSmoothed.getTargetValue() > 0.0f)
+    // Source select (dsp.md -> audio source, LOCKED): replace the host carrier
+    // with pink noise by an equal-power crossfade. The generator runs every block
+    // (cheap, and stays warm so a switch never restarts/clicks); when fully on the
+    // host side it's generated then crossfaded out at unity-host. After this,
+    // `buffer` holds the *active carrier*, pre-filter — so the dry capture below
+    // makes Bypass A/B compare clean-vs-boosted of whichever source is live.
     {
-        auto* const* data = buffer.getArrayOfWritePointers();
-        for (int i = 0; i < numSamples; ++i)
+        const float trim = pinkTrimGain.load();
+        const int pinkCh = juce::jmin (numChannels, pinkBuffer.getNumChannels());
+        for (int ch = 0; ch < pinkCh; ++ch)
         {
-            const float mix  = sourceMixSmoothed.getNextValue();
-            const float trim = noiseTrimGainSmoothed.getNextValue();
-            const float insertGain = std::cos (mix * juce::MathConstants<float>::halfPi);
-            const float pinkGain   = std::sin (mix * juce::MathConstants<float>::halfPi);
-
-            const float white = noiseRandom.nextFloat() * 2.0f - 1.0f;
-            pinkState[0] = 0.99765f * pinkState[0] + white * 0.0990460f;
-            pinkState[1] = 0.96300f * pinkState[1] + white * 0.2965164f;
-            pinkState[2] = 0.57000f * pinkState[2] + white * 1.0526913f;
-            const float pink = (pinkState[0] + pinkState[1] + pinkState[2]
-                                + white * 0.1848f) * 0.11f * trim;
-
-            for (int ch = 0; ch < numChannels; ++ch)
-                data[ch][i] = data[ch][i] * insertGain + pink * pinkGain;
+            auto& state = pinkChannels[(size_t) ch];
+            float* dst = pinkBuffer.getWritePointer (ch);
+            for (int i = 0; i < numSamples; ++i)
+                dst[i] = nextPinkSample (state) * trim;
         }
-    }
-    else
-    {
-        sourceMixSmoothed.skip (numSamples);
-        noiseTrimGainSmoothed.skip (numSamples);
+
+        if (sourceMixSmoothed.isSmoothing())
+        {
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const float mix     = sourceMixSmoothed.getNextValue();   // 0 host .. 1 pink
+                const float hostGain = std::cos (mix * juce::MathConstants<float>::halfPi);
+                const float pinkGain = std::sin (mix * juce::MathConstants<float>::halfPi);
+                for (int ch = 0; ch < pinkCh; ++ch)
+                {
+                    float* host = buffer.getWritePointer (ch);
+                    host[i] = host[i] * hostGain + pinkBuffer.getReadPointer (ch)[i] * pinkGain;
+                }
+            }
+        }
+        else
+        {
+            const float mix = sourceMixSmoothed.getCurrentValue();
+            if (mix > 0.0f)   // pink fully (or partly) active, steady state
+            {
+                const float hostGain = std::cos (mix * juce::MathConstants<float>::halfPi);
+                const float pinkGain = std::sin (mix * juce::MathConstants<float>::halfPi);
+                for (int ch = 0; ch < pinkCh; ++ch)
+                {
+                    float* host = buffer.getWritePointer (ch);
+                    const float* pink = pinkBuffer.getReadPointer (ch);
+                    for (int i = 0; i < numSamples; ++i)
+                        host[i] = host[i] * hostGain + pink[i] * pinkGain;
+                }
+            }
+        }
     }
 
     // Always run the chain and mix wet/dry, so the boost on/off A/B is a click-free
-    // ramp (dsp.md -> smoothing & transitions) and the filter state stays warm. The
-    // dry copy is taken *after* the carrier build, so Bypass A/Bs the unfiltered
-    // version of the active source — it never unmutes the host in pink mode.
+    // ramp (dsp.md -> smoothing & transitions) and the filter state stays warm.
     for (int ch = 0; ch < numChannels; ++ch)
         dryBuffer.copyFrom (ch, 0, buffer, ch, 0, numSamples);
 
@@ -273,14 +289,37 @@ void GamifiedEQAudioProcessor::setBoostActive (bool shouldBeActive)
     targetBoostActive.store (shouldBeActive);
 }
 
-void GamifiedEQAudioProcessor::setSourceSelect (bool pinkNoiseShouldBeActive)
+void GamifiedEQAudioProcessor::setPinkNoiseActive (bool shouldBeActive)
 {
-    targetPinkActive.store (pinkNoiseShouldBeActive);
+    targetPinkActive.store (shouldBeActive);
 }
 
-void GamifiedEQAudioProcessor::setNoiseTrimDb (float trimDb)
+void GamifiedEQAudioProcessor::setPinkNoiseTrimDb (float trimDb)
 {
-    pendingNoiseTrimDb.store (juce::jlimit (-36.0f, 0.0f, trimDb));
+    pinkTrimGain.store (juce::Decibels::decibelsToGain (trimDb));
+}
+
+float GamifiedEQAudioProcessor::nextPinkSample (PinkChannel& c)
+{
+    // White source: a per-channel xorshift32 mapped to [-1, 1]. Deterministic and
+    // allocation-free — fine for noise, and avoids touching the shared system RNG
+    // on the audio thread.
+    c.rngState ^= c.rngState << 13;
+    c.rngState ^= c.rngState >> 17;
+    c.rngState ^= c.rngState << 5;
+    const float white = (float) c.rngState * (2.0f / 4294967295.0f) - 1.0f;
+
+    // Paul Kellet's refined pink filter (filtered white -> ~ -3 dB/oct, i.e. equal
+    // energy per octave — matches octave-based scoring, dsp.md -> "why pink").
+    c.b0 = 0.99886f * c.b0 + white * 0.0555179f;
+    c.b1 = 0.99332f * c.b1 + white * 0.0750759f;
+    c.b2 = 0.96900f * c.b2 + white * 0.1538520f;
+    c.b3 = 0.86650f * c.b3 + white * 0.3104856f;
+    c.b4 = 0.55000f * c.b4 + white * 0.5329522f;
+    c.b5 = -0.7616f * c.b5 - white * 0.0168980f;
+    const float pink = (c.b0 + c.b1 + c.b2 + c.b3 + c.b4 + c.b5 + c.b6 + white * 0.5362f) * 0.11f;
+    c.b6 = white * 0.115926f;
+    return pink;   // ~ unity-ish peak; the trim/equal-power gains scale it down
 }
 
 void GamifiedEQAudioProcessor::applyCurrentCoefficients()

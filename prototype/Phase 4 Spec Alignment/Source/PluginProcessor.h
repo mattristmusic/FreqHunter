@@ -3,6 +3,8 @@
 #include <JuceHeader.h>
 #include <juce_dsp/juce_dsp.h>
 #include <atomic>
+#include <cstdint>
+#include <vector>
 
 class GamifiedEQAudioProcessor  : public juce::AudioProcessor
 {
@@ -46,14 +48,18 @@ public:
     void setBoostActive (bool shouldBeActive);
     bool isBoostActive() const noexcept { return targetBoostActive.load(); }
 
-    // Message-thread API: source select (host insert <-> pink noise, replace-style
-    // per dsp.md -> audio source) and the pink bed's own trim. The audio thread
-    // equal-power-crossfades between the two carriers, so switching is click-free
-    // and the boost A/B stays orthogonal (it compares against whichever carrier
-    // is active, pre-filter).
-    void setSourceSelect (bool pinkNoiseShouldBeActive);
+    // Message-thread API: source select (dsp.md -> audio source, LOCKED). Pink
+    // noise REPLACES the host signal when active (clean, repeatable training bed,
+    // and the forced carrier for v1 ranked play). The audio thread does an
+    // equal-power (cosine) crossfade over ~15 ms — uncorrelated carriers, so a
+    // linear fade would dip. Orthogonal to the Bypass A/B above: bypass still
+    // toggles the boost for whichever source is live.
+    void setPinkNoiseActive (bool shouldBeActive);
     bool isPinkNoiseActive() const noexcept { return targetPinkActive.load(); }
-    void setNoiseTrimDb (float trimDb);
+
+    // Message-thread API: the pink source's own level trim (dsp.md -> audio
+    // source: "own trim so monitoring stays sane"), in dB.
+    void setPinkNoiseTrimDb (float trimDb);
 
     // Game-side state (message thread only; the audio thread never reads this —
     // it works from the atomics/smoothers below).
@@ -76,8 +82,12 @@ private:
     std::atomic<float> pendingGainDb   { 18.0f };
     std::atomic<bool>  paramsDirty     { false };
     std::atomic<bool>  targetBoostActive { true };
-    std::atomic<bool>  targetPinkActive  { false };
-    std::atomic<float> pendingNoiseTrimDb { -19.0f };   // green-zone default (app.md)
+
+    // Source select (host insert <-> pink noise) + the pink trim. The default
+    // trim (~ -18 dB) gives the bed built-in headroom (dsp.md -> input gain
+    // staging: pink is "generated with built-in headroom").
+    std::atomic<bool>  targetPinkActive { false };
+    std::atomic<float> pinkTrimGain     { 0.1259f };   // ~ -18 dB, linear
 
     // Audio-thread smoothing state (dsp.md -> smoothing & transitions, ~20 ms).
     // Frequency ramps multiplicatively so a sweep is even on the log axis.
@@ -86,18 +96,27 @@ private:
     juce::SmoothedValue<float> gainDbSmoothed { 18.0f };
     juce::SmoothedValue<float> wetMixSmoothed { 1.0f };   // boost on/off ramp
 
-    // Source crossfade (0 = insert, 1 = pink): the mix drives an equal-power
-    // (cosine) fade between the uncorrelated carriers (dsp.md -> smoothing).
+    // Source crossfade ramp: linear 0..1 (0 = host insert, 1 = pink noise),
+    // mapped to sin/cos per sample for an equal-power fade (dsp.md -> smoothing
+    // & transitions: uncorrelated carriers -> equal-power, ~10-20 ms).
     juce::SmoothedValue<float> sourceMixSmoothed { 0.0f };
-    juce::SmoothedValue<float> noiseTrimGainSmoothed {
-        juce::Decibels::decibelsToGain (-19.0f) };
 
-    // Pink-noise generator state (Paul Kellet 3-stage filter over white noise).
-    // Audio-thread-only; this is the *carrier* noise, never the game-seed RNG.
-    juce::Random noiseRandom;
-    float pinkState[3] = { 0.0f, 0.0f, 0.0f };
+    juce::AudioBuffer<float> dryBuffer;    // pre-sized in prepareToPlay
+    juce::AudioBuffer<float> pinkBuffer;   // pre-sized in prepareToPlay
 
-    juce::AudioBuffer<float> dryBuffer;   // pre-sized in prepareToPlay
+    // Paul Kellet refined pink-noise filter state, one set per channel. Sized on
+    // prepareToPlay (message thread); the audio thread only advances it — no
+    // allocation, no shared state between channels (RT-safe, dsp.md).
+    struct PinkChannel
+    {
+        float b0 = 0.0f, b1 = 0.0f, b2 = 0.0f, b3 = 0.0f, b4 = 0.0f, b5 = 0.0f, b6 = 0.0f;
+        std::uint32_t rngState = 0x12345678u;   // per-channel xorshift (decorrelates L/R)
+    };
+    std::vector<PinkChannel> pinkChannels;
+
+    // Advance one channel's pink generator by a sample, returning ~[-1, 1].
+    static float nextPinkSample (PinkChannel& c);
+
     double currentSampleRate = 44100.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GamifiedEQAudioProcessor)

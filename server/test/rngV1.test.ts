@@ -10,10 +10,11 @@ import {
   DEDUP_OCTAVES,
   MAX_TARGET_HZ,
   MIN_TARGET_HZ,
-  drawTargetSeeded,
+  SeededTargetSequence,
   parseSeedHex,
   seedToHex,
-  seededUniform01,
+  splitmix64,
+  targetForRound,
   targetSequence,
 } from '../src/game/rngV1.js';
 import fixtures from './fixtures/rng-v1.json';
@@ -21,15 +22,18 @@ import fixtures from './fixtures/rng-v1.json';
 const octaves = (a: number, b: number) => Math.abs(Math.log2(a / b));
 
 describe('rngVersion 1 fixture parity', () => {
-  it('reproduces the pinned uniforms', () => {
-    for (const u of fixtures.uniform01) {
-      const got = seededUniform01(parseSeedHex(u.seed), u.roundIndex, u.attempt);
-      expect(got).toBeCloseTo(u.value, 12);
-      expect(Math.abs(got - u.value) / u.value).toBeLessThan(1e-12);
+  it('reproduces the pinned splitmix64 streams bit-exactly', () => {
+    for (const stream of fixtures.splitmix64Streams) {
+      let state = parseSeedHex(stream.initialState);
+      for (const expected of stream.outputs) {
+        const r = splitmix64(state);
+        state = r.state;
+        expect(r.value.toString()).toBe(expected);
+      }
     }
   });
 
-  it('reproduces both pinned 10-round target sequences', () => {
+  it('reproduces all pinned 10-round target sequences (incl. the zero-seed remap)', () => {
     for (const seq of fixtures.targetSequences) {
       const got = targetSequence(parseSeedHex(seq.seed), seq.targetsHz.length);
       seq.targetsHz.forEach((expected, i) => {
@@ -42,20 +46,18 @@ describe('rngVersion 1 fixture parity', () => {
 describe('rngVersion 1 contract properties', () => {
   const seed = parseSeedHex(fixtures.targetSequences[0].seed);
 
-  it('is deterministic per (seed, roundIndex, previous)', () => {
-    let prevA = 0;
-    let prevB = 0;
-    for (let round = 0; round < 100; round++) {
-      prevA = drawTargetSeeded(seed, round, prevA);
-      prevB = drawTargetSeeded(seed, round, prevB);
-      expect(prevA).toBe(prevB);
-    }
+  it('is deterministic per seed, and targetForRound matches the walked stream', () => {
+    const a = targetSequence(seed, 50);
+    const b = targetSequence(seed, 50);
+    expect(a).toEqual(b);
+    expect(targetForRound(seed, 17)).toBe(a[17]);
   });
 
-  it('stays in bounds and respects the 1/3-octave de-dup over a long chain', () => {
+  it('stays in bounds and respects the 1/3-octave de-dup over a long stream', () => {
+    const seq = new SeededTargetSequence(seed);
     let prev = 0;
     for (let round = 0; round < 2000; round++) {
-      const f = drawTargetSeeded(seed, round, prev);
+      const f = seq.next();
       expect(f).toBeGreaterThanOrEqual(MIN_TARGET_HZ);
       expect(f).toBeLessThanOrEqual(MAX_TARGET_HZ);
       if (prev > 0) expect(octaves(f, prev)).toBeGreaterThanOrEqual(DEDUP_OCTAVES - 1e-12);
@@ -63,8 +65,9 @@ describe('rngVersion 1 contract properties', () => {
     }
   });
 
-  it('diverges across seeds', () => {
-    expect(drawTargetSeeded(seed, 0, 0)).not.toBe(drawTargetSeeded(seed + 1n, 0, 0));
+  it('diverges across seeds, and seed 0 equals the golden-constant seed', () => {
+    expect(targetSequence(seed, 1)[0]).not.toBe(targetSequence(seed + 1n, 1)[0]);
+    expect(targetSequence(0n, 5)).toEqual(targetSequence(0x9e3779b97f4a7c15n, 5));
   });
 
   it('round-trips seed hex', () => {

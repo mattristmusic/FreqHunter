@@ -197,53 +197,81 @@ TEST_CASE ("Target RNG: bounds, de-dup, ~octave-uniform", "[rng]")
 }
 
 //==============================================================================
-TEST_CASE ("Seeded draw (rngVersion 1): deterministic, bounded, de-duped, frozen", "[rng][seeded]")
+TEST_CASE ("Seeded target draw: seed-deterministic, indexable, ranked-reproducible", "[rng][seed]")
 {
-    // Chain determinism: replaying a run from the seed reproduces it exactly
-    // (the ranked-recompute precondition, server-database.md -> anti-cheat).
-    const std::uint64_t seed = 0x4672657148756e74ull;
-    double prevA = 0.0, prevB = 0.0;
-    for (int round = 0; round < 200; ++round)
+    // app.md -> control contract: the draw is a pure function of (seed, roundIndex)
+    // so ranked rounds recompute server-side. dsp.md -> the leaderboard prerequisite.
+
+    SECTION ("same seed reproduces the same stream bit-for-bit")
     {
-        prevA = drawTargetSeeded (seed, round, prevA);
-        prevB = drawTargetSeeded (seed, round, prevB);
-        REQUIRE (prevA == prevB);
-        REQUIRE (prevA >= kMinTargetHz);
-        REQUIRE (prevA <= kMaxTargetHz);
+        SeededTargetSequence a (0xC0FFEEu), b (0xC0FFEEu);
+        for (int i = 0; i < 500; ++i)
+            REQUIRE (a.next() == b.next());
     }
 
-    // Bounds + de-dup hold across a long chained run.
-    double prev = 0.0;
-    for (int round = 0; round < 2000; ++round)
+    SECTION ("random-access targetForRound() matches the live sequence")
     {
-        const double f = drawTargetSeeded (seed, round, prev);
-        if (prev > 0.0)
-            REQUIRE (octaveDistance (f, prev) >= kDeDupOctaves - 1e-12);
-        prev = f;
+        SeededTargetSequence seq (777u);
+        for (std::uint64_t i = 0; i < 64; ++i)
+            REQUIRE (seq.next() == targetForRound (777u, i));
     }
 
-    // Frozen fixture values (server/test/fixtures/rng-v1.json) — the exact
-    // sequence any rngVersion-1 implementation must reproduce. A failure here
-    // means the draw changed: that is an rngVersion bump, not a fix-the-test.
+    SECTION ("different seeds give different first targets")
+    {
+        CHECK (targetForRound (1u, 0) != targetForRound (2u, 0));
+    }
+
+    SECTION ("seeded stream still honours the locked bounds + 1/3-octave de-dup")
+    {
+        SeededTargetSequence seq (0xDEADBEEFu);
+        double previous = 0.0;
+        for (int i = 0; i < 5000; ++i)
+        {
+            const double f = seq.next();
+            REQUIRE (f >= kMinTargetHz);
+            REQUIRE (f <= kMaxTargetHz);
+            if (previous > 0.0)
+                REQUIRE (octaveDistance (f, previous) >= kDeDupOctaves - 1e-12);
+            previous = f;
+        }
+    }
+
+    SECTION ("custom bounds are respected")
+    {
+        const TargetBounds bounds { 100.0, 1000.0 };
+        SeededTargetSequence seq (42u, bounds);
+        for (int i = 0; i < 1000; ++i)
+        {
+            const double f = seq.next();
+            REQUIRE (f >= bounds.minHz);
+            REQUIRE (f <= bounds.maxHz);
+        }
+    }
+}
+
+//==============================================================================
+TEST_CASE ("Seeded draw: frozen rngVersion-1 fixtures (cross-language parity)", "[rng][seed][golden]")
+{
+    // The exact sequence pinned in server/test/fixtures/rng-v1.json — the
+    // server's TypeScript port must reproduce it too. A failure here means the
+    // draw changed: that is an rngVersion bump, not a fix-the-test.
     static const double expected[10] = {
-        5600.8182480743026,  1035.5529075369691, 628.00703415693374,
-        310.3788302663578,   108.18262770493052, 42.371051651225955,
-        61.463552237799853,  82.240494361206174, 7293.3838793635832,
-        36.166501362473873 };
-    prev = 0.0;
+        943.52582476029409,  37.232509913139737, 60.509990458165937,
+        5006.5222197568482,  8257.9931286812989, 326.16305887132086,
+        2235.0448079814464,  206.51964871417292, 15625.599671274058,
+        3228.8884161343531 };
+
+    SeededTargetSequence seq (0x4672657148756e74ull);
     for (int round = 0; round < 10; ++round)
     {
-        prev = drawTargetSeeded (seed, round, prev);
         INFO ("round " << round);
-        CHECK (prev == Approx (expected[round]).epsilon (1e-12));
+        CHECK (seq.next() == Approx (expected[round]).epsilon (1e-12));
     }
 
-    CHECK (seededUniform01 (1, 0, 0) == Approx (0.69351213901022923).epsilon (1e-15));
-    CHECK (seededUniform01 (0xDEADBEEFull, 5, 2)
-           == Approx (0.47761239113563414).epsilon (1e-15));
-
-    // Different seeds diverge immediately.
-    CHECK (drawTargetSeeded (seed, 0, 0.0) != drawTargetSeeded (seed + 1, 0, 0.0));
+    // Zero seed remaps to the golden constant — never a degenerate stream.
+    SeededTargetSequence zero (0ull), golden (0x9E3779B97F4A7C15ull);
+    for (int i = 0; i < 5; ++i)
+        REQUIRE (zero.next() == golden.next());
 }
 
 //==============================================================================
@@ -267,7 +295,8 @@ TEST_CASE ("Speed Run baseline: ramp, level weight, accuracy-gated speed bonus",
     CHECK (speedBonus (Tier::close,   60000.0) == Approx (0.0));
     CHECK (speedBonus (Tier::miss,    1500.0)  == Approx (0.0));
 
-    // Board points never go negative; per-target scores match the frozen fixtures.
+    // Board points never go negative; per-target scores match the frozen
+    // fixtures (server/test/fixtures/rng-v1.json -> speedRun.targetScores).
     CHECK (boardTierPoints (Tier::miss) == 0);
     CHECK (speedRunTargetScore (Tier::perfect, 20, 1500.0)  == Approx (300.0));
     CHECK (speedRunTargetScore (Tier::perfect, 1,  800.0)   == Approx (150.0));

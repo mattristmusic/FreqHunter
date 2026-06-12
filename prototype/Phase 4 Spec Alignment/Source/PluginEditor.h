@@ -28,8 +28,7 @@ private:
     juce::Label streakLabel;
     juce::Label targetFrequencyLabel;
     juce::ToggleButton bypassButton { "Bypass" };
-    juce::ToggleButton pinkNoiseButton { "Pink noise" };
-    juce::Slider noiseTrimSlider;
+    juce::ToggleButton pinkNoiseButton { "Pink Noise" };   // source select (dsp.md)
 
     // SpectrumComponent for the frequency display.
     std::unique_ptr<SpectrumComponent> spectrumComponent;
@@ -62,21 +61,24 @@ private:
     float currentGain = 18.0f;
 
     // Spec-locked target RNG (docs/specs/dsp.md -> target-frequency RNG),
-    // seeded pure-function form (rngVersion 1; app.md -> who draws the target).
-    // Casual play seeds randomly per editor session; ranked play hands in the
-    // server's daily seed instead and replays the identical chain.
-    double generateNewTargetFrequency()
+    // seeded form (docs/specs/app.md -> game<->dsp control contract: "game logic
+    // owns the seed and the draw"). The per-round draw is a pure function of
+    // (seed, roundIndex), so a ranked run is reproducible from its seed alone —
+    // the leaderboard recompute prerequisite. The seed is system-random per run
+    // here (casual play); a ranked run would take the server's seed instead. No
+    // system RNG sits on the per-round draw path any more.
+    static std::uint64_t makeRunSeed()
     {
-        const double freq = freqhunter::drawTargetSeeded (
-            sessionSeed, roundIndex++, previousTargetFrequency);
-        previousTargetFrequency = freq;
-        return freq;
+        return (std::uint64_t) juce::Random::getSystemRandom().nextInt64();
     }
 
-    std::uint64_t sessionSeed =
-        (std::uint64_t) juce::Random::getSystemRandom().nextInt64();
-    int roundIndex = 0;
-    double previousTargetFrequency = 0.0;
+    std::uint64_t runSeed = makeRunSeed();
+    freqhunter::SeededTargetSequence targetSequence { runSeed };
+
+    double generateNewTargetFrequency()
+    {
+        return targetSequence.next();
+    }
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GamifiedEQAudioProcessorEditor)
 };

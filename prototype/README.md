@@ -65,7 +65,7 @@ are the **file names**, and the classes are named as below.
 | `GameLogic.h` | **`freqhunter::*`** (header-only, JUCE-free) | The pure spec'd rules: octave-distance scoring + tiers, streak/multiplier, XP bank (roll-over/floor/L20 clamp), level curves, target RNG, profile data + max-XP merge. Pinned by `Tests/GameLogicTests.cpp` against the [golden tables](../docs/specs/golden-tables.md). |
 | `ProfileStore.{h,cpp}` | **`ProfileStore`** | The global progression profile ([app spec contract](../docs/specs/app.md#persistence--progression--locked)): schema-v1 JSON, read-merge-write saves with atomic rename, `.bak` fallback, corrupt-aside recovery, never-write-back for newer-schema files. |
 | `SpectrumComponent.{h,cpp}` | **`SpectrumComponent`** (`Component` + `Timer`) | Log-scale spectrum with hover-preview + click/drag guessing (`onGuessSubmitted(freq)`). Draws a Gaussian "bell" at the guess (`setPeakGainDB`, `setDifficultyMargin`), flashes it for feedback (`flashBell`), and can reveal the target (`revealTargetFrequency`). |
-| `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | HUD + game-state coordination: frequency slider, Submit button, score/streak/target/feedback labels, bypass toggle, debug "Next Level" button. Owns `generateNewTargetFrequency()` (Phase 4: the spec-locked draw — octave-uniform 30 Hz–18 kHz with 1/3-octave consecutive-target de-dup) and the per-round streak/score logic. |
+| `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | HUD + game-state coordination: frequency slider, Submit button, score/streak/target/feedback labels, bypass toggle, debug "Next Level" button. Owns `generateNewTargetFrequency()` (Phase 4: the **seeded** spec-locked draw — octave-uniform 30 Hz–18 kHz with 1/3-octave consecutive-target de-dup, advanced from a per-run seed via `freqhunter::SeededTargetSequence`) plus the source-select `Pink Noise` toggle and the per-round streak/score logic. |
 
 ## How it maps to the target stack
 
@@ -93,19 +93,22 @@ The prototype predates several spec decisions; these are **known gaps**, not bug
 - **Difficulty mapping** is plain linear (Q and gain); the [DSP spec](../docs/specs/dsp.md)
   leaves the interpolation curve open (linear vs. eased).
 - ✅ **Target RNG** — fixed in Phase 4: the spec-locked octave-uniform draw over
-  30 Hz–18 kHz with 1/3-octave de-dup (the old `rand²` low bias is gone). ✅ **Seeded
-  (June 2026):** the draw is now the frozen **rngVersion-1** pure function
-  (`drawTargetSeeded(seed, roundIndex, prev)`, SplitMix64 counter stream) — the editor
-  seeds randomly per session for casual play; ranked play replays the server's daily
-  seed. Pinned by unit tests and shared cross-language fixtures
-  (`server/test/fixtures/rng-v1.json`). `GameLogic.h` also carries the Speed Run
-  time-attack scoring baselines (ramp, level weight, accuracy-gated speed bonus) the
-  [server](../server/) recompute mirrors.
-- ✅ **Pink-noise source** — implemented (June 2026): Paul Kellet 3-stage generator,
-  replace-style with its own trim (−19 dB default) behind an equal-power ~15 ms
-  crossfade; the A/B dry tap is taken post-carrier, so bypass compares the active
-  source clean-vs-boosted and never unmutes the host in pink mode. Prototype UI: a
-  toggle + trim slider (the styled source drawer is the Reflex build's job).
+  30 Hz–18 kHz with 1/3-octave de-dup (the old `rand²` low bias is gone), now in its
+  **seeded pure-function form** (`freqhunter::SeededTargetSequence` /
+  `targetForRound(seed, roundIndex, bounds)` in `GameLogic.h`). The per-round draw is a
+  deterministic function of `(seed, roundIndex)` — no system RNG on the draw path — so a
+  ranked run is reproducible from its seed alone ([leaderboard recompute prerequisite](../docs/specs/dsp.md#-cross-spec-conflict--content-aware-selection-vs-server-side-anti-cheat)).
+  The editor seeds one sequence per run (system-random for casual play; a ranked run would
+  take the server's seed). This is the frozen **rngVersion-1** draw: the
+  [server](../server/) carries a TypeScript port pinned against shared fixtures generated
+  from this C++ (`server/test/fixtures/rng-v1.json`). `GameLogic.h` also carries the
+  Speed Run time-attack scoring baselines (ramp, level weight, accuracy-gated speed
+  bonus) the server recompute mirrors.
+- ✅ **Pink-noise source** — built in Phase 4: an internal pink generator (Paul Kellet
+  refined filter, per-channel, RT-safe) that **replaces** the host carrier via an
+  equal-power (~15 ms) crossfade, with its own trim — the forced bed for v1 ranked play
+  ([dsp → audio source](../docs/specs/dsp.md#audio-source--locked)). Source-select (a
+  `Pink Noise` toggle) is orthogonal to the Bypass A/B.
 - **Gain staging / limiter demotion** ([dsp → gain staging](../docs/specs/dsp.md#input-gain-staging--headroom))
   is not implemented — the 0 dB limiter is still the primary clip catch.
 
