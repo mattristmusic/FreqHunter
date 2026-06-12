@@ -135,8 +135,9 @@ cmake --build build
 Artifacts: `build/FreqHunter_artefacts/Release/` — VST3 (all platforms), AU (macOS),
 Standalone. Linux needs the usual JUCE dev packages (see
 [`prototype/README.md`](prototype/README.md#building-phase-4)). `build/` is git-ignored.
-No tests are wired up yet ([testing spec](docs/specs/testing.md) defines the plan;
-[golden tables](docs/specs/golden-tables.md) hold the reference values). Phases 0–3
+**Tests:** `ctest --test-dir build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp`
+pins `Source/GameLogic.h` against the [golden tables](docs/specs/golden-tables.md));
+CI (`.github/workflows/build.yml`) builds + tests on every push/PR. Phases 0–3
 are source-only historical snapshots — don't add build files to them.
 
 - Keep the **DSP Core real-time-safe**: no allocations, locks, logging, or blocking calls

@@ -46,6 +46,7 @@ juce_generate_juce_header(FreqHunter)
 target_sources(FreqHunter PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
+    Source/ProfileStore.cpp
     Source/SpectrumComponent.cpp
     Source/XPManager.cpp)
 
@@ -63,3 +64,19 @@ target_link_libraries(FreqHunter
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# Unit tests: pure game logic (Source/GameLogic.h, JUCE-free) pinned against
+# docs/specs/golden-tables.md. Run with: ctest --test-dir build
+option(FREQHUNTER_BUILD_TESTS "Build the FreqHunter unit tests" ON)
+if(FREQHUNTER_BUILD_TESTS)
+    FetchContent_Declare(Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG        v3.7.1
+        GIT_SHALLOW    TRUE)
+    FetchContent_MakeAvailable(Catch2)
+
+    enable_testing()
+    add_executable(FreqHunterTests Tests/GameLogicTests.cpp)
+    target_link_libraries(FreqHunterTests PRIVATE Catch2::Catch2WithMain)
+    add_test(NAME GameLogic COMMAND FreqHunterTests)
+endif()
