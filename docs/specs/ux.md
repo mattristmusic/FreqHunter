@@ -7,7 +7,10 @@ controls, and the feedback that makes the loop addictive. Visual styling lives i
 
 > Status: spec stage. The interaction "feel" questions that were open here are now
 > **locked by playtest sign-off (June 2026)** — see [Open questions](#open-questions)
-> for the calls and their rationale.
+> for the calls and their rationale. A **second playtest pass (June 2026)** added three
+> refinements folded in throughout: a **health/survival bar** + **GAME OVER**, **auto-advance**
+> between rounds (no NEXT ROUND button), and shading the **out-of-guess-range** sub region to
+> match the new [DSP roll-off](dsp.md#sub-frequency-roll-off--out-of-guess-range).
 
 ## Design principles
 
@@ -25,10 +28,13 @@ controls, and the feedback that makes the loop addictive. Visual styling lives i
 3. **GUESS** — the player interacts with the spectrum to place a guess; a crosshair
    snaps to a frequency; they **commit** to lock it in.
 4. **SCORE** — the result tier (PERFECT/GOOD/CLOSE/MISS) fires with feedback, XP
-   updates, the target is revealed, and the next round loads.
+   updates, the **health bar takes its damage**, the target is revealed for a brief dwell,
+   and the next round **loads automatically** (no button to press). If the hit empties the
+   health bar, the run ends in a **GAME OVER** instead — see below.
 
-See the [gameplay spec](gameplay.md) for the round state machine, scoring tiers, and
-the streak multiplier rules; [overview.md](../overview.md) for the summary.
+See the [gameplay spec](gameplay.md) for the round state machine, scoring tiers, the
+[health/survival](gameplay.md#health--survival-lives) rules, and the streak multiplier;
+[overview.md](../overview.md) for the summary.
 
 ## Screen / navigation state machine
 
@@ -43,9 +49,10 @@ workshop build proves the flow):
 
 ```
   boot ─▶ ATTRACT / TITLE ──play──▶ IN-ROUND ⇄ (round loop)
-            ("insert coin")            │  │
-              ▲   ▲                     │  └─level-up─▶ LEVEL-UP BANNER ─▶ IN-ROUND
-              │   └────────back─────────┤
+            ("insert coin")            │  │  │
+              ▲   ▲   ▲                 │  │  └─level-up─▶ LEVEL-UP BANNER ─▶ IN-ROUND
+              │   │   └────back─────────┤  └─health 0──▶ GAME OVER ─insert coin─┐
+              │   └────────────────────────────────────────────────────────────┘
               │                         └─pause/gear─▶ SETTINGS / SOURCE-SELECT ─▶ IN-ROUND
               └──────────────────────── (later) ─────▶ LEADERBOARD (post-pitch)
 ```
@@ -67,21 +74,62 @@ Baselines (defined):
   [Source & input drawer](#source--input-drawer). This screen owns it.
 - **LEVEL-UP banner — auto-return, skippable.** Full-screen takeover for ~2 s, then
   auto-returns to IN-ROUND; any click/keypress skips it immediately. Never block "one
-  more round" behind a mandatory click.
+  more round" behind a mandatory click. (Level-up also **refills the
+  [health bar](gameplay.md#healing--level-up-refill-only--baseline)**.)
+- **GAME OVER — arcade death, one coin back in (🔄 added, second playtest June 2026).**
+  When the [health bar](gameplay.md#health--survival-lives) empties, a full-screen
+  **GAME OVER / "insert coin"** takeover fires with full juice (buzzer, red glitch — see
+  [feedback](#feedback--juice)), then returns to **ATTRACT**. One click/keypress ("insert
+  coin") starts a **fresh run** at the player's **current level** — the level and lifetime
+  XP are preserved; only the run's health, streak, and run score reset
+  ([gameplay → GAME OVER](gameplay.md#game-over--keep-the-climb-)). It is *not* a hard wall:
+  the player is always exactly one coin from playing again.
 - **LEADERBOARD** — post-pitch screen; reachable from ATTRACT
   (see [server & database spec](server-database.md)).
 
 This is the home for the [first-run / onboarding flow](#onboarding--help-defined) —
 a state in *this* machine, not the round machine.
 
+## Reveal & auto-advance (defined)
+
+> 🔄 **Changed — second playtest (June 2026): no more NEXT ROUND button.** The harness's
+> manual *next-round* step broke the coin-op rhythm — players wanted the loop to keep itself
+> going. The SCORE beat now **auto-advances**.
+
+- **Auto-advance.** On commit, the result fires and the target reveal holds for a **short
+  dwell (~1.5–2 s baseline)**, then the next round's HIDE loads **automatically** — there is
+  **no button to press** between rounds.
+- **Skippable.** A click (or any commit-equivalent keypress) **during the dwell** skips
+  straight to the next round, so an impatient player is never made to wait — the same
+  "never block one more round" rule the [LEVEL-UP banner](#screen--navigation-state-machine)
+  follows. (A click on the scope during the dwell skips *and* does not count as the next
+  round's guess — the next round must HIDE first.)
+- **GAME-OVER exception.** If the scored guess emptied the
+  [health bar](gameplay.md#health--survival-lives), the dwell hands off to the **GAME OVER**
+  takeover instead of auto-loading the next round.
+- The dwell length is tunable; it must be long enough to *read* the reveal (the locked
+  [vague reveal](#open-questions): target marker + tier + XP) but short enough to keep the
+  loop tight.
+
 ## HUD layout
 
 Three zones, cabinet-style:
 
-- **Top bar:** LEVEL · XP BAR · SCORE · STREAK.
+- **Top bar:** LEVEL · XP BAR · **HEALTH BAR** · SCORE · STREAK.
 - **Center:** the spectrum scope — the playfield. Log-frequency axis, glowing trace,
   click/drag crosshair.
-- **Bottom:** AUDITION / BYPASS / COMMIT controls + the last-round result readout.
+- **Bottom:** AUDITION / BYPASS controls + the last-round result readout. (No COMMIT button —
+  guessing is [one-click](#open-questions) on the scope — and no NEXT ROUND button — the SCORE
+  beat [auto-advances](#reveal--auto-advance-defined).)
+
+**Health bar (🔄 added — second playtest, June 2026).** A **Street-Fighter-style health bar**
+sits in the top bar beside the XP bar. It is the [survival/fail-state
+layer](gameplay.md#health--survival-lives): a bad guess drains it (CLOSE chips, MISS takes a
+heavy chunk; PERFECT/GOOD are safe), it **refills only on level-up**, and emptying it triggers
+**GAME OVER**. Read-at-a-glance like the rest of the HUD, and visually distinct from the XP bar
+(XP = progress *up*; health = the resource you're spending *down*) — e.g. a draining
+green→amber→red bar with a low-health pulse, never confusable with the XP fill. The exact
+styling is owned by the [design system](../design/design-system.md).
 
 See [wireframes](../design/wireframes/README.md) for the layout sketch.
 
@@ -142,8 +190,15 @@ noise trim.
 - **Perfect hit:** screen-shake + flash + bloom; a satisfying chime.
 - **Combo:** counter ticks up with sound; the 1.5× streak multiplier is HUD candy.
 - **XP gain:** the XP bar fills with a charging hum.
-- **Level-up:** full-screen takeover banner.
-- **Miss:** red glitch + buzzer.
+- **Level-up:** full-screen takeover banner; the **health bar refills** with its own
+  satisfying recharge cue.
+- **Miss:** red glitch + buzzer; the **health bar takes its hit** — a visible chunk drains
+  with an impact flash (the Street-Fighter "you got hit" read). A CLOSE chips a smaller piece.
+- **Low health:** when the bar is near empty it **pulses / warns** (visual throb + a quiet
+  recurring tone), so the stakes are felt before the K.O., not just at it.
+- **Game over:** when the bar empties, a **full-screen GAME OVER / "insert coin"** takeover
+  fires (heavy buzzer + red glitch), then drops to ATTRACT — the arcade death beat
+  ([navigation](#screen--navigation-state-machine)).
 
 > **Prototype baseline (as built):** the result flashes the guess bell by tier —
 > **PERFECT green · GOOD blue · CLOSE orange · MISS red** — for ~300 ms. (Hue-dependent;
@@ -215,6 +270,9 @@ Styling/timing of these effects: [design system](../design/design-system.md).
 - **Deaf/HoH players:** every audio cue already has a visual twin (chime↔bloom,
   buzzer↔red glitch, hum↔bar fill) — keep that pairing a hard rule for any new feedback.
   (The *game itself* is ear training, but its **feedback** must never be audio-only.)
+  The **health** cues honor this: the damage hit, the low-health warning, and the
+  refill each carry a **visual twin** (bar chunk + impact flash, throb, recharge fill), so a
+  player who can't hear the warning tone still sees the bar bleeding out.
 - **Motor precision:** the arrow-key **nudge + commit** path is the precision-friendly
   input (no fine mousing required); commit targets (buttons) sized ≥ 44 px.
 - **Contrast/readability:** WCAG 2.1 AA audit on the HUD (phosphor-on-black is
@@ -229,6 +287,13 @@ beat while the target reveal (the locked vague reveal above) overlays it; both c
 round's HIDE. **No persistent memory aid** of past guesses in v1 — keep each round's read
 on the ear, not on screen history (a trail of past targets is a future training-mode
 idea, not the arcade loop).
+
+**Out-of-guess-range shading (🔄 added, second playtest June 2026).** The scope's
+**sub region below the lowest guessable target** is visibly **shaded / dimmed out** to read as
+"not in play," matching the carrier's [sub-frequency roll-off](dsp.md#sub-frequency-roll-off--out-of-guess-range)
+(where there's no energy, there should be no target and no guess). Guesses **clamp** to the
+in-range axis so a click in the dead sub region can't commit an un-huntable frequency. The
+shaded edge tracks the (playtest-tunable) low draw bound.
 
 ## Related
 

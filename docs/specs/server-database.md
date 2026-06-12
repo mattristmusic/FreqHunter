@@ -7,14 +7,15 @@
 The global leaderboard turns the plugin into a product with a backend: players claim
 usernames, submit scores, and see a ranked board.
 
-> 💰 **Strategic role under the free-to-play model.** Per the locked
-> [monetization model](monetization.md#the-locked-model-free-to-play-skill-honest), the
-> core game is **free** and revenue comes from paid modes + cosmetics. That makes the
-> **free** competitive board more than a post-pitch nicety — it is the **stickiness engine
-> and conversion funnel**: it retains the mass free base ("come back tomorrow") and warms
-> players toward the paid mode unlock and cosmetics. The board itself stays **free and is
-> never monetized** (monetizing the funnel would poison it). It's still post-pitch *build*
-> scope, but it's now business-critical, not optional.
+> 💰 **Strategic role under the web-free / plugin-paid model.** Per the revised
+> [monetization model](monetization.md#the-model-web-free-plugin-paid-skill-honest), the free
+> **browser** build is the funnel and revenue comes from the **paid plugin** + cosmetics. That
+> makes the **free, email-gated** competitive board more than a post-pitch nicety — it is the
+> **stickiness engine and conversion funnel**: it retains the free web base ("come back
+> tomorrow"), and the **email gate** (entry requires a lightweight signup) is the channel that
+> warms players toward the paid plugin. The board itself stays **free and is never monetized**
+> (monetizing the funnel would poison it). It's still post-pitch *build* scope, but it's now
+> business-critical, not optional.
 
 ## Architecture
 
@@ -29,6 +30,16 @@ usernames, submit scores, and see a ranked board.
 - Claimed, **unique usernames**.
 - Lightweight registration + auth.
 - Profanity filter on names.
+
+> 🔄 **Email gates leaderboard entry (second playtest, June 2026).** Under the
+> [revised business model](monetization.md#the-model-web-free-plugin-paid-skill-honest), the
+> free **browser** build is the funnel and **leaderboard entry requires a lightweight email
+> signup** — anonymous play stays open, but to *rank* you give an email. That email is both the
+> board account's auth/contact field (already in the [data model](#candidate-account--profile-data-model))
+> and the **launch/marketing list** that markets the paid plugin to free web players — one
+> account, one [consent/privacy surface](#privacy--legal). Keep registration genuinely
+> lightweight (email + magic-link or password); the gate is a soft funnel step, not a wall in
+> front of *playing*.
 
 ## Anti-cheat ⚠️
 
@@ -326,7 +337,7 @@ now the planned set there.
 
 | Field | Note |
 | --- | --- |
-| Skins | Owned cosmetic unlocks (scope/HUD themes) — already the monetization spec's [**Cosmetic unlocks** row](monetization.md) (ADOPT-optional, **earned, purchased, or both**) and a future **Explorer** idea. ⚠️ **Storage splits:** *earned* unlocks can live with progression, but **purchased entitlement is not progression** and must be stored separately so it can't be spoofed by editing the profile — the exact split the F2P spec proposes for [`app.md`](monetization.md#cross-spec-proposals--open--proposed-not-applied). Not a leaderboard-row field. |
+| Skins | Owned cosmetic unlocks (scope/HUD themes) — already the monetization spec's [**Cosmetic unlocks** row](monetization.md) (ADOPT-optional, **earned, purchased, or both**) and a future **Explorer** idea. ⚠️ **Storage splits:** *earned* unlocks can live with progression, but **purchased entitlement is not progression** and must be stored separately so it can't be spoofed by editing the profile — the exact split the F2P spec proposes for [`app.md`](monetization.md#cross-spec-proposals--reconciliations). Not a leaderboard-row field. |
 | Artist name · bio · genre · external links | A **public profile** surface (think a creator card next to a board entry). Net-new feature, **future**; doubles as the self-expression/status lane the [monetization ethos](monetization.md#the-ethos-filter-the-lens-this-whole-doc-is-judged-against) flags as on-brand to sell. Every free-text field needs the same **profanity/moderation** pass as usernames. |
 
 ### ⚠️ Data-minimization & scope flags (read before planning the schema)

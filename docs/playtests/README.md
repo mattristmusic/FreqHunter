@@ -35,6 +35,24 @@ flagged a juice bug: the result **SFX were liked but inaudible over the pink-noi
 bed** — the harness now **ducks the bed during result SFX** and runs the SFX hotter, and
 the shipping requirement is recorded in [ux.md → Feedback & juice](../specs/ux.md#feedback--juice).
 
+### Second playtest pass (June 2026) — three refinements now in the harness
+
+A follow-up round of playtesting drove three further changes, all **folded into the specs and
+playing in the harness**:
+
+| Finding | What changed | Spec home |
+| --- | --- | --- |
+| Misses needed **more punishment** | A **Street-Fighter-style health bar**: distance-scaled damage (CLOSE chips, MISS hits hard, PERFECT/GOOD safe), **refill on level-up only**, **GAME OVER** at zero that **keeps level/XP** but resets the run. Layered on top of scoring — XP/tier math unchanged. | [gameplay.md → Health & survival](../specs/gameplay.md#health--survival-lives) |
+| The **NEXT ROUND** button broke the rhythm | **Auto-advance** after a short reveal dwell (click to skip the dwell); no button between rounds. | [ux.md → Reveal & auto-advance](../specs/ux.md#reveal--auto-advance-defined) |
+| Sub-bass below the guess range was distracting | A **range-gate high-pass** rolls off the carrier below the lowest guessable target (audio + trace), with the out-of-range scope region shaded. | [dsp.md → Sub-frequency roll-off](../specs/dsp.md#sub-frequency-roll-off--out-of-guess-range) |
+
+Unlike the first five, these weren't isolated A/B toggles — they were **refinements the
+playtest *asked for*** and the harness now simply plays. Their numbers (health pool/damage,
+dwell length, roll-off corner/slope) are **provisional baselines to confirm**, flagged in each
+spec's open-questions. The same pass also reframed the **business model** (web-free →
+plugin-paid, email-gated board) — a business call, not a feel test, so it lives in
+[monetization.md](../specs/monetization.md), not here.
+
 > The **Reflex licensing** question was a business/legal call, not a feel question —
 > nothing to playtest, so it was never here. (Since ✅ resolved directly with the Reflex
 > team, June 2026 — see the [app spec](../specs/app.md).)
@@ -49,7 +67,7 @@ as a sanity check on it before it's frozen into C++.
 
 | Path | What it is |
 | --- | --- |
-| [`freqhunter-ux.html`](freqhunter-ux.html) | The in-round loop — hide / listen / guess / score — playing the **locked rules** (the five feel questions it existed to playtest were signed off June 2026; the toggle panel was removed after sign-off). Moved here from `prototype/`. |
+| [`freqhunter-ux.html`](freqhunter-ux.html) | The in-round loop — hide / listen / guess / score — playing the **locked rules** (the five feel questions signed off June 2026; toggle panel removed) **plus the second-pass refinements**: health bar + GAME OVER, auto-advance, sub roll-off. Moved here from `prototype/`. |
 
 ## The iteration loop
 

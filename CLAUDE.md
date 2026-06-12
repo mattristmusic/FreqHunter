@@ -37,17 +37,17 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `docs/specs/dsp.md` | DSP Core: filter, target RNG, level→(Q,gain), audio source, real-time safety. |
 | `docs/specs/app.md` | Plugin shell & architecture: JUCE host, formats, Reflex++ embed, persistence. |
 | `docs/specs/ux.md` | Interaction model, HUD, controls, feedback, player flows. |
-| `docs/specs/web.md` | Marketing / landing site. |
+| `docs/specs/web.md` | Marketing / landing site **+ host of the free playable browser build** (web-free / plugin-paid model). |
 | `docs/specs/server-database.md` | Online leaderboard backend (post-pitch milestone). |
-| `docs/specs/monetization.md` | Business model (🔒 **free-to-play**, locked): the full core BOOST game is free; revenue is a one-time unlock for **additional modes** (flagship **CUT**) + optional cosmetics, with a **free leaderboard** for stickiness. Rejected mechanics + remaining open questions. Not v1. |
-| `docs/specs/licensing.md` | Entitlement mechanism: how a copy is unlocked (free core / trial / **modes-unlocked**) via **IndieKey**; license state stored separately from progression. Owns the entitlement contract other specs link to. |
+| `docs/specs/monetization.md` | Business model (🔄 **revised June 2026 — web-free → plugin-paid**): a free **limited browser build** is the funnel; the **paid plugin** unlocks the full game + **DAW insert** + **additional modes** (flagship **CUT**) + cosmetics; **email-gated free leaderboard** for stickiness. *(Supersedes the prior "free core BOOST plugin, sell modes on top" lock.)* Rejected mechanics + open questions. Not v1. |
+| `docs/specs/licensing.md` | Entitlement mechanism: how a copy is unlocked (plugin **demo / trial / licensed**) via **IndieKey**; license state stored separately from progression. Owns the entitlement contract other specs link to. |
 | `docs/specs/testing.md` | Verification strategy: unit tests (scoring/curve math), DSP correctness, real-time-safety checks, plugin validators, regression. |
 | `docs/specs/golden-tables.md` | Frozen curve reference data (ruleset v1): per-level XP/Q/gain values the unit tests pin against. |
 | `docs/specs/telemetry.md` | Curve-tuning metrics (guess-error/tier/time-to-commit/drop-off) to retune the fixed curve toward flow — explicitly **not** runtime DDA. Spec stage. |
 | `docs/design/design-system.md` | Palette, typography, motion, visual language. Design tooling is **Figma**; these tokens are the canonical Figma↔Reflex hand-off contract. |
 | `docs/design/wireframes/README.md` | Screen layouts (ASCII sketch + TODO for images). |
 | `docs/pitch/freq_hunter_spec.html` | The self-contained styled HTML pitch deck (v0.3 — refreshed June 2026 to match the locked specs). The presentation artifact. |
-| `docs/playtests/` | **Interactive browser playtest harnesses** (Web Audio + canvas, no build) for the spec's "feel" questions — guess input, reveal verbosity, miss penalty, round timing, streak rule — **all five signed off June 2026** and locked into the specs; the toggle panel was removed after sign-off, so the harness plays the locked rules only. Decision-driving probes, **not** the shipping app. The main rig (`freqhunter-ux.html`) moved here from `prototype/`. |
+| `docs/playtests/` | **Interactive browser playtest harnesses** (Web Audio + canvas, no build) for the spec's "feel" questions — guess input, reveal verbosity, miss penalty, round timing, streak rule — **all five signed off June 2026** and locked into the specs; the toggle panel was removed after sign-off. A **second playtest pass (June 2026)** added three refinements the harness now also plays: a **health bar + GAME OVER** (distance-scaled damage, refill on level-up only — a survival layer *on top of* the unchanged scoring/XP math), **auto-advance** between rounds (no NEXT ROUND button), and a **sub-frequency roll-off** below the guessable range. Decision-driving probes, **not** the shipping app. The main rig (`freqhunter-ux.html`) moved here from `prototype/`. |
 
 When the product design is in question, **read `docs/overview.md`** (and the relevant
 per-area spec) — the Markdown docs are the maintained, authoritative copy. The HTML deck

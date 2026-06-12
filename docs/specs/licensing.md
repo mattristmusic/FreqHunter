@@ -14,7 +14,7 @@ entitlement — other docs reference it rather than restating it.
 Entitlement was previously described three incompatible ways across the docs with no
 single owner:
 
-- [monetization.md](monetization.md#cross-spec-proposals--open--proposed-not-applied)
+- [monetization.md](monetization.md#cross-spec-proposals--reconciliations)
   proposed a **separate** entitlement store, explicitly *not* the progression profile.
 - [server-database.md](server-database.md#product-ownership--entitlement) lists
   `Serial no.` / `Date purchased` as **per-account leaderboard** fields.
@@ -46,23 +46,26 @@ backend so there's no self-run license server).
 
 ## Entitlement model
 
-The states the plugin can be in at load. Under the
-[locked free-to-play model](monetization.md#the-locked-model-free-to-play-skill-honest),
-the unlicensed state is the **full free game**, not a crippled demo — licensing gates
-**additional modes**, never the core training:
+The states the **paid plugin** can be in at load. Under the
+[revised model](monetization.md#the-model-web-free-plugin-paid-skill-honest), the
+**free tier is the browser build** (a real, limited trainer); the **plugin is the paid
+product**, so licensing gates the **full plugin** (full game + DAW insert + modes), not just
+"extra modes" bolted onto a free plugin:
 
 | State | Meaning | Source |
 | --- | --- | --- |
-| **Unlicensed (free core)** | No paid license; runs the **complete free BOOST game** — all 20 levels, both audio sources. Additional modes (CUT, …) are locked. | Default on first run; the normal state for most players. |
-| **Trial** | Time-limited access to the **paid additional modes**; reverts to the free core on expiry (audio is never yanked — the core game keeps working). | IndieKey trial; carries an expiry. |
-| **Licensed** | Paid; **additional modes unlocked** (one-time purchase). The free core is unchanged. | Activated IndieKey license. |
-| **Lapsed / Invalid** | A modes license now failing validation (expired trial, deactivated seat, tamper). **Falls back to the free core — never a hard wall.** | Re-check on load. |
+| **Unlicensed (plugin demo)** | Plugin installed, not yet purchased. Runs a **limited demo** mirroring the free web build (pink-noise carrier, capped levels) — a try-in-your-DAW taster, not the full product. | Default on a fresh plugin install before purchase. |
+| **Trial** | Time-limited access to the **full plugin** — full levels + DAW insert + all modes; reverts to the demo limits on expiry (never a hard crash — the demo keeps working). | IndieKey trial; carries an expiry. |
+| **Licensed** | Paid; the **full plugin unlocked** — full 20-level game, host-insert source, all additional modes (CUT, …), cosmetics. One-time purchase. | Activated IndieKey license. |
+| **Lapsed / Invalid** | A license now failing validation (expired trial, deactivated seat, tamper). **Falls back to the plugin demo limits — never a hard wall.** | Re-check on load. |
 
-> **Resolved (🔒):** what the free surface includes vs. what a license unlocks is the
-> [monetization free/paid boundary](monetization.md#open-business-model-questions), now
-> **locked**: the free surface is the **entire BOOST core**; a license unlocks **additional
-> modes**. There is no demo build to gate and no part of the core curve to lock. This spec
-> only **enforces** that split; it does not pick it.
+> **Resolved (🔄, second playtest 2026-06):** what's free vs. paid is the
+> [monetization free/paid boundary](monetization.md#open-business-model-questions), now the
+> **web-free / plugin-paid** model: the free surface is the **limited browser build**; a
+> license unlocks the **full plugin** (full game + insert + modes). The **unlicensed plugin
+> demo** mirrors the free web limits (exact level cap tracks the same ❓ web-cap question). This
+> spec only **enforces** the split; it does not pick it. *(Supersedes the prior "unlicensed =
+> full free core, license = extra modes" mapping.)*
 
 ## Activation flow
 
@@ -77,12 +80,12 @@ actual capabilities per the provider `TODO:` above before coding):
   (whichever IndieKey provides — verification item).
 - **Re-validation cadence** — re-check **opportunistically** when online, with a
   **30-day offline grace period**: a licensed copy that can't reach the backend keeps
-  its modes for 30 days since last successful validation, then downgrades to
-  **Lapsed → free core** (never a hard wall — the free game always works). Generous on
+  the full plugin for 30 days since last successful validation, then downgrades to
+  **Lapsed → demo limits** (never a hard wall — the plugin demo always works). Generous on
   purpose: studio machines are legitimately offline; the worst-case abuse is a shared
   key working offline for a month, which the seat limit already bounds.
-- **Trial** — **14 days** of the full mode catalog, server-anchored expiry (see clock
-  tampering below), reverting to the free core.
+- **Trial** — **14 days** of the full plugin (full levels + insert + all modes),
+  server-anchored expiry (see clock tampering below), reverting to the demo limits.
 - **Deactivation / seat moves** — **self-service** from within the plugin (deactivate
   here → activate there), no support ticket required. Seat *count* is the ❓ below.
 
@@ -96,7 +99,7 @@ actual capabilities per the provider `TODO:` above before coding):
 > **Hard rule:** **license entitlement is NOT progression.** It must be stored
 > **separately** from the global JSON profile so it can't be granted by hand-editing the
 > save file. This is the split the
-> [monetization cross-spec proposal](monetization.md#cross-spec-proposals--open--proposed-not-applied)
+> [monetization cross-spec proposal](monetization.md#cross-spec-proposals--reconciliations)
 > calls for, made binding here.
 
 - **Entitlement state** (licensed/trial/demo, key, seat binding, trial expiry) is owned by
@@ -118,14 +121,14 @@ how the app shell **queries** entitlement at load (see
 
 - **Backend unreachable at activation** — clear error + retry, with the **offline
   activation path offered immediately** as the alternative; never a hard wall on a paid
-  user, and the free core keeps running underneath regardless.
-- **Trial expiry mid-session** — the running instance **keeps its modes until reload**;
+  user, and the plugin demo keeps running underneath regardless.
+- **Trial expiry mid-session** — the running instance **keeps the full plugin until reload**;
   the downgrade applies at next load. Never yank audio or switch game surface
   mid-session.
 - **Clock tampering** — trial/grace expiry is anchored to the **provider's server time**
   whenever a connection exists; the local clock alone is never sufficient to *extend*
   an expiry (verification item against IndieKey).
-- **Tampered/invalid artifact** — silently degrade to the **free core** (never crash the
+- **Tampered/invalid artifact** — silently degrade to the **plugin demo** (never crash the
   host, never nag-loop); the activation panel shows the license state for diagnosis.
 - **Per-format quirks** — entitlement check must behave identically across VST3 / AU /
   AUv3 / CLAP. **Sandboxed AUv3** may not reach the shared license artifact — same
@@ -144,10 +147,10 @@ how the app shell **queries** entitlement at load (see
 
 ## Scope
 
-- **Not v1 build scope.** v1 *is* the free core game and needs no activation — under the
-  [free-to-play model](monetization.md) the free build is the product, not a crippled demo,
-  so it ships unlicensed by default and the pitch runs on it directly. Licensing only
-  becomes necessary once there are **paid modes to unlock**.
+- **Not v1 build scope.** v1's free product is the **browser build**, which needs no
+  activation at all (no install to license) — the pitch runs on it directly. Licensing only
+  becomes necessary once the **paid plugin** ships, since the plugin is the product a license
+  unlocks (full game + insert + modes).
 - Licensing lands at/just before **commercial launch**, alongside the
   [monetization](monetization.md) decisions and the
   [app.md release & distribution](app.md#release--distribution) `TODO:`s.
