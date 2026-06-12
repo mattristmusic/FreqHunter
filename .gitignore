@@ -1,2 +1,6 @@
 # Build output (CMake)
 build/
+
+# Server (Node)
+server/node_modules/
+server/dist/
