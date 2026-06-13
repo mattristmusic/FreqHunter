@@ -338,24 +338,24 @@ in a single user-level profile rather than baked into each plugin instance's sta
 
 ## Licensing & entitlement
 
-Whether this install has **additional modes unlocked** (paid/trial) or is running the
-**free core** is checked at load. Under the
-[locked free-to-play model](monetization.md#the-locked-model-free-to-play-skill-honest)
-the free core is the full BOOST game — entitlement gates **additional modes**, never the
-core. The full mechanism — provider (**[IndieKey](https://indiekey.io/)**), activation
-flow, offline grace, and storage — is owned by the [licensing spec](licensing.md). The
-shell's job:
+Whether this install has the **full plugin unlocked** (paid/trial) or is running the
+**plugin demo** is checked at load. Under the revised
+[web-free / plugin-paid model](monetization.md#the-model-web-free-plugin-paid-skill-honest)
+the free tier is the **browser** build; an installed plugin is the **paid** product —
+unlicensed it runs a limited **demo**, a license unlocks the full game + DAW insert + modes.
+The full mechanism — provider (**[IndieKey](https://indiekey.io/)**), activation flow, offline
+grace, and storage — is owned by the [licensing spec](licensing.md). The shell's job:
 
-- **Check entitlement at load** and select the **free-core vs. modes-unlocked** surface
-  accordingly (the free surface is the entire BOOST core; a license unlocks additional
-  modes — the [monetization free/paid boundary](monetization.md#the-model-in-detail-locked),
-  now locked).
+- **Check entitlement at load** and select the **demo vs. full-plugin** surface accordingly
+  (unlicensed = the limited demo; a license unlocks the full game + insert + modes —
+  the [monetization free/paid boundary](monetization.md#the-model-in-detail-revised),
+  now revised).
 - **Store entitlement separately from the global profile.** License state is **not
   progression** — it must not live in the [profile JSON](#persistence--progression--locked),
   so it can't be granted by editing the save file. See
   [licensing → where entitlement is stored](licensing.md#where-entitlement-is-stored--separate-from-progression).
-- **Not v1 scope** — v1 *is* the free core build (ships unlicensed, no demo to gate);
-  activation lands near commercial launch when there are paid modes to unlock, with
+- **Not v1 scope** — v1's free tier is the **browser** build (no install to license);
+  the paid plugin's activation lands near commercial launch, with
   [monetization](monetization.md) and the release `TODO:`s below.
 
 ## Platform-specific details
@@ -401,10 +401,10 @@ backlog stays cheap.
   Note this is the *release* version — distinct from the profile `schemaVersion` and the
   server's `rulesetVersion`/`rngVersion`, all of which move independently.
 - **Distribution channels:** **direct download from the [site](web.md) first** — the
-  free core is the acquisition engine and needs no storefront. Marketplace listings are
-  a post-launch question, decided with monetization
-  [Q7 (channel & pricing)](monetization.md#open-business-model-questions) — within the
-  Reflex licensing terms already confirmed ([above](#integration-shape)).
+  free **web build** is the acquisition engine and the paid plugin is the direct download;
+  no storefront required. Marketplace listings are a post-launch question, decided with
+  monetization [Q10 (channel & pricing)](monetization.md#open-business-model-questions) —
+  within the Reflex licensing terms already confirmed ([above](#integration-shape)).
 - **Update mechanism (baseline):** v1 = **manual** (site download). Post-v1: a passive
   in-app **update-available notice** (a version check against the site — no
   auto-download, no installer privileges from inside a host). Folds into the same
@@ -412,9 +412,9 @@ backlog stays cheap.
 - **Build & release process:** CI builds + validators per the
   [testing spec](testing.md); signed/notarized artifacts out of CI; a release checklist
   (host-matrix smoke pass, pluginval/auval green, golden tables current) gates every tag.
-- **License & EULA** — the model is 🔒 [free-to-play](monetization.md) (free core + paid
-  modes); still `TODO:` the EULA terms (legal review near launch) and the mode-unlock
-  trial length — the activation scheme itself is owned by the
+- **License & EULA** — the model is 🔄 [web-free / plugin-paid](monetization.md) (free
+  browser build + paid plugin); still `TODO:` the EULA terms (legal review near launch) and
+  the plugin trial length — the activation scheme itself is owned by the
   [licensing spec](licensing.md) (IndieKey).
 - **Installer (defined):** macOS **signed `.pkg`** (plugins install into system folders —
   a drag-and-drop DMG can't); Windows **signed Inno Setup/MSI** installing to the

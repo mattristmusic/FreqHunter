@@ -12,12 +12,24 @@ download / mailing-list call to action.
 - Communicate the concept in seconds: *gamified EQ ear-training, arcade-styled.*
 - Carry the **arcade coin-op aesthetic** to the web (it's a core part of the product
   identity — see [design system](../design/design-system.md)).
-- Drive a primary action — **defined, phased:** pre-release the CTA is a
-  **mailing-list signup** ("get it on launch"); at launch it flips to the **free
-  download** (the free core *is* the acquisition engine under the
-  [locked F2P model](monetization.md#the-locked-model-free-to-play-skill-honest), so the
-  site's job is installs, not sales — the paid mode unlock is sold to players the free
-  game has already converted).
+- **Host the free, playable game (🔄 — second playtest, June 2026).** Under the
+  [revised model](monetization.md#the-model-web-free-plugin-paid-skill-honest) the **free tier
+  *is* a browser build of the game**, and the site is where it lives — "try it right here, in
+  your browser." The site's job grows from pitch + signup to **pitch → play free → email-to-compete
+  → buy the plugin.** (The current [UX harness](../playtests/freqhunter-ux.html) is the proof the
+  whole loop runs as one self-contained Web-Audio page; the shipping free build is its hardened
+  descendant.)
+- Drive the primary actions — **defined, phased:**
+  - **Play free** — launch the browser build (the limited free tier: pink-noise carrier, capped
+    levels — see [monetization](monetization.md#the-model-in-detail-revised)). The headline CTA at
+    and after launch.
+  - **Email-to-compete** — a lightweight **email signup unlocks [leaderboard](server-database.md)
+    entry** for the free web player (anonymous play stays open; email to rank). This is also the
+    launch/marketing list — one consent, one [privacy surface](server-database.md#privacy--legal).
+  - **Buy the plugin** — the conversion CTA: the paid VST3/AU/AUv3/CLAP plugin (full game + DAW
+    insert + modes). Sold to players the free browser game has already converted.
+  - **Pre-release**, before the build exists, the CTA is the **mailing-list signup** alone
+    ("get it on launch"); it then expands to the play/compete/buy set above.
 
 ## Existing asset
 
@@ -33,12 +45,20 @@ into a public landing page.
 One page, in order:
 
 - **Hero** — title, one-line pitch ("Hunt the frequency. Train your ear."-class),
-  "insert coin" energy, primary CTA (phased — see [Goals](#goals)).
-- **How it works** — the four-beat loop (HIDE / LISTEN / GUESS / SCORE).
+  "insert coin" energy, primary CTA: **▶ PLAY FREE** (launches the in-page build), with a
+  secondary **GET THE PLUGIN**.
+- **Play (the free build)** — the **embedded browser game** itself (the limited free tier:
+  pink-noise, capped levels). The site's centerpiece post-launch — the player is hunting
+  frequencies within seconds, no install. An **email-to-compete** prompt surfaces the
+  [leaderboard](server-database.md) once they've played a round or two.
+- **How it works** — the four-beat loop (HIDE / LISTEN / GUESS / SCORE) + the new
+  [health/survival](gameplay.md#health--survival-lives) stakes.
 - **The pitch** — why ear training as a game; the transfer to real mixing.
+- **Get the plugin** — the conversion section: what the **paid plugin** adds over the free
+  browser build (**your own audio in your DAW**, the full 20-level ladder, the **CUT** and other
+  [modes](gameplay.md#game-modes-the-filter-type-ladder)), price, buy button.
 - **Visuals** — scope/HUD screenshots or a short loop video (workshop build output).
-- **Signup / download CTA repeated** — same phased CTA as the hero.
-- **Footer** — contact, privacy policy (required once the mailing list exists),
+- **Footer** — contact, privacy policy (required once email signup / leaderboard exist),
   social links.
 
 ## Tech & hosting (defined — baseline)
@@ -47,6 +67,12 @@ One page, in order:
   the whole aesthetic works as one hand-written HTML file with inline CSS — the landing
   page is the same pattern (extract hero + concept from the deck). No build step until
   the site earns one.
+- **The free game build is a self-contained Web-Audio + canvas app**, the same dependency-free
+  pattern as the [UX harness](../playtests/freqhunter-ux.html) (Web Audio for the pink-noise +
+  filter, canvas for the scope) — embeddable straight into the static page, still no framework
+  or build step. The harness is the working seed; the shipping free build hardens it (real
+  health bar, GAME OVER, auto-advance, sub roll-off — all already in the harness) and wires the
+  email/leaderboard calls.
 - **Hosting:** any static host (GitHub Pages / Cloudflare Pages / Netlify — pick
   whichever the domain DNS makes easiest; nothing about the site cares).
 - **Mailing list:** a hosted form provider (e.g. Buttondown/Mailchimp-class) — don't

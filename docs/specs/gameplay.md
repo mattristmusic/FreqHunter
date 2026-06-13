@@ -13,13 +13,20 @@ economy, and level progression. This is the **authoritative mechanics spec**;
 Each round runs the four-beat loop, then loops back:
 
 ```
-        ┌──────────────────────────────────────────────────┐
+        ┌───────────────────── survive ────────────────────┐
         ▼                                                    │
   ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐ │
   │  HIDE    │──▶│  LISTEN  │──▶│  GUESS   │──▶│  SCORE   │─┘
-  │ plant    │   │ audition │   │ crosshair│   │ reveal + │
-  │ target   │   │ A/B      │   │ + commit │   │ XP + next│
-  └──────────┘   └──────────┘   └──────────┘   └──────────┘
+  │ plant    │   │ audition │   │ crosshair│   │ XP + dmg │
+  │ target   │   │ A/B      │   │ + commit │   │ + reveal │
+  └──────────┘   └──────────┘   └──────────┘   └────┬─────┘
+                                                     │ health
+                                                     │ depleted
+                                                     ▼
+                                               ┌──────────┐
+                                               │ GAME OVER│
+                                               │ ▸ ATTRACT│
+                                               └──────────┘
 ```
 
 | State | Enter condition | What's true | Exit |
@@ -27,7 +34,14 @@ Each round runs the four-beat loop, then loops back:
 | **HIDE** | New round begins | Target frequency drawn (secret); filter set to level's (Q, gain). Audio runs but target is hidden. | Auto → LISTEN |
 | **LISTEN** | — | Player auditions colored signal; may A/B against bypass freely. **Untimed** (🔒 locked — see the per-round timer note below). | Player starts guessing |
 | **GUESS** | Player interacts with scope | Crosshair tracks a frequency; not yet locked. Player may keep auditioning. | Player **commits** |
-| **SCORE** | Commit | Octave distance computed → tier → XP applied; streak updated; target revealed. | Auto → HIDE (next round) |
+| **SCORE** | Commit | Octave distance computed → tier → XP applied; streak updated; **health damaged** by the guess (see [Health & survival](#health--survival-lives)); target revealed for a brief dwell. | Health intact → **auto → HIDE** (next round, no button); health depleted → **GAME OVER** |
+| **GAME OVER** | Health hits 0 | The run ends, arcade-style. **Level and lifetime XP persist** (the climb is never erased); only the run's volatile state (health, streak, run score) resets. | "Insert coin" → ATTRACT, then a fresh run |
+
+**Auto-advance (🔄 playtest refinement, June 2026):** the SCORE beat **auto-advances** to
+the next HIDE after a short reveal dwell — there is **no NEXT ROUND button**. A click during
+the dwell skips straight to the next round. This keeps the coin-op "one more round" reflex
+unbroken; the old manual *next-round* step (prototype + early harness) is removed. See
+[ux.md → reveal & auto-advance](ux.md#reveal--auto-advance-defined).
 
 **LISTEN and GUESS are one combined "play" state in implementation** (resolved, as
 built): the player auditions, A/Bs, and moves the crosshair interchangeably until
@@ -75,6 +89,13 @@ identically. Tier is then the band the distance falls into:
 > stays.** Both variants were playtested via the harness's **Miss penalty** toggle;
 > losing a little XP read as motivating, not punishing, with the 0-floor below taking
 > the sting out of the worst case.
+>
+> 🔄 **Updated (second playtest, June 2026): the −5 is no longer the *only* cost of a
+> miss.** A follow-up playtest found the XP nick alone too soft and added a
+> [health bar](#health--survival-lives) on top — a miss now also lands a heavy **health
+> hit** (toward a GAME OVER), while a CLOSE chips a little. The −5 XP economy here is
+> **unchanged**; the punishment lives in the *separate* survival layer, so the scoring
+> tiers, XP values, and the frozen [golden tables](golden-tables.md) stay exactly as-is.
 
 **Clamp behavior (resolved):** within-level XP is **floored at 0** — a MISS can never
 drive the bar negative, and (per [XP economy](#xp-economy--level-progression)) the level
@@ -110,6 +131,82 @@ multiplied) — the rule as played in the signed-off harness.
 > **Prototype baseline (as built):** any non-MISS tier (PERFECT / GOOD / CLOSE) counts
 > toward the streak; a MISS resets it to 0. The 1.5× applies **from the arming round
 > onward** — the 3rd-in-a-row correct guess is itself multiplied. Flat 1.5×, no growth.
+
+## Health & survival (lives)
+
+> 🔄 **Added — playtest refinement (June 2026, second pass).** A follow-up playtest of the
+> browser harness asked for **more punishment for an inaccurate guess** than the small −5 XP
+> nick alone, and a **Street-Fighter-style health bar** was the recommended vehicle. The bar
+> is a **fail-state / stakes layer** on top of the loop; it does **not** alter the XP/scoring
+> math (tiers, XP values, streak, the curve) — those stay exactly as locked above. Health is
+> **run/session state**, never written to the [global progression profile](app.md#persistence--progression--locked).
+
+A **health bar** rides the HUD and **only ever falls within a level** (it does not refill
+between rounds). A bad guess **damages** it; run it to zero and the run ends in a **GAME
+OVER**. This adds genuine stakes — a streak of misses can cost you the run — without ever
+erasing the player's accumulated level/XP climb.
+
+### Damage — distance-scaled (🔒 baseline)
+
+Damage scales with **how far off the guess was** (the same octave distance that picks the
+[scoring tier](#scoring)): a clean result is safe, a near-miss chips, a true miss lands a
+heavy hit. Quantized to the scoring tiers as the baseline:
+
+| Tier (octave distance) | Health damage | Rationale |
+| --- | --- | --- |
+| **PERFECT** / **GOOD** | **0** | A genuinely good read is never punished. |
+| **CLOSE** (≤ 1 oct) | **−10** | A small chip — CLOSE still keeps a [streak](#streak--multiplier) alive, but it's no longer free. |
+| **MISS** (> 1 oct) | **−34** | The heavy hit — three misses from full is a K.O. |
+
+- **Pool — 100 HP** (provisional). With the table above, **three misses from full = GAME
+  OVER**; a CLOSE-heavy run survives ~10 chips. Numbers are **tunable** — concrete so the
+  build/harness can start; confirm by playtest.
+- The damage may later be made a **continuous** function of octave distance rather than
+  tier-stepped (worse miss ⇒ worse hit); the tier quantization is the v1 baseline.
+- **Orthogonal to XP.** Damage and the **−5 MISS XP penalty** are separate axes: a MISS now
+  costs **both** −5 XP (floored at 0 within the level, unchanged) **and** a health chunk.
+  This is the "more punishment" the playtest asked for — layered on, not a rewrite of the
+  scoring economy.
+
+### Healing — level-up refill only (🔒 baseline)
+
+Health **refills to full on each level-up**, and **only** then — there is **no** per-round
+or per-tier healing. Each level is therefore its own **survival gauntlet**: race the level's
+[XP wall](#xp-economy--level-progression) before your health runs out. Because the loop stays
+[untimed](#round-state-machine), the bar punishes **inaccuracy**, not slowness — an accurate
+player clears the wall and refills long before health bites; only sloppy play (a run of
+misses) ends in a K.O.
+
+> ⚠️ **Tuning tension (flag, not a blocker).** The XP wall rises (150 → 2500) while the
+> health pool is fixed, so late levels demand many correct guesses on one health bar against
+> ever-fainter targets. Watch this in playtest — the pool size and damage values are the
+> knobs (a bigger pool, gentler chips, or a per-level pool that scales with the wall). Any
+> fix must **not** drift into runtime [adaptive difficulty](#xp-economy--level-progression),
+> which is dropped for v1.
+
+### GAME OVER — keep the climb (🔒)
+
+When health hits 0 the run ends with an arcade **GAME OVER → "insert coin"** beat (full juice
+— see [ux.md → feedback](ux.md#feedback--juice)):
+
+- **Persists (the climb):** the **level counter** and **lifetime XP** are untouched — they
+  live in the [global profile](app.md#persistence--progression--locked) and the
+  [level never decreases](#xp-economy--level-progression). A GAME OVER never costs you a level
+  or your banked XP.
+- **Resets (the run):** **health** (back to full), the **streak** counter + multiplier, and
+  the **run score** (the per-run arcade score; lifetime XP is separate). Inserting a coin
+  starts a fresh run at your current level.
+- The **cost** of a K.O. is therefore real but honest: you lose your *momentum* — the armed
+  multiplier, the run score, the flow — never your training progress. This keeps the
+  [honest-training](../design-principles.md) and global-progression locks intact while giving
+  the loop the stakes the playtest wanted.
+
+> 🔒 **Supersedes the old "no fail state" reading.** The core loop was previously framed as
+> having no way to lose. The health bar is a deliberate, signed-off addition of an
+> arcade fail-state — but a *soft* one (progress-preserving), chosen specifically so it
+> doesn't violate "never block the next round" (you're one coin away) or honest training
+> (the ear you've trained is never reset). The loop remains **untimed**; health is the new
+> pressure axis, not a clock.
 
 ## XP economy & level progression
 
@@ -187,6 +284,12 @@ the level counter only ever increases.
   difficulty (the L20 Q/gain). No reset, no de-level. This is exactly the as-built
   prototype behavior, kept for v1 because the cap is ~14,700 XP away from a cold start
   and a richer end state shouldn't gate the pitch/v1 ship.
+  - **Health at the cap (❓ tuning).** At L20 there are no more level-ups, so the
+    [health refill](#healing--level-up-refill-only--baseline) trigger stops firing — a clamped
+    L20 player plays one health bar until a GAME OVER, then re-coins back into L20. That's a
+    coherent "endless needle at max difficulty" survival mode by accident, but confirm the
+    feel (a periodic refill, or a generous L20 pool, may be wanted) once players reach the
+    cap — it ties into the post-v1 end-game ❓ below.
 - ❓ **OPEN — post-v1 end game:** what *celebrates and extends* the cap — an endless
   score-chase mode at max difficulty, a "victory" state, or prestige/reset. Interacts
   with the [Speed Run](#speed-run-competitive-play-format) endless shape (its
@@ -247,12 +350,13 @@ catalog is simultaneously **more game** (sellable content) and **more training**
 mixing skill per mode). The free core ships one mode (**BOOST**); the rest are the paid
 unlock.
 
-> 💰 **This ladder is the paid revenue spine.** Under the locked
-> [free-to-play model](monetization.md#the-locked-model-free-to-play-skill-honest) the core
-> **BOOST** game (all 20 levels) is **free**; a single one-time purchase unlocks **all** the
-> additional modes below. **CUT** is the flagship / first paid mode and a **near-term**
-> deliverable (it carries the revenue), not a "maybe someday." These modes are still
-> **post-v1** — v1 ships the free BOOST core — but they are the business model, not a wishlist.
+> 💰 **This ladder is the paid plugin's content.** Under the revised
+> [web-free / plugin-paid model](monetization.md#the-model-web-free-plugin-paid-skill-honest)
+> the free **browser** build is a capped BOOST taster; the **paid plugin** unlocks the full
+> 20-level game, the DAW insert, **and** all the additional modes below — bundled into the one
+> purchase. **CUT** is the flagship / first paid mode and a **near-term** deliverable (it
+> anchors the plugin's "more game" value), not a "maybe someday." These modes are still
+> **post-v1** — v1 ships the BOOST core — but they are part of the business model, not a wishlist.
 > What's sold vs. free is the [monetization spec](monetization.md)'s call; the mechanics are
 > owned here.
 
@@ -338,7 +442,7 @@ A player chooses *what* to hunt and *how* to play it. Not every cell of the grid
 ship, but keeping the axes explicit is what lets onboarding, the mode picker, and the
 [board](server-database.md) stay coherent as modes and formats are added. The free/paid line
 sits on the **filter-type** axis (BOOST free, other filters paid); **formats are free**
-(see [monetization](monetization.md#the-locked-model-free-to-play-skill-honest)).
+(see [monetization](monetization.md#the-model-web-free-plugin-paid-skill-honest)).
 
 ### Speed Run (competitive play-format)
 
@@ -529,12 +633,22 @@ timed progression with a visible "next reward" carrot.
 ## Open questions (gameplay-specific)
 
 - 🔒 Negative XP / MISS penalty — **locked (playtest sign-off, June 2026):** keep the
-  flat **−5**, floored at 0 within the level.
+  flat **−5**, floored at 0 within the level. (Second playtest layered a separate
+  [health hit](#health--survival-lives) on top for "more punishment"; the −5 XP economy
+  is unchanged.)
+- 🔄 Health / survival bar — **added (second playtest, June 2026):** distance-scaled damage
+  (PERFECT/GOOD safe, CLOSE −10, MISS −34 of a 100 pool), **refill on level-up only**,
+  **GAME OVER** at 0 that keeps level/XP but resets the run. Pool/damage numbers are
+  **provisional — tune by playtest** (see the [tuning tension](#healing--level-up-refill-only--baseline)).
+- 🔄 Auto-advance — **added (second playtest, June 2026):** the SCORE beat auto-advances
+  after a short reveal dwell; the manual **NEXT ROUND** step is removed
+  ([ux.md](ux.md#reveal--auto-advance-defined)).
 - 🔒 Streak definition — **locked (playtest sign-off, June 2026):** any non-MISS tier
   (PERFECT/GOOD/**CLOSE**) counts; MISS breaks it; 1.5× from the arming round onward.
 - 🔒 Round timing — **locked (playtest sign-off, June 2026):** the core loop is
   **untimed**; clock pressure belongs only to a gameplay challenge format
-  ([Speed Run](#speed-run-competitive-play-format)).
+  ([Speed Run](#speed-run-competitive-play-format)). The health bar adds *stakes*, not a
+  *clock* — it punishes inaccuracy, never slowness.
 - ❓ Post-v1 end game past level 20 (v1 clamps — see [End state](#end-state)).
 - 🔒 Guess input model — **locked (prototype call, confirmed by the June 2026
   playtest):** hover-preview + **one-click** commit on desktop, drag-and-drop on touch
@@ -543,11 +657,14 @@ timed progression with a visible "next reward" carrot.
   casual core loop (target marker, no cents readout); the **hidden-target** variant is
   a recorded direction for the competitive format ([ux.md](ux.md)).
 
-All five of the harness's playtestable feel questions are now **signed off (June
-2026)** — guess input, round timing, streak rule, miss penalty, reveal verbosity. The
-[playtest harness](../playtests/README.md)'s toggle panel was removed after sign-off;
-it now plays the locked rules only. The playtest also flagged one juice finding:
-result **SFX were inaudible over the pink-noise bed** — see the
+All five of the harness's original playtestable feel questions were **signed off (June
+2026)** — guess input, round timing, streak rule, miss penalty, reveal verbosity. A
+**second playtest pass (June 2026)** of the same harness then drove three further
+refinements now folded into this spec: the **health/survival bar** (above), **auto-advance**
+between rounds, and (audio-side) a **sub-frequency roll-off** below the guessable range
+([dsp.md](dsp.md#sub-frequency-roll-off--out-of-guess-range)). The
+[playtest harness](../playtests/README.md) plays all of these. The first playtest also
+flagged one juice finding: result **SFX were inaudible over the pink-noise bed** — see the
 [UX spec's SFX mixing note](ux.md#feedback--juice).
 
 ## Related

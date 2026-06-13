@@ -56,6 +56,9 @@ front-and-center HUD candy — it's what keeps "one more round" going.
 
 > 🔒 **Negative XP — locked (June 2026 playtest):** the −5 miss penalty **stays**
 > (floored at 0 within a level — see the [gameplay spec](specs/gameplay.md#scoring)).
+> 🔄 **Plus (second playtest):** a miss now also lands a **[health-bar](specs/gameplay.md#health--survival-lives)
+> hit** (toward a GAME OVER) — the "more punishment" the playtest wanted, layered on top of the
+> unchanged −5 XP.
 
 ## Difficulty progression
 
@@ -88,10 +91,13 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   profile with max-XP merge on save. ([App spec](specs/app.md))
 - **Difficulty model** — a **fixed, hand-tuned 20-level curve**; runtime adaptive
   difficulty (DDA) was considered and **dropped for v1**. ([Design principles](design-principles.md), [Gameplay spec](specs/gameplay.md))
-- **Business model** — **free-to-play**: the full BOOST game (all 20 levels) is **free**;
-  revenue comes from a one-time unlock for **additional modes** (flagship **CUT**) plus
-  **optional cosmetics**, with a **free competitive leaderboard** as the stickiness engine.
-  Does **not** change v1 scope. ([Monetization spec](specs/monetization.md))
+- **Business model** — 🔄 **revised (second playtest, June 2026): web-free → plugin-paid.**
+  A **free, limited browser build** (pink-noise, capped levels) is the funnel; the
+  downloadable **plugin is the paid product** — a one-time purchase unlocking the **full game**,
+  the **DAW insert** (hunt your own audio), the **additional modes** (flagship **CUT**), and
+  cosmetics. The **competitive leaderboard stays free but is email-gated** (email = the
+  marketing list). Does **not** change v1 scope. *(Supersedes the prior "free full BOOST plugin,
+  sell modes on top" lock.)* ([Monetization spec](specs/monetization.md))
 
 - **Guess input** — 🔒 locked (prototype call, confirmed by the June 2026 playtest):
   **hover-preview + one-click commit** on desktop, drag-and-drop on touch.
@@ -110,6 +116,17 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   ([UX spec](specs/ux.md#open-questions))
 - **Negative XP** — 🔒 locked (June 2026 playtest): **keep the −5** miss penalty
   (floored at 0 within a level). ([Gameplay spec](specs/gameplay.md#scoring))
+- **Health / survival bar** — 🔄 added (second playtest, June 2026): a Street-Fighter-style
+  **health bar** for "more punishment" — distance-scaled damage (CLOSE chips, MISS hits hard;
+  PERFECT/GOOD safe), **refills on level-up only**, and a **GAME OVER** at zero that **keeps
+  level/XP** but resets the run. Layered on top of scoring — the XP/tier math is unchanged.
+  ([Gameplay spec](specs/gameplay.md#health--survival-lives))
+- **Auto-advance** — 🔄 added (second playtest, June 2026): the SCORE beat **auto-advances**
+  after a short reveal dwell; the manual **NEXT ROUND** button is gone.
+  ([UX spec](specs/ux.md#reveal--auto-advance-defined))
+- **Sub-frequency roll-off** — 🔄 added (second playtest, June 2026): a range-gate high-pass
+  rolls off the carrier **below the lowest guessable target**, so nothing out of guess range is
+  shown or heard. ([DSP spec](specs/dsp.md#sub-frequency-roll-off--out-of-guess-range))
 - **Q direction** — 🔒 locked (owner decision, June 2026): Q **ascends** with level
   (0.5 → 5.0, wide→narrow), as the prototype built it — paired with the falling gain,
   the cue gets smaller and fainter as the player climbs.
@@ -120,11 +137,12 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
 **❓ Open**
 
 - None at the headline level. Remaining open items are per-spec tuning questions
-  (curve easing/endpoints, target-RNG bounds/weighting, gain-staging numbers, SFX mix),
+  (curve easing/endpoints, target-RNG bounds/weighting, gain-staging numbers, SFX mix,
+  **health pool/damage values**, the **free web level cap**, sub roll-off slope),
   tracked in each spec's own open-questions section.
 
 ## Related specs
 
 - [Gameplay](specs/gameplay.md) (detailed mechanics) · [DSP](specs/dsp.md) · [App / plugin shell](specs/app.md) · [UX](specs/ux.md)
 - [Design system](design/design-system.md) · [Wireframes](design/wireframes/README.md)
-- [Web](specs/web.md) · [Server & database](specs/server-database.md) · [Monetization](specs/monetization.md) (business model — free-to-play) · [Licensing](specs/licensing.md) (entitlement via IndieKey) · [Testing](specs/testing.md)
+- [Web](specs/web.md) · [Server & database](specs/server-database.md) · [Monetization](specs/monetization.md) (business model — web-free / plugin-paid) · [Licensing](specs/licensing.md) (entitlement via IndieKey) · [Testing](specs/testing.md)

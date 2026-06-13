@@ -60,11 +60,49 @@ well-understood, and already proven in the prototype.
 > bypass ramp, lock-free UI→audio hand-off); (2) the always-on limiter still needs
 > demoting behind input gain staging + a safety-net role.
 
+## Sub-frequency roll-off — out-of-guess-range
+
+> 🔄 **Added — playtest refinement (June 2026, second pass).** Playtesters found energy
+> **below the guessable range** distracting and unfair: the scope showed (and the bed
+> rumbled with) deep sub-bass content the player can never be asked to hunt — visual and
+> sonic noise with no gameplay payload. The fix is a **range-gate high-pass** that rolls off
+> everything **below the low edge of the target/guess range**.
+
+- **A fixed high-pass** sits on the **carrier** (both sources — pink noise *and* the host
+  insert), **upstream of the analyser tap and the peaking band**, so the rolled-off sub
+  region is gone from **both** the audible signal and the displayed spectrum trace. It is a
+  *display/range* filter, not part of the hunted coloration — it never moves and is never the
+  target.
+- **Corner = the low edge of the target range.** The roll-off corner is pinned to the
+  **bottom of the [target draw range](#target-frequency-rng)** (the locked soft lower bound,
+  ~30 Hz; the harness uses 60 Hz), so there is **no audible or visible content below the
+  lowest frequency a target can occupy** — what you can see/hear maps to what you can be
+  asked to guess. The guessable scope axis should be clamped/shaded to the same low edge
+  (UX detail — see [ux.md → guess visualization](ux.md#guess-visualization-defined--as-built)).
+- **Slope (baseline):** a gentle **2nd-order (12 dB/oct)** high-pass is enough to tame the
+  rumble without a hard cliff at the edge; steepen only if playtest wants a cleaner floor.
+  Standard RBJ high-pass biquad — cheap, same cookbook family as the peaking band.
+- **Top end (optional, parallel):** the playtest finding was specifically about **sub** lows,
+  but the same logic applies to the extreme top above the target range's upper bound (~18 kHz);
+  a matching gentle **low-pass** there is an optional symmetric tidy-up, not required by this
+  finding. Decide by ear alongside the [target-range bounds](#perceptual-weighting--playtest-decision-content-blind-ranked-safe).
+
+> **Interaction with the draw bounds.** This roll-off and the target RNG's **tighter bounds**
+> are two halves of one idea — the RNG already refuses to *plant* a target in the extreme
+> sub/air; this gate also refuses to *show or sound* the carrier there. Keep the two corners
+> in sync: the high-pass corner tracks whatever the (playtest-tunable) lower draw bound lands
+> at. Pink noise has equal energy per octave so the gate visibly tilts its low end down; on a
+> host insert it removes sub rumble the player was never hunting.
+
+> **Real-time safety:** one more fixed biquad on the carrier path — coefficients computed on
+> `prepareToPlay`/rate change (the corner is constant, so no per-round rebuild), applied
+> allocation-free like the rest of the chain ([real-time safety](#real-time-safety-non-negotiable)).
+
 ## Filter-type expansion (paid modes) — post-v1
 
 > 🏁 **Post-v1, not core scope.** v1 ships the single peaking-**boost** band above. The
 > paid [game-mode ladder](gameplay.md#game-modes-the-filter-type-ladder) (the
-> [monetization revenue spine](monetization.md#the-model-in-detail-locked)) needs additional
+> [monetization revenue spine](monetization.md#the-model-in-detail-revised)) needs additional
 > filter types in the DSP core. They're recorded here so the core stays ready; none of this
 > changes the free v1 build.
 
@@ -492,6 +530,11 @@ suspend) — it's about *whether there's anything to play*, not how a block is p
 - ❓ Q/gain endpoint rebalance so the hardest level stays hard-but-doable — A/B-test.
 - ❓ Perceptual weighting curve for the target draw (plain octave-uniform vs. a fixed
   content-blind curve) and the exact tighter range bounds — **playtest**.
+- 🔄 Sub-frequency roll-off — **added (second playtest, June 2026):** a range-gate high-pass
+  on the carrier at the low edge of the guess range, so nothing below the lowest
+  guessable target is shown or heard (see
+  [Sub-frequency roll-off](#sub-frequency-roll-off--out-of-guess-range)). Corner tracks the
+  draw lower bound; slope (12 dB/oct baseline) and an optional top-end low-pass are tuning items.
 - ❓ Gain-staging tuning: provisional numbers are now set
   ([baseline](#auto-gain--market-scan--candidates-to-port): peak meter 1 ms/300 ms,
   green zone −30…−19 dBFS, safety ceiling −0.3 dBFS) — confirm by ear during the

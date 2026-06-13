@@ -51,6 +51,15 @@ These are pure functions with exact expected values — pin them to the owning s
   against the same [golden tables](golden-tables.md).
 - **Streak / multiplier** — arming after 3, 1.5× application, reset on miss — against the
   resolved [streak definition](gameplay.md#streak--multiplier).
+- **Health / survival** ([gameplay → health & survival](gameplay.md#health--survival-lives)) —
+  the new fail-state layer is its own pure logic, **independent of the scoring math above**:
+  per-tier **damage** mapping (PERFECT/GOOD = 0, CLOSE/MISS chunks), the pool **floors at 0**,
+  **refill-to-full on level-up only** (no per-round/per-tier heal), and the **GAME OVER**
+  invariant — a K.O. resets run state (health, streak, run score) but **never** mutates the
+  level counter or banked XP (it composes with the level-20 clamp and the "level never
+  decreases" rule). Critically, assert the health system is **orthogonal**: adding it leaves
+  every scoring/XP/[golden-table](golden-tables.md) assertion above **unchanged** (no tier XP
+  value moved, so no rngVersion/ruleset bump).
 - **Target RNG contract** ([dsp → target RNG](dsp.md#target-frequency-rng)) — over many
   draws: every target inside the locked bounds; **consecutive-target de-dup** holds (no
   draw lands *closer* than 1/3 octave to the previous target; **exactly** 1/3 octave away
