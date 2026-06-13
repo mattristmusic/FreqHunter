@@ -54,16 +54,13 @@ target_sources(FreqHunter PRIVATE
     Source/PluginEditor.cpp
     Source/ProfileStore.cpp)
 
-# Bundle the shared WebView UI (../web) as binary data so the plugin serves it
-# from a local origin (offline). One UI codebase: the same tree is the free
-# browser build (docs/specs/web.md). juce_add_binary_data flattens to basenames;
-# the editor's resource provider matches requests by basename (unique across web/).
-# GLOB_RECURSE already descends, so one .mjs pattern captures all of src/ — no
-# overlapping patterns (duplicate sources would clash on basenames).
-file(GLOB_RECURSE FREQHUNTER_WEB_ASSETS CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/../web/index.html"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../web/styles/*.css"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../web/src/*.mjs")
+# Bundle the free browser build (../web/index.html) as binary data so the plugin
+# serves it from a local origin (offline). The game is a single self-contained
+# file (inline CSS/JS), so only index.html is needed; the editor's resource
+# provider serves it by basename. NOTE: the bundled game runs its own Web Audio —
+# wiring it to the C++ DSP via the dormant fhControl/fhSpectrum bridge is follow-up.
+file(GLOB FREQHUNTER_WEB_ASSETS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../web/index.html")
 juce_add_binary_data(FreqHunterWebUI
     HEADER_NAME BinaryData.h
     NAMESPACE   BinaryData
