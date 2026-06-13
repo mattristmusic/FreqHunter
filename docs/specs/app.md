@@ -105,7 +105,7 @@ GLX::Object& CreateReflexView() {
 The DSP pushes spectrum data to the GLX scope via a property; the scope's draw lambda
 re-runs and reads it **on `Redraw()`**.
 
-> ⚠️ **Checked against the API reference (`Reflex++.pdf`, June 2026) — tutorial symbols
+> ⚠️ **Checked against the API reference (`Reflex++.html`, June 2026) — tutorial symbols
 > confirmed absent.** `ReflexTargetLibrary`, `Bootstrap::Global global;`,
 > `REFLEX_BOOTSTRAP_TYPE_APP`, `CreateReflexView()`, and `embedAndTrackSize()` appear
 > **nowhere in the reference** — they exist only in the *Reflex JUCE integration

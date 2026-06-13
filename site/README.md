@@ -37,6 +37,10 @@ server-side anything. The only external dependency is Google Fonts.
 
 The CTA is **phased**. This is the **pre-release** phase: the primary action is
 the mailing-list signup ("get it on launch"). **At launch, the CTA flips to the
-free download** — the free core game is the acquisition engine under the locked
-F2P model, so the site's job becomes installs, not signups. Both CTA blocks in
-`index.html` are marked with comments for the swap.
+phased PLAY FREE / GET THE PLUGIN set** — under the revised
+[web-free / plugin-paid model](../docs/specs/monetization.md#the-model-web-free-plugin-paid-skill-honest)
+the site hosts the **free, limited browser build** (the acquisition funnel) and
+converts players to the **paid plugin** (full game + DAW insert + modes), with an
+email-to-compete prompt for the free leaderboard. So the site's job becomes
+**play → email-to-compete → buy the plugin**, not signups alone. Both CTA blocks
+in `index.html` are marked with comments for the swap.

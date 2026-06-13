@@ -41,7 +41,7 @@ See the [gameplay spec](gameplay.md) for the round state machine, scoring tiers,
 The [gameplay spec](gameplay.md#round-state-machine) owns the **round** loop
 (HIDE → LISTEN → GUESS → SCORE). That's the *inner* loop. This section owns the **outer**
 loop — the screens the plugin moves between and how the player gets in and out of a round.
-No doc owned this before; the [wireframes](../design/wireframes/README.md#screens-still-to-wireframe-todo)
+No doc owned this before; the [wireframes](../design/wireframes/README.md)
 list the screens, but not the flow between them.
 
 The cabinet screens and their transitions (baseline defined below; lock after the
