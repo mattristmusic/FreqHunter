@@ -16,7 +16,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 > WebView** (`JUCE_WEB_BROWSER=1`): the editor hosts a `juce::WebBrowserComponent` running
 > the shared HTML/Canvas/JS front-end in [`web/`](web/) — the **same UI as the free browser
 > build**. ⚠️ This WebView swap is a **first cut, not yet verified by a real plugin build**
-> (needs JUCE + WebKitGTK/WebView2; CI is the first compile) — the C++ bridge may need
+> (needs JUCE + WebKitGTK/WebView2; a local build is the first compile) — the C++ bridge may need
 > pinning against the JUCE 8 API. Before referencing a class as "present," check whether it
 > actually exists in `app/` or `web/`, or is still a spec name.
 
@@ -144,9 +144,8 @@ on top of the usual JUCE dev packages (see [`app/README.md`](app/README.md#build
 `build/` is git-ignored.
 **Tests:** `ctest --test-dir build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp`
 pins `Source/GameLogic.h` against the [golden tables](docs/specs/golden-tables.md)); the
-shared web logic is pinned by `node web/test/parity.test.mjs` (the synchrony gate). CI
-(`.github/workflows/build.yml`) builds + tests `app/`, runs the `web` parity gate, and the
-`server` suite on every push/PR.
+shared web logic is pinned by `node web/test/parity.test.mjs` (the synchrony gate). There
+is currently no CI workflow; run these checks locally before merging.
 
 - Keep the **DSP Core real-time-safe**: no allocations, locks, logging, or blocking calls
   on the audio thread. Move spectrum analysis and any I/O to async workers off the audio thread.
