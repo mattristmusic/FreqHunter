@@ -16,6 +16,7 @@ import {
   tierForDistance,
   qForLevel,
   gainDbForLevel,
+  xpThresholdForLevel,
 } from './scoring.mjs';
 import { XpBank, Streak, awardedXp } from './progression.mjs';
 
@@ -53,17 +54,30 @@ export class RoundEngine {
   #health = HEALTH_MAX;
   #listeners = new Map();
   #advanceTimer = null;
+  #levelCap = null;   // free-tier ceiling (browser build); null = uncapped (plugin)
+  #capped = false;
 
   /**
-   * @param transport  audio/DSP backend (see transport/index.mjs)
-   * @param opts.seed  optional fixed run seed (ranked); omit for casual play
+   * @param transport   audio/DSP backend (see transport/index.mjs)
+   * @param opts.seed   optional fixed run seed (ranked); omit for casual play
    * @param opts.profile  restored profile JSON (app.md schema) or null
+   * @param opts.levelCap  free-tier level ceiling (monetization.md FREE_LEVEL_CAP).
+   *                       Omit/null = uncapped (the paid plugin's full ladder).
    */
   constructor(transport, opts = {}) {
     this.#transport = transport;
     this.#seed = opts.seed ?? makeRunSeed();
     this.#seq = new SeededTargetSequence(this.#seed);
+    this.#levelCap = opts.levelCap ?? null;
     if (opts.profile) this.#restore(opts.profile);
+    if (this.#levelCap && this.#bank.level >= this.#levelCap) this.#applyCap();
+  }
+
+  // Free-tier ceiling: hold at the cap with the bar full. The paid plugin runs
+  // uncapped (no levelCap), so this is a no-op there.
+  #applyCap() {
+    this.#bank.level = this.#levelCap;
+    this.#bank.xpIntoLevel = xpThresholdForLevel(this.#levelCap);
   }
 
   // --- events ---------------------------------------------------------------
@@ -110,7 +124,17 @@ export class RoundEngine {
     // so the arming round is multiplied; a MISS resets before the −5).
     this.#streak.update(tier);
     const xp = awardedXp(tier, this.#streak);
-    const levelled = this.#bank.add(xp);
+    const prevLevel = this.#bank.level;
+    this.#bank.add(xp);
+
+    // Free-tier cap: clamp at the ceiling (bar held full). Uncapped in the plugin.
+    let hitCap = false;
+    if (this.#levelCap && this.#bank.level >= this.#levelCap) {
+      this.#applyCap();
+      hitCap = !this.#capped;
+      this.#capped = true;
+    }
+    const levelled = this.#bank.level > prevLevel;
 
     // Survival damage (post-scoring; independent of XP math).
     this.#health = Math.max(0, this.#health - damageForDistance(dist));
@@ -136,6 +160,7 @@ export class RoundEngine {
       return;
     }
     if (levelled) this.#emit('levelup', { level: this.#bank.level });
+    if (hitCap) this.#emit('capped', { cap: this.#levelCap }); // free-tier ceiling reached
 
     // Auto-advance (locked: no NEXT ROUND button).
     clearTimeout(this.#advanceTimer);

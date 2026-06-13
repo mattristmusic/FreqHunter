@@ -78,10 +78,11 @@ as a sanity check on it before it's frozen into C++.
 > `site/index.html` per the conventions below. This directory remains the **record of the
 > playtest decisions** (the tables above).
 >
-> ⚠️ **Overlap to resolve:** the same locked loop was *also* rebuilt as the shared
-> browser+plugin front-end in [`web/`](../../web/) (the JUCE WebView UI and the free browser
-> build, one codebase). `site/index.html` and `web/` currently duplicate the browser game —
-> consolidating them (site embeds/links `web/`) is open follow-up.
+> **Canonical home:** the locked loop is the shared browser+plugin front-end in
+> [`web/`](../../web/) (the JUCE WebView UI **and** the free browser build, one codebase);
+> [`site/index.html`](../../site/index.html) **embeds `web/`** via `<iframe>`, so the landing
+> page and the plugin run the exact same game. To probe a *new* feel question, branch a rig
+> from `web/`.
 
 ## The iteration loop
 

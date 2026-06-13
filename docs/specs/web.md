@@ -76,15 +76,18 @@ later if wanted.
 - **Static site, no framework.** The landing page is one hand-written HTML file with inline
   CSS + JS — same pattern as the [pitch deck](../pitch/freq_hunter_spec.html). No build step
   until the site earns one.
-- **The free game build is a self-contained Web-Audio + canvas app** (Web Audio for the
-  pink-noise + filter, canvas for the scope), embedded inline in
-  [`site/index.html`](../../site/index.html) — no framework, no build step. It was promoted
-  from the June 2026 [UX harness](../playtests/README.md) (the working seed) and hardens it
-  (real health bar, GAME OVER, auto-advance, sub roll-off — all already in the harness) plus
-  the free-tier level cap; the email/leaderboard `fetch()` calls are wired when the
+- **The free game build is the shared [`web/`](../../web/) front-end** (Web Audio for the
+  pink-noise + filter, canvas for the scope) — **the same UI codebase the plugin runs**, just
+  with the Web Audio transport instead of the JUCE DSP bridge. The landing page **embeds it
+  via `<iframe src="../web/">`** rather than carrying its own copy, so there's one game, not a
+  fork that drifts (`web/` is canonical). It hardened the June 2026
+  [UX harness](../playtests/README.md) (health bar, GAME OVER, auto-advance, sub roll-off)
+  plus the free-tier level cap (`web/src/main.mjs` `FREE_LEVEL_CAP`, applied in the browser;
+  the plugin runs uncapped); the email/leaderboard `fetch()` calls are wired when the
   [backend](server-database.md) exists.
-- **Hosting:** any static host (GitHub Pages / Cloudflare Pages / Netlify — pick
-  whichever the domain DNS makes easiest; nothing about the site cares).
+- **Hosting:** any static host (GitHub Pages / Cloudflare Pages / Netlify) — deploy **`site/`
+  and `web/` together** with their relative layout intact (the iframe points at `../web/`),
+  so `/web/` sits beside the landing page.
 - **Mailing list:** a hosted form provider (e.g. Buttondown/Mailchimp-class) — don't
   build list infrastructure. Signups are personal data → the site joins the
   [single data-protection surface](server-database.md#privacy--legal) (privacy policy in

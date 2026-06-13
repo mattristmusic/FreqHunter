@@ -27,6 +27,7 @@ export class Hud {
     engine.on('score', (s) => this.#onScore(s));
     engine.on('levelup', (s) => this.#onLevelUp(s));
     engine.on('gameover', (s) => this.#onGameOver(s));
+    engine.on('capped', (s) => this.#onCapped(s));
     engine.on('round', () => this.#clearFeedback());
   }
 
@@ -47,6 +48,16 @@ export class Hud {
 
   #onLevelUp(s) {
     this.#banner(`LEVEL ${s.level}`, 1600);
+  }
+
+  // Free-tier ceiling reached (browser build only — the plugin is uncapped).
+  // A non-blocking conversion nudge; the run keeps playing at the cap level.
+  #onCapped(s) {
+    this.#banner(`FREE CAP · LVL ${s.cap}`, 2200);
+    if (this.#el.feedback) {
+      this.#el.feedback.textContent = `Get the plugin for levels ${s.cap + 1}–20 + your own audio`;
+      this.#el.feedback.className = 'feedback TierGood';
+    }
   }
 
   #onGameOver(s) {

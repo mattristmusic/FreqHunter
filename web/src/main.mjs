@@ -19,7 +19,15 @@ async function boot() {
 
   const transport = createTransport();
   const profile = await loadProfile();
-  const engine = new RoundEngine(transport, { profile });
+
+  // Free-tier ceiling (monetization.md): the free browser build caps the ladder;
+  // the paid plugin runs the full 20 levels uncapped. Same codebase, one switch.
+  // FREE_LEVEL_CAP is provisional (baseline ≈ first half) — tune in one place.
+  const FREE_LEVEL_CAP = 10;
+  const engine = new RoundEngine(transport, {
+    profile,
+    levelCap: inPlugin() ? null : FREE_LEVEL_CAP,
+  });
 
   const scope = new Scope(canvas, transport, (hz) => engine.commit(hz));
   const hud = new Hud(root);
