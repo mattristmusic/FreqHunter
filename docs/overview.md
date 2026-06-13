@@ -91,13 +91,14 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   profile with max-XP merge on save. ([App spec](specs/app.md))
 - **Difficulty model** — a **fixed, hand-tuned 20-level curve**; runtime adaptive
   difficulty (DDA) was considered and **dropped for v1**. ([Design principles](design-principles.md), [Gameplay spec](specs/gameplay.md))
-- **Business model** — 🔄 **revised (second playtest, June 2026): web-free → plugin-paid.**
-  A **free, limited browser build** (pink-noise, capped levels) is the funnel; the
-  downloadable **plugin is the paid product** — a one-time purchase unlocking the **full game**,
-  the **DAW insert** (hunt your own audio), the **additional modes** (flagship **CUT**), and
-  cosmetics. The **competitive leaderboard stays free but is email-gated** (email = the
-  marketing list). Does **not** change v1 scope. *(Supersedes the prior "free full BOOST plugin,
-  sell modes on top" lock.)* ([Monetization spec](specs/monetization.md))
+- **Business model** — 🔄 **revised (June 2026): web-free → plugin-paid, free tier de-capped.**
+  The **free browser build is the complete 20-level game** (pink-noise); the downloadable
+  **plugin is the paid product** — a one-time purchase adding the **DAW insert** (hunt your own
+  audio), the **additional modes** (flagship **CUT**), and **cosmetics**. The paywall is
+  **capability + content + identity, never level count.** The **competitive leaderboard stays
+  free but is email-gated** (email = the marketing list). Does **not** change v1 scope.
+  *(Supersedes the prior "free full BOOST plugin, sell modes on top" and the interim "capped
+  free levels" models.)* ([Monetization spec](specs/monetization.md))
 
 - **Guess input** — 🔒 locked (prototype call, confirmed by the June 2026 playtest):
   **hover-preview + one-click commit** on desktop, drag-and-drop on touch.
@@ -141,7 +142,7 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
 
 - None at the headline level. Remaining open items are per-spec tuning questions
   (curve easing/endpoints, target-RNG bounds/weighting, gain-staging numbers, SFX mix,
-  **health pool/damage values**, the **free web level cap**, sub roll-off slope),
+  **health pool/damage values**, sub roll-off slope),
   tracked in each spec's own open-questions section.
 
 ## Related specs

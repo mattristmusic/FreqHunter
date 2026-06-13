@@ -335,13 +335,15 @@ in a single user-level profile rather than baked into each plugin instance's sta
 Whether this install has the **full plugin unlocked** (paid/trial) or is running the
 **plugin demo** is checked at load. Under the revised
 [web-free / plugin-paid model](monetization.md#the-model-web-free-plugin-paid-skill-honest)
-the free tier is the **browser** build; an installed plugin is the **paid** product —
-unlicensed it runs a limited **demo**, a license unlocks the full game + DAW insert + modes.
+the free tier is the **browser** build (the whole 20-level game); an installed plugin is the
+**paid** product — unlicensed it runs a limited **demo** (full game on pink noise, BOOST only),
+a license unlocks your own audio (DAW insert) + extra modes + cosmetics.
 The full mechanism — provider (**[IndieKey](https://indiekey.io/)**), activation flow, offline
 grace, and storage — is owned by the [licensing spec](licensing.md). The shell's job:
 
 - **Check entitlement at load** and select the **demo vs. full-plugin** surface accordingly
-  (unlicensed = the limited demo; a license unlocks the full game + insert + modes —
+  (unlicensed = the limited demo — the full game on pink noise, BOOST only; a license unlocks
+  your own audio + modes + cosmetics —
   the [monetization free/paid boundary](monetization.md#the-model-in-detail-revised),
   now revised).
 - **Store entitlement separately from the global profile.** License state is **not

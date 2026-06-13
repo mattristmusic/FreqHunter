@@ -19,7 +19,7 @@ the free browser build) and most systems remain spec-only.
 | [specs/ux.md](specs/ux.md) | User experience: interaction model, HUD layout, controls, feedback, player flows. |
 | [specs/web.md](specs/web.md) | Marketing / landing website **+ host of the free playable browser build**. |
 | [specs/server-database.md](specs/server-database.md) | Online leaderboard backend (API + database), **email-gated** entry. Post-pitch milestone. |
-| [specs/monetization.md](specs/monetization.md) | Business model (🔄 revised — **web-free / plugin-paid**): free limited browser build as the funnel; paid plugin unlocks the full game + DAW insert + additional modes (CUT) + cosmetics; free **email-gated** leaderboard for stickiness; rejected mechanics; open questions. Not v1. |
+| [specs/monetization.md](specs/monetization.md) | Business model (🔄 revised — **web-free / plugin-paid**, free tier de-capped): the free browser build is the whole 20-level game; the paid plugin adds DAW insert + additional modes (CUT) + cosmetics (capability/content/identity, not level count); free **email-gated** leaderboard for stickiness; rejected mechanics; open questions. Not v1. |
 | [specs/licensing.md](specs/licensing.md) | Entitlement mechanism: how a copy is unlocked (plugin demo / trial / licensed) via IndieKey; where license state is stored (separate from progression). |
 | [specs/testing.md](specs/testing.md) | Verification strategy: unit tests for scoring/curve math, DSP correctness, real-time-safety checks, plugin validators, regression. |
 | [specs/golden-tables.md](specs/golden-tables.md) | Frozen reference values (ruleset v1) for the XP/Q/gain curves — what the unit tests pin against. |

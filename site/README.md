@@ -29,12 +29,11 @@ the same HTML/Canvas/JS the plugin's WebView runs. There is no separate game cop
 curve or rule change happens once, in `web/` (whose `src/logic` is parity-pinned to the
 C++/server fixtures — see [`web/README.md`](../web/README.md)).
 
-The **free-tier level cap** lives in [`web/src/main.mjs`](../web/src/main.mjs)
-(`FREE_LEVEL_CAP`): the browser build (no plugin host detected) caps the ladder and shows a
-conversion nudge; the paid plugin runs uncapped. The cap number is **provisional** —
-[monetization](../docs/specs/monetization.md) locks "free = capped levels" but leaves the
-exact cap open (baseline ≈ first half of 20); `FREE_LEVEL_CAP = 10` is that baseline,
-tunable in one place.
+**No free-tier level cap (June 2026 de-cap).** The browser build is the **complete 20-level
+game** — [monetization](../docs/specs/monetization.md) dropped the "free = capped levels"
+funnel; the free/paid line is now purely **capability + content + identity** (your own audio in
+the DAW, extra modes, cosmetics — all in the paid plugin), never level count. Clearing all 20
+levels flashes the *Get the plugin* conversion nudge.
 
 ## Deploying
 
@@ -57,7 +56,6 @@ anything. The only external dependency is Google Fonts.
   `privacy.html`; replace with the real address.
 - **Social links** — none yet; placeholder comments mark the spot in the `index.html`
   footer.
-- **Free-tier cap** — confirm `FREE_LEVEL_CAP` once monetization settles the exact cap.
 
 ## CTA phasing
 
