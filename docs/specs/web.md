@@ -6,9 +6,12 @@ playable game itself** — the page *is* the game.
 > Status: **v1 built** — implemented in [`site/`](../../site/) (see
 > [`site/README.md`](../../site/README.md)). The landing page embeds the playable free
 > browser build (promoted from the June 2026 [UX harness](../playtests/README.md)) as its
-> centerpiece and runs the **launch-layout CTAs** (PLAY FREE / GET THE PLUGIN + one
-> email-to-compete capture). Remaining work is placeholders, not structure: mailing-list
-> provider, plugin buy link, and contact/social.
+> centerpiece. **Minimal layout (June 2026 site feedback):** logo → embedded game (flush, the
+> hero) → leaderboard email-to-compete → get the plugin; "how it works" + the pitch moved to a
+> [manual page](../../site/manual.html). Remaining work is placeholders, not structure:
+> mailing-list provider, plugin buy link, contact/social, and the **unbuilt
+> [leaderboard backend](server-database.md)** (the leaderboard section is a launch-list signup
+> only until it ships).
 
 ## Goals
 
@@ -44,28 +47,38 @@ visual language — CRT scanlines, phosphor glow, pixel type — in inline CSS),
 playable centerpiece from the June 2026 [UX harness](../playtests/README.md). Both were
 folded into the one hand-written [`site/index.html`](../../site/index.html).
 
-## Structure (built — single page)
+## Structure (built — minimal layout, June 2026 site feedback)
 
-One page, in order (as implemented in [`site/index.html`](../../site/index.html)):
+The home page was trimmed to a **minimal layout** so the game is the hero — front and centre,
+immediately. Order, as implemented in [`site/index.html`](../../site/index.html):
 
-- **Hero** — title, one-line pitch ("Hunt the frequency. Train your ear."), "insert coin"
-  energy, primary CTA **▶ PLAY FREE** (anchors to the in-page build) + secondary
-  **GET THE PLUGIN**.
-- **Play (the free build)** — the **embedded browser game** itself (the free tier: the whole
-  20-level game on the pink-noise carrier). The site's centerpiece — the player is hunting
-  frequencies within seconds, no install. In-game nudges point at conversion: **clearing all
-  20 levels** flashes *Get the plugin* (take it into your DAW); a GAME OVER offers *put it on
-  the board* ([leaderboard](server-database.md)).
-- **How it works** — the four-beat loop (HIDE / LISTEN / GUESS / SCORE) + the
-  [health/survival](gameplay.md#health--survival-lives) stakes.
-- **The pitch** — why ear training as a game; the transfer to real mixing.
+- **Hero** — **logo + one-line tagline only** ("Hunt the frequency. Train your ear.") with the
+  "insert coin" energy. The old lede paragraph and the **PLAY FREE / GET THE PLUGIN** button row
+  were removed: the game is right below, so the explicit *play* button is redundant, and *get
+  the plugin* has its own section.
+- **The game (the free build)** — the **embedded browser game** itself, flush straight under the
+  logo (no section heading/paragraph — logo → game). The free tier is the whole 20-level game on
+  the pink-noise carrier; the player is hunting within seconds, no install. The iframe is
+  **auto-sized to the build's reported content height** (a `postMessage` handshake — see
+  [Tech & hosting](#tech--hosting-built--baseline)) so it sits flush with **no inner scrollbar**.
+  In-game nudges still point at conversion: clearing all 20 levels flashes *Get the plugin*; a
+  GAME OVER offers *put it on the board*. A small link under the game points to the **manual**.
+- **Leaderboard** — the single **email-to-compete** capture; doubles as the launch list (one
+  consent, one [privacy surface](server-database.md#privacy--legal)). **⚠️ The
+  [leaderboard backend](server-database.md) is not built** (post-pitch milestone), so this is a
+  launch-list signup only — it submits/stores/ranks no score, and carries a visible "coming
+  soon" caveat plus a loud `TODO` block in the markup until the backend ships.
 - **Get the plugin** — the conversion section: what the **paid plugin** adds over the free
   browser build (**your own audio in your DAW**, the **CUT** and other
   [modes](gameplay.md#game-modes-the-filter-type-ladder), cosmetics), price, buy button
   (pre-launch the button routes to the email capture).
-- **Enter the leaderboard** — the single **email-to-compete** capture; doubles as the launch
-  list (one consent, one [privacy surface](server-database.md#privacy--legal)).
-- **Footer** — contact, privacy policy, social links.
+- **Footer** — manual link, contact, privacy policy, social links.
+
+**Off the home page → the manual.** "How it works" (the four-beat HIDE / LISTEN / GUESS / SCORE
+loop + the [health/survival](gameplay.md#health--survival-lives) stakes) and "The pitch" (why ear
+training as a game; transfer to real mixing) were moved to a separate **user-manual page**
+([`site/manual.html`](../../site/manual.html)), linked from under the game and the footer — keeping
+the home page minimal.
 
 The live embedded game *is* the product visual, so the earlier placeholder "Visuals"
 section (a CSS scope mock) is retired; marketing screenshots/a loop video can still be added
@@ -84,6 +97,9 @@ later if wanted.
   [UX harness](../playtests/README.md) (health bar, GAME OVER, auto-advance, sub roll-off); the
   browser build runs the **whole 20-level ladder** (no level cap — the June 2026 de-cap), and
   the email/leaderboard `fetch()` calls are wired when the [backend](server-database.md) exists.
+  The iframe is **flush-fitted** with a tiny same-codebase `postMessage` handshake: the build
+  posts its content height (`{type:'fh:height'}`) and the host sizes the frame to it, so the
+  game fits exactly with **no inner scrollbar** (a no-op when `web/` is opened directly).
 - **Hosting:** any static host (GitHub Pages / Cloudflare Pages / Netlify) — deploy **`site/`
   and `web/` together** with their relative layout intact (the iframe points at `../web/`),
   so `/web/` sits beside the landing page.

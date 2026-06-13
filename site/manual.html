@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FREQ HUNTER — Manual / How to Play</title>
+<meta name="description" content="How FreqHunter works: the four-beat HIDE / LISTEN / GUESS / SCORE loop, pitch-fair octave-distance scoring, the streak multiplier and health/survival layer, and why ear-training plays like a game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!--
+  FreqHunter — the user manual (site feedback, June 2026): the "How it works" + "The pitch"
+  content was moved OFF the minimal home page (site/index.html) to here, so the home page is
+  just logo → game → leaderboard → plugin. Same arcade visual language (inline CSS, no build),
+  a trimmed subset of the home-page tokens/styles. Links back to the game.
+-->
+<style>
+  /* Tokens — canonical palette from docs/design/design-system.md */
+  :root{
+    --bg:#070612;
+    --bg2:#0d0a24;
+    --grid:rgba(0,255,200,.06);
+    --cyan:#19f0d4;
+    --magenta:#ff2e88;
+    --amber:#ffb627;
+    --violet:#7b5cff;
+    --green:#39ff14;
+    --paper:#e9e6ff;
+    --dim:#8a86b8;
+    --line:rgba(123,92,255,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--paper);
+    font-family:'Space Mono',monospace;
+    line-height:1.65;
+    overflow-x:hidden;
+    position:relative;
+  }
+  /* CRT scanlines + vignette */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0,rgba(0,0,0,.18) 1px,transparent 1px,transparent 3px);
+    mix-blend-mode:multiply;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);
+  }
+  .bg-grid{
+    position:fixed;inset:0;z-index:-1;
+    background-color:var(--bg);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+      radial-gradient(circle at 20% 10%,rgba(123,92,255,.25),transparent 45%),
+      radial-gradient(circle at 85% 80%,rgba(255,46,136,.18),transparent 45%);
+    background-size:42px 42px,42px 42px,100% 100%,100% 100%;
+  }
+
+  .wrap{max-width:980px;margin:0 auto;padding:0 28px}
+
+  /* ===== TOP BAR (back to the game + wordmark) ===== */
+  header.bar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    padding:24px 0;
+  }
+  .back{
+    font-family:'Press Start 2P',monospace;font-size:.6rem;line-height:1.5;
+    color:var(--cyan);text-decoration:none;text-transform:uppercase;
+    border:2px solid var(--line);border-radius:4px;padding:12px 16px;
+    transition:transform .12s linear,border-color .12s,box-shadow .12s;
+  }
+  .back:hover,.back:focus-visible{transform:translateY(-2px);border-color:var(--cyan);box-shadow:0 0 18px rgba(25,240,212,.3);outline:none}
+  .wordmark{
+    font-family:'Press Start 2P',monospace;font-size:.95rem;color:var(--paper);letter-spacing:.04em;
+    text-shadow:2px 2px 0 var(--magenta),0 0 18px rgba(255,46,136,.4);
+  }
+
+  /* ===== TITLE BLOCK ===== */
+  .manual-head{padding:26px 0 8px;text-align:center}
+  .kicker{
+    font-family:'VT323',monospace;font-size:1.4rem;letter-spacing:.35em;
+    color:var(--cyan);text-transform:uppercase;margin-bottom:14px;text-shadow:0 0 12px var(--cyan);
+  }
+  h1.title{
+    font-family:'Press Start 2P',monospace;font-size:clamp(1.4rem,5vw,2.4rem);line-height:1.25;
+    color:var(--paper);letter-spacing:.02em;
+    text-shadow:2px 2px 0 var(--magenta),4px 4px 0 var(--violet),0 0 32px rgba(255,46,136,.4);
+  }
+  .lede{max-width:680px;margin:18px auto 0;font-size:1.05rem;color:var(--dim)}
+
+  /* ===== SECTIONS ===== */
+  section{padding:56px 0;border-top:1px solid var(--line)}
+  .sec-num{
+    font-family:'Press Start 2P',monospace;font-size:.85rem;color:var(--magenta);
+    margin-bottom:14px;display:block;
+  }
+  h2{
+    font-family:'Press Start 2P',monospace;font-size:clamp(1.2rem,3.2vw,1.9rem);line-height:1.3;
+    color:var(--cyan);margin-bottom:28px;text-shadow:0 0 18px rgba(25,240,212,.4);
+  }
+  h3{
+    font-family:'VT323',monospace;font-size:1.65rem;color:var(--amber);
+    margin:28px 0 10px;letter-spacing:.04em;
+  }
+  p{margin-bottom:16px;color:var(--paper)}
+  p.dim{color:var(--dim)}
+  strong{color:var(--green)}
+  a{color:var(--cyan)}
+
+  /* card grid */
+  .grid{display:grid;gap:18px;margin-top:8px}
+  .grid.two{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .grid.four{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .card{
+    border:2px solid var(--line);border-radius:4px;padding:22px;
+    background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));
+    transition:transform .15s,border-color .15s,box-shadow .15s;
+  }
+  .card:hover{transform:translateY(-4px);border-color:var(--cyan);box-shadow:0 0 24px rgba(25,240,212,.25)}
+  .card h4{
+    font-family:'Press Start 2P',monospace;font-size:.8rem;color:var(--magenta);
+    margin-bottom:14px;line-height:1.5;
+  }
+  .card ul{list-style:none;font-size:.95rem;color:var(--dim)}
+  .card li{padding:4px 0 4px 18px;position:relative}
+  .card li::before{content:"▸";position:absolute;left:0;color:var(--cyan)}
+
+  /* score tiers */
+  .tiers{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:12px}
+  .tier{border:2px solid;border-radius:4px;padding:16px;text-align:center}
+  .tier .lab{font-family:'Press Start 2P',monospace;font-size:.7rem;display:block;margin-bottom:10px}
+  .tier .xp{font-family:'VT323',monospace;font-size:2.4rem;line-height:1}
+  .tier .cond{font-size:.8rem;color:var(--dim);margin-top:8px;display:block}
+  .t1{border-color:var(--green)} .t1 .lab,.t1 .xp{color:var(--green)}
+  .t2{border-color:var(--cyan)} .t2 .lab,.t2 .xp{color:var(--cyan)}
+  .t3{border-color:var(--amber)} .t3 .lab,.t3 .xp{color:var(--amber)}
+  .t4{border-color:var(--magenta)} .t4 .lab,.t4 .xp{color:var(--magenta)}
+
+  /* play-again button */
+  .bigbtn{
+    font-family:'Press Start 2P',monospace;font-size:.82rem;line-height:1.5;
+    padding:18px 26px;border-radius:4px;cursor:pointer;text-transform:uppercase;
+    text-decoration:none;display:inline-block;
+    color:var(--bg);background:var(--green);border:2px solid var(--green);
+    box-shadow:0 0 22px rgba(57,255,20,.4);
+    transition:transform .12s linear,box-shadow .12s linear;
+  }
+  .bigbtn:hover,.bigbtn:focus-visible{transform:translateY(-2px);box-shadow:0 0 34px rgba(57,255,20,.7);outline:none}
+
+  /* footer */
+  footer{padding:50px 0;text-align:center;border-top:1px solid var(--line)}
+  footer .ins{font-family:'Press Start 2P',monospace;font-size:.85rem;color:var(--green);text-shadow:0 0 12px var(--green)}
+  footer p{color:var(--dim);font-size:.85rem;margin:14px 0 0}
+  footer a{color:var(--cyan)}
+
+  ::selection{background:var(--magenta);color:#fff}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .card,.bigbtn,.back{transition:none}
+    .card:hover,.bigbtn:hover,.back:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="bar">
+    <a class="back" href="index.html">◀ Back to the game</a>
+    <span class="wordmark">FREQ HUNTER</span>
+  </header>
+
+  <div class="manual-head">
+    <p class="kicker">Manual</p>
+    <h1 class="title">How to Play</h1>
+    <p class="lede">FreqHunter hides an EQ boost at a secret frequency and you hunt it down on the spectrum — banking XP and climbing 20 levels of ever-narrower, ever-subtler targets. Here's the loop, the scoring, and why it's built as a game.</p>
+  </div>
+
+  <section id="how-it-works" aria-labelledby="h-how">
+    <span class="sec-num">01 / HOW IT WORKS</span>
+    <h2 id="h-how">The Four-Beat Loop</h2>
+    <p>Every round is the same tight arcade loop — tight enough to be addictive, honest enough to actually train critical listening.</p>
+    <div class="grid four">
+      <div class="card"><h4>1 · HIDE</h4><ul>
+        <li>A peaking filter boosts one random frequency</li>
+        <li>Q + gain set by your current level</li>
+        <li>The target stays secret</li>
+      </ul></div>
+      <div class="card"><h4>2 · LISTEN</h4><ul>
+        <li>Audition the colored signal</li>
+        <li>Optional A/B against bypass</li>
+        <li>Log-scale spectrum on screen</li>
+      </ul></div>
+      <div class="card"><h4>3 · GUESS</h4><ul>
+        <li>Hover the spectrum — the crosshair snaps to a frequency</li>
+        <li>One click locks it in</li>
+        <li>No timer. Trust your ear</li>
+      </ul></div>
+      <div class="card"><h4>4 · SCORE</h4><ul>
+        <li>Distance in octaves → XP</li>
+        <li>Streak multiplier kicks in</li>
+        <li>Target revealed, next round loads</li>
+      </ul></div>
+    </div>
+
+    <h3>Scoring — pitch-fair by octave distance</h3>
+    <p class="dim">Scoring is by <strong>octave distance</strong> from the target, so it's fair across the whole spectrum — being 100&nbsp;Hz off at 200&nbsp;Hz is a disaster, but trivial at 10&nbsp;kHz.</p>
+    <div class="tiers">
+      <div class="tier t1"><span class="lab">PERFECT</span><span class="xp">+100</span><span class="cond">within 1/12 octave (a semitone)</span></div>
+      <div class="tier t2"><span class="lab">GOOD</span><span class="xp">+50</span><span class="cond">within 1/3 octave</span></div>
+      <div class="tier t3"><span class="lab">CLOSE</span><span class="xp">+10</span><span class="cond">within 1 octave</span></div>
+      <div class="tier t4"><span class="lab">MISS</span><span class="xp">−5</span><span class="cond">beyond 1 octave</span></div>
+    </div>
+    <p class="dim" style="margin-top:16px">Three hits in a row arm a <strong>1.5× XP multiplier</strong> until your next miss — the combo counter is what keeps "one more round" going. A <strong>health bar</strong> adds survival stakes: misses chip away at it, a level-up refills it, and at zero it's <strong>GAME OVER</strong> — but your level and XP are safe, so you just run it back. Each level cranks two knobs against you: the boost gets <strong>narrower</strong> (an ever-finer needle to find) and <strong>quieter</strong> (harder to even hear), from an obvious 18&nbsp;dB lift down to a 0.5&nbsp;dB whisper.</p>
+  </section>
+
+  <section id="pitch" aria-labelledby="h-pitch">
+    <span class="sec-num">02 / THE PITCH</span>
+    <h2 id="h-pitch">Ear Training That Plays Like a Game</h2>
+    <p>Every engineer is told to train their ears. Almost nobody does, because ear-training tools feel like homework: drills, flash cards, grade books. FreqHunter flips the design — it's an <strong>arcade game first</strong>, with frequency recognition as the skill the game happens to demand. You don't practice; you chase a high score.</p>
+    <div class="grid two">
+      <div class="card"><h4>WHY A GAME WORKS</h4><ul>
+        <li>Instant feedback every round — guess, reveal, score</li>
+        <li>XP, levels, and streaks make reps something you want</li>
+        <li>Difficulty ramps as your ear sharpens — always at the edge of your skill</li>
+        <li>Rounds take seconds: it fits between takes</li>
+      </ul></div>
+      <div class="card"><h4>TRANSFER TO REAL MIXING</h4><ul>
+        <li>"Where is that boxiness?" is literally the game</li>
+        <li>Runs as an insert on <em>your</em> tracks — train on the material you mix</li>
+        <li>Octave-based scoring builds pitch-true instincts across the spectrum</li>
+        <li>Faster EQ decisions, fewer sweeps, more confidence</li>
+      </ul></div>
+    </div>
+    <p style="margin-top:28px"><a class="bigbtn" href="index.html#play">▶ Back to the Hunt</a></p>
+  </section>
+
+  <footer>
+    <p class="ins">▶ INSERT COIN TO CONTINUE ◀</p>
+    <p><a href="index.html">Home / play free</a> · <a href="privacy.html">Privacy policy</a></p>
+    <p>FREQ HUNTER · a gamified EQ ear-training plugin · © 2026</p>
+  </footer>
+</div>
+</body>
+</html>

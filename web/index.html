@@ -799,5 +799,27 @@ $('startBtn').onclick=()=>{
 
 syncHud();
 </script>
+<script>
+// ---------- embed handshake: when this build runs inside a hosting <iframe> (site/),
+// report our content height so the host can size the frame flush — no inner scrollbar.
+// No-op when the page is opened directly (not embedded). ----------
+(function(){
+  if(window.parent===window) return;                 // not embedded — nothing to do
+  function reportHeight(){
+    var h=Math.max(
+      document.documentElement ? document.documentElement.scrollHeight : 0,
+      document.body ? document.body.scrollHeight : 0
+    );
+    if(h>0) window.parent.postMessage({type:'fh:height',height:h},'*');
+  }
+  window.addEventListener('load',reportHeight);
+  window.addEventListener('resize',reportHeight);
+  // the HUD/controls re-render on phase changes and the responsive canvas rescales with
+  // width — both change our height, so observe the body too
+  if(window.ResizeObserver){ try{ new ResizeObserver(reportHeight).observe(document.body); }catch(e){} }
+  // belt-and-braces nudges while fonts/canvas settle after first paint
+  setTimeout(reportHeight,100); setTimeout(reportHeight,600); setTimeout(reportHeight,1500);
+})();
+</script>
 </body>
 </html>
