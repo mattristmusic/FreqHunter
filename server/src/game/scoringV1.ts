@@ -1,7 +1,7 @@
 /*
     rulesetVersion 1 — FROZEN scoring / curve math.
 
-    Mirrors prototype/Phase 4 Spec Alignment/Source/GameLogic.h exactly:
+    Mirrors app/Source/GameLogic.h exactly:
       - octave-distance tiers (inclusive boundaries, tightest-first)
         — docs/specs/gameplay.md -> Scoring
       - level curves (XP wall, Q, gain) — docs/specs/golden-tables.md

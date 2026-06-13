@@ -2,7 +2,7 @@
     rngVersion 1 — FROZEN seed → target algorithm.
 
     Direct TypeScript port of the canonical C++ in
-    prototype/Phase 4 Spec Alignment/Source/GameLogic.h (splitmix64,
+    app/Source/GameLogic.h (splitmix64,
     SeededTargetSequence, targetForRound). Pinned against
     server/test/fixtures/rng-v1.json, which is generated from that C++.
 

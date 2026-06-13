@@ -7,8 +7,11 @@ architecture and the **migration path** from an existing JUCE prototype to a hyb
 WebView renders the game UI from the **same HTML/Canvas/JS front-end as the free
 [browser build](web.md)**.
 
-> Status: spec stage. The names below (`PluginProcessor`, `SpectrumComponent`, etc.)
-> are **spec names for future code** — no source tree exists yet.
+> Status: **partly built.** The plugin tree is [`app/`](../../app/) and the shared WebView
+> UI is [`web/`](../../web/); the editor hosts the WebView running the `web/` front-end
+> (first cut, pending the first real plugin build). Conceptual names below
+> (`PluginProcessor`, `PluginEditor`) are the spec roles; the real C++ classes are
+> `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor`.
 
 ## Plugin formats
 
@@ -243,8 +246,8 @@ in a single user-level profile rather than baked into each plugin instance's sta
 - **v1 — Local global profile:** one JSON profile in an app-support directory,
   read/written by every instance — the WebView UI serializes its JS game state to JSON
   and the C++ shell does the atomic file I/O. "Your XP follows you everywhere."
-  (**First implementation:** the prototype's Phase 4
-  `ProfileStore` realises this contract — JUCE JSON for now, same schema/merge/paths.)
+  (**First implementation:** the plugin tree's
+  `ProfileStore` ([`app/`](../../app/)) realises this contract — JUCE JSON for now, same schema/merge/paths.)
 - **Max-XP merge on save:** reconcile on save so two open instances can't lose
   progress.
 - **Not per-instance:** don't bake progression into per-instance plugin state.

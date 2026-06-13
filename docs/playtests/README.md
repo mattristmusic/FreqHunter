@@ -8,9 +8,9 @@
 > They are **feel-probes, not the shipping build.** They *are* now close kin to the target
 > stack, though: the shipping UI is **JUCE + an embedded WebView** running the same
 > HTML/Canvas/JS as the [free browser build](../specs/web.md) (see
-> [`../specs/app.md`](../specs/app.md) and [`../../prototype/`](../../prototype/)) — so
+> [`../specs/app.md`](../specs/app.md) and the plugin tree [`../../app/`](../../app/)) — so
 > unlike before, these harnesses share the web platform with the real UI. Still, treat each
-> one the way the repo treats the JUCE `prototype/` — an experiment to prove a decision, not
+> one the way the repo treats the JUCE plugin tree — an experiment to prove a decision, not
 > the hardened, shippable game.
 
 ## Why this exists
@@ -77,6 +77,12 @@ as a sanity check on it before it's frozen into C++.
 > if a feel question is ever reopened; to probe a *new* one, branch a fresh rig from
 > `site/index.html` per the conventions below. This directory remains the **record of the
 > playtest decisions** (the tables above).
+>
+> **Canonical home:** the locked loop is the shared browser+plugin front-end in
+> [`web/`](../../web/) (the JUCE WebView UI **and** the free browser build, one codebase);
+> [`site/index.html`](../../site/index.html) **embeds `web/`** via `<iframe>`, so the landing
+> page and the plugin run the exact same game. To probe a *new* feel question, branch a rig
+> from `web/`.
 
 ## The iteration loop
 

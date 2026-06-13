@@ -8,16 +8,17 @@ Guidance for AI assistants (Claude Code and others) working in this repository.
 game where the plugin hides an EQ boost at a secret frequency and the player hunts it down
 on a spectrum display, banking XP across 20 levels of increasing difficulty.
 
-> ⚠️ **Current state: early JUCE prototype + spec.** The repository contains a working
-> **JUCE prototype** under [`prototype/`](prototype/) — incremental phase snapshots
-> (Phase 0 → Phase 4) of the EQ-game C++: `GamifiedEQAudioProcessor`, `XPManager`,
-> `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`. **Phase 4 (Spec Alignment) has
-> a committed CMake build** (fetches JUCE; VST3/AU/Standalone — see
-> [Development workflow](#development-workflow)); phases 0–3 are historical source-only
-> snapshots. The **hybrid JUCE + WebView target stack and most documented systems are
-> still spec-only**; the prototype is the migration starting point, not the shipping
-> app. Before referencing a class as "present," check whether it actually exists in
-> `prototype/` or is still a spec name.
+> ⚠️ **Current state: JUCE plugin in development + spec.** The repository contains the
+> active **JUCE plugin tree** under [`app/`](app/) — `GamifiedEQAudioProcessor`,
+> `GamifiedEQAudioProcessorEditor`, `ProfileStore`, `GameLogic.h` (promoted from the Phase 4
+> prototype). It has a **committed CMake build** (fetches JUCE; VST3/AU/Standalone — see
+> [Development workflow](#development-workflow)). The **UI has been swapped to the embedded
+> WebView** (`JUCE_WEB_BROWSER=1`): the editor hosts a `juce::WebBrowserComponent` running
+> the shared HTML/Canvas/JS front-end in [`web/`](web/) — the **same UI as the free browser
+> build**. ⚠️ This WebView swap is a **first cut, not yet verified by a real plugin build**
+> (needs JUCE + WebKitGTK/WebView2; CI is the first compile) — the C++ bridge may need
+> pinning against the JUCE 8 API. Before referencing a class as "present," check whether it
+> actually exists in `app/` or `web/`, or is still a spec name.
 
 ### Repository contents
 
@@ -25,9 +26,10 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | --- | --- |
 | `README.md` | Entry point: pitch, status, and links into the docs. |
 | `CLAUDE.md` | This file. |
-| `prototype/` | **JUCE prototype.** Phase snapshots 0 → 4 of the EQ-game C++ (`GamifiedEQAudioProcessor`, `XPManager`, `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`). **Phase 4 builds via CMake**; phases 0–3 are source-only history. Phase 4 also carries the frozen **rngVersion-1 seeded target draw** and the Speed Run scoring baselines in `Source/GameLogic.h` (mirrored by `server/`), plus the pink-noise source. See [`prototype/README.md`](prototype/README.md). |
+| `app/` | **The active JUCE plugin tree** (promoted from the Phase 4 prototype): `GamifiedEQAudioProcessor` (DSP + analyzer), `GamifiedEQAudioProcessorEditor` (hosts the WebView UI + the JS↔C++ bridge), `ProfileStore`, `GameLogic.h`. **Builds via CMake** (VST3/AU/Standalone; `JUCE_WEB_BROWSER=1`, bundles `web/` as binary data). Carries the frozen **rngVersion-1 seeded target draw** and the Speed Run scoring baselines in `Source/GameLogic.h` (mirrored by `server/` and `web/`), plus the pink-noise source. See [`app/README.md`](app/README.md). |
+| `web/` | **The shared UI front-end** (`docs/specs/web.md` browser build **and** the plugin's WebView UI — one codebase). HTML/Canvas/JS, no build step: round engine + scope + HUD over a **transport seam** (Web Audio in the browser, the JUCE DSP bridge in the plugin). `src/logic/` is the frozen game logic, a JS mirror of `GameLogic.h` **pinned against the same `rng-v1.json` fixtures** as the C++/server (`web/test/parity.test.mjs`) — this is what keeps plugin and web gameplay synchronous. Holds the implemented `styles/tokens.css`. See [`web/README.md`](web/README.md). |
 | `server/` | **Online-leaderboard backend (v1 reference implementation** of [`docs/specs/server-database.md`](docs/specs/server-database.md)**).** Node/TypeScript REST service + Postgres migrations: daily seed, run submission with server-side recompute, daily/all-time peak boards. Its recompute mirrors the prototype's `GameLogic.h`, pinned by the shared fixtures in `server/test/fixtures/rng-v1.json` — **never edit those fixtures; a draw change is an rngVersion bump.** See [`server/README.md`](server/README.md). |
-| `site/` | **Marketing landing site — and the free playable game** (v1 of [`docs/specs/web.md`](docs/specs/web.md)): hand-written static HTML, inline CSS/JS, no build step. **The page *is* the game** — `index.html` embeds the playable browser build (promoted from the June 2026 UX harness; locked ruleset + health/auto-advance/sub-roll-off, mirroring the locked curve), wrapped in the launch-layout marketing (PLAY FREE / GET THE PLUGIN + one email-to-compete capture). Free-tier `FREE_LEVEL_CAP` is provisional. Placeholder form action + privacy page. Deploy = copy the directory to any static host. See [`site/README.md`](site/README.md). |
+| `site/` | **Marketing landing site — wrapping the free playable game** (v1 of [`docs/specs/web.md`](docs/specs/web.md)): hand-written static HTML, no build step. `index.html` **embeds the shared [`web/`](web/) build via `<iframe>`** (one game codebase — `web/` is canonical, `site/` is the wrapper), inside the launch-layout marketing (PLAY FREE / GET THE PLUGIN + one email-to-compete capture). Free-tier `FREE_LEVEL_CAP` lives in `web/src/main.mjs` (provisional). **Deploy `site/` + `web/` together** (the iframe points at `../web/`). Placeholder form action + privacy page. See [`site/README.md`](site/README.md). |
 | `docs/README.md` | Docs index / table of contents. |
 | `docs/overview.md` | **The design source of truth** (Markdown): concept, game loop, scoring, difficulty, decisions. |
 | `docs/design-principles.md` | The **decision lens**: design hierarchy, player journey, retention loops, archetypes, the "one more round?" test. |
@@ -46,7 +48,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `docs/design/design-system.md` | Palette, typography, motion, visual language. Design tooling is **Figma**; these tokens are the canonical Figma↔CSS hand-off contract (the implemented `tokens.css`). |
 | `docs/design/wireframes/README.md` | Screen layouts (ASCII sketch + TODO for images). |
 | `docs/pitch/freq_hunter_spec.html` | The self-contained styled HTML pitch deck (v0.3 — refreshed June 2026 to match the locked specs). The presentation artifact. |
-| `docs/playtests/` | **Interactive browser playtest harnesses** (Web Audio + canvas, no build) for the spec's "feel" questions — guess input, reveal verbosity, miss penalty, round timing, streak rule — **all five signed off June 2026** and locked into the specs; the toggle panel was removed after sign-off. A **second playtest pass (June 2026)** added three refinements the harness now also plays: a **health bar + GAME OVER** (distance-scaled damage, refill on level-up only — a survival layer *on top of* the unchanged scoring/XP math), **auto-advance** between rounds (no NEXT ROUND button), and a **sub-frequency roll-off** below the guessable range. Decision-driving probes, **not** the shipping app. The main rig **graduated into the shipping free build** at [`site/index.html`](site/index.html) (June 2026 web consolidation); this directory is now the record of the playtest decisions. |
+| `docs/playtests/` | **Interactive browser playtest harnesses** (Web Audio + canvas, no build) for the spec's "feel" questions — guess input, reveal verbosity, miss penalty, round timing, streak rule — **all five signed off June 2026** and locked into the specs; the toggle panel was removed after sign-off. A **second playtest pass (June 2026)** added three refinements the harness now also plays: a **health bar + GAME OVER** (distance-scaled damage, refill on level-up only — a survival layer *on top of* the unchanged scoring/XP math), **auto-advance** between rounds (no NEXT ROUND button), and a **sub-frequency roll-off** below the guessable range. Decision-driving probes, **not** the shipping app. The main rig **graduated into the shipping free build** — its locked loop now lives in the shared front-end [`web/`](web/), which [`site/index.html`](site/index.html) embeds (one game codebase). This directory is now the record of the playtest decisions. |
 
 When the product design is in question, **read `docs/overview.md`** (and the relevant
 per-area spec) — the Markdown docs are the maintained, authoritative copy. The HTML deck
@@ -126,10 +128,9 @@ browser build (June 2026 — no third-party UI-runtime license, offline-capable)
 - Push with `git push -u origin <branch-name>`.
 - Do **not** open a pull request unless the user explicitly requests one.
 
-### Building the prototype
+### Building the plugin
 
-**Phase 4 (Spec Alignment) is the buildable, latest phase.** From
-`prototype/Phase 4 Spec Alignment/`:
+The plugin tree is [`app/`](app/). From `app/`:
 
 ```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release   # first configure fetches JUCE (network)
@@ -137,12 +138,15 @@ cmake --build build
 ```
 
 Artifacts: `build/FreqHunter_artefacts/Release/` — VST3 (all platforms), AU (macOS),
-Standalone. Linux needs the usual JUCE dev packages (see
-[`prototype/README.md`](prototype/README.md#building-phase-4)). `build/` is git-ignored.
+Standalone. The build bundles [`web/`](web/) as binary data (the WebView UI) and uses
+`JUCE_WEB_BROWSER=1`, so **Linux also needs WebKitGTK** (`libwebkit2gtk-4.1-dev libgtk-3-dev`)
+on top of the usual JUCE dev packages (see [`app/README.md`](app/README.md#building)).
+`build/` is git-ignored.
 **Tests:** `ctest --test-dir build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp`
-pins `Source/GameLogic.h` against the [golden tables](docs/specs/golden-tables.md));
-CI (`.github/workflows/build.yml`) builds + tests on every push/PR. Phases 0–3
-are source-only historical snapshots — don't add build files to them.
+pins `Source/GameLogic.h` against the [golden tables](docs/specs/golden-tables.md)); the
+shared web logic is pinned by `node web/test/parity.test.mjs` (the synchrony gate). CI
+(`.github/workflows/build.yml`) builds + tests `app/`, runs the `web` parity gate, and the
+`server` suite on every push/PR.
 
 - Keep the **DSP Core real-time-safe**: no allocations, locks, logging, or blocking calls
   on the audio thread. Move spectrum analysis and any I/O to async workers off the audio thread.
@@ -163,11 +167,13 @@ are source-only historical snapshots — don't add build files to them.
   modes, risk/reward) are **future**, not v1. The v1 spine is the fixed-loop game with a
   **fixed, hand-tuned 20-level difficulty curve** — runtime adaptive difficulty (DDA) was
   considered and dropped. Don't reintroduce it or pull future systems into v1 without asking.
-- **Don't invent project structure.** A JUCE prototype exists under `prototype/` (phase
-  snapshots; Phase 4 builds), but the hybrid JUCE + WebView target tree does **not** exist yet. Verify
-  what's actually in `prototype/` before referencing a class — the prototype's real names are
-  `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor` / `XPManager` / `SpectrumComponent`
-  (the spec's `PluginProcessor` / `PluginEditor` are the conceptual roles, and the file names).
+- **Don't invent project structure.** The active JUCE plugin tree is `app/` (builds via
+  CMake) and the shared WebView UI front-end is `web/`. Verify what's actually in `app/` /
+  `web/` before referencing a symbol — the C++ classes are now
+  `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor` / `ProfileStore` (the
+  JUCE-native `XPManager` / `SpectrumComponent` were **removed** in the WebView swap; the
+  spec's `PluginProcessor` / `PluginEditor` are the conceptual roles + the file names). The
+  UI/game-flow now lives in `web/src` (round engine, scope, HUD, transport).
 - **Respect "locked" vs. "open" decisions** in the spec. Don't resolve open questions
   unilaterally — ask the user.
 - **Keep this file current.** When code, a build system, or tooling is added, update the

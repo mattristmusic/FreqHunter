@@ -6,42 +6,43 @@ inline CSS/JS — **no framework, no build step** — carrying the arcade visual
 language from the [design system](../docs/design/design-system.md) and the
 [pitch deck](../docs/pitch/freq_hunter_spec.html).
 
-**The page *is* the game.** Under the
+**The page hosts the game.** Under the
 [web-free / plugin-paid model](../docs/specs/monetization.md#the-model-web-free-plugin-paid-skill-honest)
 the free tier is a browser build of the game, and the site is where it lives — so the
-landing page embeds the playable build itself (promoted from the June 2026
-[UX playtest harness](../docs/playtests/README.md)) as its centerpiece, wrapped in the
-marketing copy. The site's job is **play → email-to-compete → buy the plugin**, not signups
-alone.
+landing page **embeds the playable build** as its centerpiece, wrapped in the marketing
+copy. The build is the **shared [`web/`](../web/) front-end** (the same UI codebase the
+plugin runs), embedded via `<iframe>` so there is **one game, not a copy that drifts** —
+`web/` is canonical and this page is the wrapper. The site's job is **play →
+email-to-compete → buy the plugin**, not signups alone.
 
 ## Contents
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The landing page **and the free browser game**: hero with **▶ PLAY FREE / GET THE PLUGIN** CTAs, the embedded playable build (Web Audio + canvas, locked ruleset + health/auto-advance/sub-roll-off), the four-beat loop, the pitch, the **Get the plugin** conversion section, and the single **email-to-compete** capture (launch list + leaderboard). |
+| `index.html` | The landing page: hero with **▶ PLAY FREE / GET THE PLUGIN** CTAs, the **embedded `web/` build** (an `<iframe>` to `../web/`), the four-beat loop, the pitch, the **Get the plugin** conversion section, and the single **email-to-compete** capture (launch list + leaderboard). Fully static — no inline game any more. |
 | `privacy.html` | Privacy policy (required — the email capture is personal data; the free game itself runs client-side and sends nothing). Contains marked TODO sections for the list provider and future telemetry/leaderboard. |
 
 ## The embedded free build
 
-`index.html` carries the playable game inline (the `<script>` at the bottom). It is the
-hardened descendant of the [UX harness](../docs/playtests/README.md) and **plays the locked
-ruleset** — one-click commit, vague reveal, −5 miss, untimed, CLOSE keeps a streak — plus the
-second-pass refinements (health bar + GAME OVER, auto-advance, sub roll-off). `levelQ` /
-`levelGain` / `xpToAdvance` and the tier table **mirror the locked curve** in
-[`gameplay.md`](../docs/specs/gameplay.md) and [`dsp.md`](../docs/specs/dsp.md) — don't fork
-them here; a curve change is a spec change.
+`index.html` **embeds the shared [`web/`](../web/) front-end** (`<iframe src="../web/">`) —
+the same HTML/Canvas/JS the plugin's WebView runs. There is no separate game copy here; a
+curve or rule change happens once, in `web/` (whose `src/logic` is parity-pinned to the
+C++/server fixtures — see [`web/README.md`](../web/README.md)).
 
-The only web-build additions over the harness are the **free-tier level cap**
-(`FREE_LEVEL_CAP`) and its conversion nudge to the *Get the plugin* section. The cap number is
-**provisional** — [monetization](../docs/specs/monetization.md) locks "free = capped levels"
-but leaves the exact cap open (baseline ≈ first half of 20); `FREE_LEVEL_CAP = 10` is that
-baseline, tunable in one place.
+The **free-tier level cap** lives in [`web/src/main.mjs`](../web/src/main.mjs)
+(`FREE_LEVEL_CAP`): the browser build (no plugin host detected) caps the ladder and shows a
+conversion nudge; the paid plugin runs uncapped. The cap number is **provisional** —
+[monetization](../docs/specs/monetization.md) locks "free = capped levels" but leaves the
+exact cap open (baseline ≈ first half of 20); `FREE_LEVEL_CAP = 10` is that baseline,
+tunable in one place.
 
 ## Deploying
 
-It's a static directory — copy it to any static host (GitHub Pages, Cloudflare
-Pages, Netlify; pick whichever the domain DNS makes easiest). No build step, no
-server-side anything. The only external dependency is Google Fonts.
+It's static — but the landing page now **embeds `web/`**, so deploy **both `site/` and
+`web/`** with the same relative layout (the iframe points at `../web/`). Copy the repo's
+`site/` and `web/` directories to any static host (GitHub Pages / Cloudflare Pages /
+Netlify) so that `/web/` sits beside the landing page. No build step, no server-side
+anything. The only external dependency is Google Fonts.
 
 ## Placeholders to resolve before going live
 

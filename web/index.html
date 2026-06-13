@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>FreqHunter</title>
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/app.css" />
+</head>
+<body>
+  <!--
+    The shared front-end. Served as the free browser build AND loaded into the
+    plugin's WebView from a local origin (offline). One UI codebase; the only
+    difference is the auto-detected transport (Web Audio vs the JUCE DSP bridge).
+  -->
+  <div id="app" class="AppField">
+    <header class="topbar">
+      <span id="hud-level" class="HUDLabel">LVL 1</span>
+      <div class="bar xp"><div id="hud-xp-fill" class="bar-fill"></div></div>
+      <span id="hud-streak" class="HUDLabel">STREAK 0</span>
+    </header>
+
+    <main class="playfield">
+      <canvas id="scope"></canvas>
+      <div id="hud-feedback" class="feedback"></div>
+      <div id="hud-banner" class="banner"></div>
+      <div id="start-overlay" class="overlay">
+        <div class="overlay-inner">
+          <div class="HUDValue">▶ TAP TO INSERT COIN</div>
+          <div class="DimText">hunt the boosted frequency</div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls">
+      <div class="bar health"><div id="hud-health-fill" class="bar-fill"></div></div>
+      <button id="btn-ab" class="ButtonFace">HOLD: A/B</button>
+    </footer>
+  </div>
+
+  <script type="module" src="./src/main.mjs"></script>
+</body>
+</html>
