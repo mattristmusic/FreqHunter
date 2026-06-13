@@ -218,20 +218,29 @@
   .btn:hover:not(:disabled){transform:translateY(-2px);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(25,240,212,.25)}
   .btn:active:not(:disabled){transform:translateY(0)}
   .btn:disabled{opacity:.35;cursor:not-allowed}
-  .btn.audition.on{border-color:var(--green);color:var(--green);box-shadow:0 0 18px rgba(57,255,20,.3)}
+  .btn.mute.on{border-color:var(--magenta);color:var(--magenta);box-shadow:0 0 18px rgba(255,46,136,.3)}
   .btn.bypass.on{border-color:var(--amber);color:var(--amber);box-shadow:0 0 18px rgba(255,182,39,.3)}
   .btn.primary{border-color:var(--cyan);color:var(--cyan);grid-column:1 / -1}
+  /* BYPASS attention pulse — cues the A/B (?) button when the boost is first introduced */
+  @keyframes btnpulse{0%,100%{box-shadow:0 0 6px rgba(255,182,39,.35)}50%{box-shadow:0 0 24px rgba(255,182,39,.95)}}
+  .btn.pulse{animation:btnpulse .5s ease-in-out 3}
+  /* VOLUME control (replaces the old AUDITION toggle): slider + % readout, arcade-styled */
+  .volwrap{display:flex;align-items:center;gap:10px;min-height:48px;
+    border:2px solid var(--line);border-radius:4px;padding:0 14px;
+    background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9))}
+  .volwrap .vollab{font-family:'Press Start 2P',monospace;font-size:.52rem;color:var(--cyan);letter-spacing:.06em}
+  .volwrap .volpct{font-family:'VT323',monospace;font-size:1.2rem;color:var(--dim);min-width:3.4ch;text-align:right}
+  .volslider{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:6px;border-radius:3px;
+    background:rgba(123,92,255,.25);outline:none;cursor:pointer}
+  .volslider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:2px;
+    background:var(--cyan);border:2px solid var(--bg);box-shadow:0 0 10px rgba(25,240,212,.7);cursor:pointer}
+  .volslider::-moz-range-thumb{width:14px;height:14px;border-radius:2px;background:var(--cyan);
+    border:2px solid var(--bg);box-shadow:0 0 10px rgba(25,240,212,.7);cursor:pointer}
+  .volslider:focus-visible{box-shadow:0 0 0 2px var(--cyan)}
 
   .hint{font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);text-align:center;min-height:1.4em}
   .hint b{color:var(--paper)}
   .hint a{color:var(--green)}
-
-  /* free-tier note under the game */
-  .freebar{
-    border:2px solid var(--line);border-radius:4px;padding:14px 18px;
-    background:rgba(123,92,255,.06);font-size:.9rem;color:var(--dim);
-  }
-  .freebar strong{color:var(--cyan)}
 
   /* ===== SIGNUP / EMAIL-TO-COMPETE FORM ===== */
   .cta{
@@ -287,6 +296,7 @@
     .card,.bigbtn,.cta button{transition:none}
     .card:hover,.bigbtn:hover{transform:none}
     .hpfill.low{animation:none}
+    .btn.pulse{animation:none}
     #get-the-plugin.flash{animation:none}
   }
 
@@ -322,14 +332,12 @@
         <div class="scope-overlay"><div class="banner" id="banner"></div></div>
       </div>
 
-      <div class="hint" id="hint">Press <b>START</b>, then <b>AUDITION</b> to hear the boosted pink noise.</div>
+      <div class="hint" id="hint">Press <b>START</b> to spin up the pink-noise bed and begin the hunt.</div>
 
       <!-- CONTROLS -->
       <div class="controls" id="controls">
         <button class="btn primary" id="startBtn">▶ INSERT COIN / START</button>
       </div>
-
-      <p class="freebar">▸ <strong>Free browser build:</strong> pink-noise source, levels 1–<span id="capLabel">10</span>. The <a href="#get-the-plugin">plugin</a> hunts frequencies in <strong>your own DAW tracks</strong> and opens the full level ladder plus extra modes.</p>
     </div>
 </main>
 <script>
@@ -358,12 +366,15 @@ function xpToAdvance(l){ return Math.round(150 * Math.pow(2500/150,(l-1)/19)); }
 const S = {
   started:false, level:1, xp:0, score:0, streak:0, health:HEALTH_MAX,
   target:null, guess:null, phase:'idle', // idle|playing|revealed|gameover
-  prevTarget:null, capped:false
+  prevTarget:null, capped:false, firstRound:true,
+  volume:1, muted:false   // bed volume (100% default) + mute — driven by the VOLUME control
 };
 let advanceTimer=null;   // auto-advance / game-over timer (cancellable on a skip-click)
+let introTimer=null;     // first-round clean→boost intro timer
+let bypassBtn=null;      // live ref to the BYPASS (?) button so the intro can update it
 
 // ---------- audio ----------
-let actx, noiseSrc, hp, peaking, master, analyser, freqData, running=false, bypassed=false;
+let actx, noiseSrc, hp, peaking, master, sfxBus, analyser, freqData, running=false, bypassed=false;
 function makePink(ctx, secs){
   const len=ctx.sampleRate*secs, buf=ctx.createBuffer(1,len,ctx.sampleRate), o=buf.getChannelData(0);
   let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
@@ -386,18 +397,24 @@ function buildAudio(){
   // range-gate high-pass: roll off the carrier below the lowest guessable target so the
   // out-of-guess-range subs are gone from BOTH the audio and the displayed trace (dsp.md)
   hp = actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=FMIN_TGT; hp.Q.value=0.707;
-  master = actx.createGain(); master.gain.value=0; // start silent, ramp on audition
+  master = actx.createGain(); master.gain.value=0; // bed gain — ramps up on START, scaled by VOLUME
+  // dedicated SFX bus so result/level/start sounds ride OVER the (ducked) noise bed,
+  // while still honoring the VOLUME slider + MUTE
+  sfxBus = actx.createGain(); sfxBus.gain.value = S.muted?0:S.volume; sfxBus.connect(actx.destination);
   // tap analyser POST-highpass, PRE-peaking so the trace is the (gated) carrier, never the boost
   noiseSrc.connect(hp);
   hp.connect(analyser);
   hp.connect(peaking); peaking.connect(master); master.connect(actx.destination);
   noiseSrc.start();
 }
-function setAuditioning(on){
+// VOLUME/MUTE → bed + sfx gains (replaces the old AUDITION on/off toggle)
+function bedTarget(){ return (running && !S.muted) ? 0.5*S.volume : 0.0001; }
+function applyVolume(){
   if(!actx) return;
-  running = on;
-  master.gain.cancelScheduledValues(actx.currentTime);
-  master.gain.setTargetAtTime(on?0.5:0.0001, actx.currentTime, 0.02); // click-free
+  const t=actx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setTargetAtTime(bedTarget(), t, 0.02);          // click-free
+  sfxBus.gain.setTargetAtTime(S.muted?0:S.volume, t, 0.02);
 }
 function setBypass(on){
   bypassed = on;
@@ -408,18 +425,18 @@ function setBypass(on){
 // quick synth sfx — run hot AND duck the noise bed underneath, or they drown
 // (June 2026 playtest: result SFX were liked but inaudible over the pink noise)
 function duckBed(dur){
-  if(!actx || !running) return;
-  const t=actx.currentTime;
+  if(!actx || !running || S.muted) return;
+  const t=actx.currentTime, bed=0.5*S.volume;
   master.gain.cancelScheduledValues(t);
   master.gain.setValueAtTime(master.gain.value,t);
-  master.gain.linearRampToValueAtTime(0.1,t+0.03);   // drop the bed fast
-  master.gain.setTargetAtTime(0.5,t+dur,0.06);       // ease it back after the SFX
+  master.gain.linearRampToValueAtTime(bed*0.2,t+0.03);  // drop the bed fast (keep ~20%)
+  master.gain.setTargetAtTime(bed,t+dur,0.06);          // ease it back after the SFX
 }
 function blip(freq,dur,type,vol){
   if(!actx) return;
   const o=actx.createOscillator(), g=actx.createGain();
   o.type=type||'sine'; o.frequency.value=freq;
-  g.gain.value=0; o.connect(g); g.connect(actx.destination);
+  g.gain.value=0; o.connect(g); g.connect(sfxBus||actx.destination);
   const t=actx.currentTime;
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||0.18,t+0.01);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
@@ -430,6 +447,26 @@ function sfxGood(){ duckBed(0.35); blip(660,0.12,'triangle',0.32); setTimeout(()
 function sfxClose(){ duckBed(0.25); blip(440,0.14,'sine',0.32); }
 function sfxBuzz(){ duckBed(0.4); blip(110,0.28,'sawtooth',0.38); }
 function sfxLevel(){ duckBed(0.65); [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.18,'square',0.3),i*110)); }
+// pronounced game-start: coin-insert chirp then a power-up rise
+function sfxStart(){
+  duckBed(0.85);
+  blip(988,0.07,'square',0.32); setTimeout(()=>blip(1319,0.09,'square',0.32),70);
+  [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>blip(f,0.12,'square',0.3),170+i*70));
+}
+// pronounced game-over: a descending sawtooth fall to a low thud (more than one buzz)
+function sfxGameOver(){
+  duckBed(1.2);
+  blip(440,0.18,'sawtooth',0.34); setTimeout(()=>blip(330,0.20,'sawtooth',0.34),170);
+  setTimeout(()=>blip(247,0.24,'sawtooth',0.34),350);
+  setTimeout(()=>blip(165,0.55,'sawtooth',0.42),580);
+}
+// triumphant "tada" for clearing the final available level
+function sfxVictory(){
+  duckBed(1.5);
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.13,'square',0.3),i*90));
+  setTimeout(()=>{ blip(1047,0.16,'square',0.3); blip(1319,0.16,'square',0.26); },430);
+  setTimeout(()=>{ blip(1319,0.55,'square',0.3); blip(1568,0.55,'square',0.28); blip(2093,0.55,'square',0.22); },650);
+}
 
 // ---------- frequency <-> x mapping ----------
 const cv=document.getElementById('scope'), ctx2=cv.getContext('2d');
@@ -521,7 +558,6 @@ const hudLevel=$('hudLevel'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
   xpFill=$('xpFill'),xpText=$('xpText'),hpFill=$('hpFill'),hpText=$('hpText'),
   banner=$('banner'),hint=$('hint'),
   controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap');
-$('capLabel').textContent=FREE_LEVEL_CAP;
 
 function syncHud(){
   hudLevel.textContent=S.level;
@@ -548,20 +584,37 @@ function flagPlugin(){
 
 // ---------- round flow ----------
 function newRound(){
+  if(introTimer){clearTimeout(introTimer);introTimer=null;}
   // log-uniform target, de-dup within 1/6 octave of previous
   let f; do{ f=FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT,Math.random()); }
   while(S.prevTarget && Math.abs(Math.log2(f/S.prevTarget))<1/6);
   S.target=f; S.prevTarget=f; S.guess=null; S.phase='playing';
   peaking.frequency.setTargetAtTime(f, actx.currentTime, 0.02);
-  bypassed=false; setBypass(false);
   banner.classList.remove('show');
   freqRead.textContent='— · LVL '+S.level+'  Q '+levelQ(S.level).toFixed(2)+'  +'+levelGain(S.level).toFixed(1)+'dB';
   renderControls('playing');
-  hint.innerHTML = 'Hunt it: <b>AUDITION</b>, A/B with <b>BYPASS</b>, then <b>click the spectrum</b> to guess.';
+  if(S.firstRound){
+    // Ease the very first round in: begin CLEAN (no boost), then introduce the boost a
+    // beat later so the BYPASS (?) A/B button explains itself. (The scope shows the
+    // carrier either way — the boost is HEARD, never drawn; this is an audible reveal.)
+    S.firstRound=false;
+    setBypass(true); updateBypassBtn();
+    hint.innerHTML='🎧 This is the <b>clean</b> signal — no boost yet. Listen…';
+    introTimer=setTimeout(()=>{
+      introTimer=null;
+      if(S.phase!=='playing') return;
+      setBypass(false); updateBypassBtn(); pulseBypass();
+      hint.innerHTML='🔊 Boost is <b>IN</b> — tap <b>BYPASS (?)</b> to A/B, then <b>click the spectrum</b> to guess.';
+    }, 1900);
+  } else {
+    setBypass(false); updateBypassBtn();
+    hint.innerHTML='Hunt it: A/B with <b>BYPASS (?)</b>, then <b>click the spectrum</b> to guess.';
+  }
 }
 
 function commitGuess(f){
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
+  if(introTimer){clearTimeout(introTimer);introTimer=null;}
   S.guess=f; S.phase='revealed';
   const oct=Math.abs(Math.log2(f/S.target));
   const tier=TIERS.find(t=>oct<=t.oct);
@@ -609,7 +662,7 @@ function commitGuess(f){
       if(!S.capped){
         S.capped=true;
         setTimeout(()=>{ banner.style.color='#19f0d4'; banner.style.textShadow='0 0 24px #19f0d4';
-          banner.textContent='FREE RANGE CLEARED'; banner.classList.add('show'); sfxLevel(); flagPlugin(); }, 700);
+          banner.textContent='FREE RANGE CLEARED'; banner.classList.add('show'); sfxVictory(); flagPlugin(); }, 700);
       }
     }
   }
@@ -619,7 +672,7 @@ function commitGuess(f){
   // GAME OVER — health depleted (a level-up refill above can rescue you)
   if(S.health<=0){
     S.phase='gameover';            // lock out skip-clicks during the pre-K.O. dwell
-    renderControls('revealed');    // keep audition/bypass visible for the brief beat
+    renderControls('revealed');    // keep the volume/bypass transport visible for the brief beat
     hint.innerHTML='💀 health depleted…';
     advanceTimer=setTimeout(gameOver, 1000);
     return;
@@ -643,7 +696,7 @@ function gameOver(){
   banner.style.color='#ff2e88'; banner.style.textShadow='0 0 28px #ff2e88';
   banner.textContent='GAME OVER';
   banner.classList.add('show');
-  sfxBuzz();
+  sfxGameOver();
   scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
   scopeWrap.style.boxShadow='inset 0 0 90px rgba(255,46,136,.5)';
   // reset the RUN (volatile), keep the CLIMB (level + XP persist)
@@ -657,6 +710,7 @@ function gameOver(){
 function insertCoin(){
   banner.classList.remove('show');
   scopeWrap.style.boxShadow='inset 0 0 60px rgba(123,92,255,.12)';
+  sfxStart();
   newRound();
 }
 
@@ -665,19 +719,51 @@ function renderControls(phase){
   controls.innerHTML='';
   const mk=(cls,txt,fn,dis)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=txt;
     if(dis)b.disabled=true;b.onclick=fn;controls.appendChild(b);return b;};
-  if(phase==='playing'){
-    const a=mk('audition'+(running?' on':''),'AUDITION',()=>{ setAuditioning(!running); a.classList.toggle('on',running); a.textContent=running?'■ STOP':'AUDITION'; });
-    if(running){a.classList.add('on');a.textContent='■ STOP';}
-    const by=mk('bypass'+(bypassed?' on':''),'BYPASS A/B',()=>{ setBypass(!bypassed); by.classList.toggle('on',bypassed); by.textContent=bypassed?'BYPASS ✓ clean':'BYPASS A/B'; });
-    if(bypassed){by.classList.add('on');by.textContent='BYPASS ✓ clean';}
-    mk('','CLICK SPECTRUM →',()=>{}, true);
-  } else if(phase==='revealed'){
-    // no NEXT ROUND button — the SCORE beat auto-advances (click the scope to skip the dwell)
-    const a=mk('audition'+(running?' on':''),running?'■ STOP':'AUDITION',()=>{ setAuditioning(!running); a.classList.toggle('on',running); a.textContent=running?'■ STOP':'AUDITION'; });
-    mk('bypass','BYPASS A/B',()=>{ setBypass(!bypassed); });
-  } else if(phase==='gameover'){
+  if(phase==='gameover'){
     mk('primary','▶ INSERT COIN',()=>{ insertCoin(); });
+    return;
   }
+  // playing + revealed share one transport: VOLUME + MUTE + BYPASS(?)
+  // (no NEXT ROUND button — the SCORE beat auto-advances; click the scope to skip the dwell)
+  addAudioControls(mk);
+  bypassBtn=mk('bypass','',()=>{ setBypass(!bypassed); updateBypassBtn(); });
+  updateBypassBtn();
+}
+
+// VOLUME slider + MUTE button (replaces the old AUDITION toggle; 100% by default)
+function addAudioControls(mk){
+  const m=mk('mute'+(S.muted?' on':''), S.muted?'🔇 SOUND OFF':'🔊 MUTE', ()=>{
+    S.muted=!S.muted; m.classList.toggle('on',S.muted);
+    m.textContent=S.muted?'🔇 SOUND OFF':'🔊 MUTE'; applyVolume(); paintSlider(sl);
+  });
+  const w=document.createElement('div'); w.className='volwrap';
+  const lab=document.createElement('span'); lab.className='vollab'; lab.textContent='VOL'; w.appendChild(lab);
+  const sl=document.createElement('input'); sl.type='range'; sl.min='0'; sl.max='100';
+  sl.value=String(Math.round(S.volume*100)); sl.className='volslider'; sl.setAttribute('aria-label','Volume');
+  const pc=document.createElement('span'); pc.className='volpct'; pc.textContent=Math.round(S.volume*100)+'%';
+  sl.oninput=()=>{
+    S.volume=(+sl.value)/100; pc.textContent=sl.value+'%';
+    if(S.muted && S.volume>0){ S.muted=false; m.classList.remove('on'); m.textContent='🔊 MUTE'; } // nudging volume un-mutes
+    applyVolume(); paintSlider(sl);
+  };
+  w.appendChild(sl); w.appendChild(pc); controls.appendChild(w);
+  paintSlider(sl);
+}
+function paintSlider(sl){
+  if(!sl) return;
+  const v=S.muted?0:(+sl.value);
+  sl.style.background='linear-gradient(90deg,var(--cyan) '+v+'%,rgba(123,92,255,.25) '+v+'%)';
+  sl.style.opacity=S.muted?'.5':'1';
+}
+// BYPASS(?) button: "?" while the mystery boost is IN, "CLEAN" when bypassed
+function updateBypassBtn(){
+  if(!bypassBtn) return;
+  if(bypassed){ bypassBtn.classList.remove('on'); bypassBtn.textContent='A/B  CLEAN'; }
+  else        { bypassBtn.classList.add('on');    bypassBtn.textContent='?  BOOSTED'; }
+}
+function pulseBypass(){
+  if(!bypassBtn) return;
+  bypassBtn.classList.remove('pulse'); void bypassBtn.offsetWidth; bypassBtn.classList.add('pulse');
 }
 
 // ---------- scope interaction ----------
@@ -705,10 +791,9 @@ cv.addEventListener('touchend',e=>{
 $('startBtn').onclick=()=>{
   if(!S.started){ buildAudio(); S.started=true; }
   if(actx.state==='suspended') actx.resume();
-  setAuditioning(true);
+  running=true; applyVolume();   // bed plays at the current VOLUME (100% by default)
+  sfxStart();                    // pronounced coin-insert / power-up
   newRound();
-  // auto-flip audition button state on first render
-  setTimeout(()=>{ const a=document.querySelector('.btn.audition'); if(a){a.classList.add('on');a.textContent='■ STOP';} },0);
 };
 
 syncHud();

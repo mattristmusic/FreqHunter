@@ -213,13 +213,6 @@
   .hint b{color:var(--paper)}
   .hint a{color:var(--green)}
 
-  /* free-tier note under the game */
-  .freebar{
-    border:2px solid var(--line);border-radius:4px;padding:14px 18px;
-    background:rgba(123,92,255,.06);font-size:.9rem;color:var(--dim);
-  }
-  .freebar strong{color:var(--cyan)}
-
   /* ===== SIGNUP / EMAIL-TO-COMPETE FORM ===== */
   .cta{
     margin:18px 0 0;max-width:560px;padding:26px 24px;
@@ -311,7 +304,7 @@
   <div class="wrap">
     <span class="sec-num">00 / FREE PLAY</span>
     <h2 id="h-play">Hunt One Right Now</h2>
-    <p>This is the real game, running in your browser on a pink-noise training bed — no install, no account. Press <strong>START</strong>, audition the boosted noise, and click the spectrum where you think the hidden boost is hiding.</p>
+    <p>This is the real game, running in your browser on a pink-noise training bed — no install, no account. Press <strong>START</strong>, A/B the hidden boost with <strong>BYPASS</strong>, and click the spectrum where you think it's hiding.</p>
 
     <div class="cabinet">
       <!-- The real game = the shared web/ front-end, embedded so there's ONE codebase
@@ -319,8 +312,6 @@
       <iframe class="game-frame" src="../web/index.html"
               title="FreqHunter — play the free browser build"
               loading="lazy" allow="autoplay"></iframe>
-
-      <p class="freebar">▸ <strong>Free browser build:</strong> pink-noise source, levels 1–10. The <a href="#get-the-plugin">plugin</a> hunts frequencies in <strong>your own DAW tracks</strong> and opens the full level ladder plus extra modes.</p>
     </div>
   </div>
 </section>
