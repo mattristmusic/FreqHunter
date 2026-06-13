@@ -1,4 +1,4 @@
-# CI per docs/specs/testing.md: build the Phase 4 prototype and run the
+# CI per docs/specs/testing.md: build the plugin (app/) and run the
 # golden-table unit tests on every push/PR. (pluginval / sanitizer jobs are
 # later testing-spec milestones.)
 name: build
@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: "prototype/Phase 4 Spec Alignment"
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
 

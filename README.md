@@ -5,18 +5,19 @@
 > you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower,
 > ever-subtler targets.
 
-[![status](https://img.shields.io/badge/status-early%20prototype%20%2B%20spec-orange)](docs/README.md)
+[![status](https://img.shields.io/badge/status-in%20development%20%2B%20spec-orange)](docs/README.md)
 [![spec](https://img.shields.io/badge/spec-v0.3%20locked%20decisions-blueviolet)](docs/overview.md)
 
 ---
 
 ## ⚠️ Project status
 
-**Early prototype + spec.** A working **JUCE prototype** lives under
-[`prototype/`](prototype/) (phase snapshots of the EQ game — see the
-[prototype README](prototype/README.md)). **Phase 4 builds via CMake** (VST3 / AU /
-Standalone); the **hybrid JUCE + WebView target stack and most systems are still
-spec-only**. The docs below define the product the prototype is migrating toward.
+**Plugin in development + spec.** The active **JUCE plugin tree** lives under
+[`app/`](app/) (promoted from the Phase 4 prototype — see the [app README](app/README.md)).
+It **builds via CMake** (VST3 / AU / Standalone). Its UI is still JUCE-native; the
+**hybrid JUCE + WebView target stack and most systems are still spec-only**, and swapping
+the UI to the shared WebView front-end is the next migration step. The docs below define
+the product it's growing into.
 
 ## The loop
 
@@ -53,7 +54,7 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | [Wireframes](docs/design/wireframes/README.md) | Screen layouts. |
 | [Playtests](docs/playtests/README.md) | Interactive browser harnesses (Web Audio + canvas, no build) for the spec's "feel" questions — all five signed off June 2026; the harness now plays the locked rules. |
 | [Pitch deck](docs/pitch/freq_hunter_spec.html) | The styled HTML spec (v0.3 — refreshed to the locked decisions, June 2026). Download + open in a browser to view. |
-| [Prototype](prototype/README.md) | The JUCE prototype: phase snapshots (Phase 4 builds via CMake), real classes, and how they map to the target stack. |
+| [Plugin (app/)](app/README.md) | The active JUCE plugin tree: build instructions, the real classes, status vs. the specs, and how the UI maps to the WebView target stack. |
 
 > 📄 The pitch deck is a self-contained HTML file — GitHub shows it as raw markup.
 > Download it and open in a browser to see the styled version.

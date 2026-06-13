@@ -8,9 +8,9 @@
 > They are **feel-probes, not the shipping build.** They *are* now close kin to the target
 > stack, though: the shipping UI is **JUCE + an embedded WebView** running the same
 > HTML/Canvas/JS as the [free browser build](../specs/web.md) (see
-> [`../specs/app.md`](../specs/app.md) and [`../../prototype/`](../../prototype/)) — so
+> [`../specs/app.md`](../specs/app.md) and the plugin tree [`../../app/`](../../app/)) — so
 > unlike before, these harnesses share the web platform with the real UI. Still, treat each
-> one the way the repo treats the JUCE `prototype/` — an experiment to prove a decision, not
+> one the way the repo treats the JUCE plugin tree — an experiment to prove a decision, not
 > the hardened, shippable game.
 
 ## Why this exists
@@ -71,7 +71,7 @@ as a sanity check on it before it's frozen into C++.
 
 | Path | What it is |
 | --- | --- |
-| [`freqhunter-ux.html`](freqhunter-ux.html) | The in-round loop — hide / listen / guess / score — playing the **locked rules** (the five feel questions signed off June 2026; toggle panel removed) **plus the second-pass refinements**: health bar + GAME OVER, auto-advance, sub roll-off. Moved here from `prototype/`. |
+| [`freqhunter-ux.html`](freqhunter-ux.html) | The in-round loop — hide / listen / guess / score — playing the **locked rules** (the five feel questions signed off June 2026; toggle panel removed) **plus the second-pass refinements**: health bar + GAME OVER, auto-advance, sub roll-off. Moved here from the prototype. |
 
 ## The iteration loop
 

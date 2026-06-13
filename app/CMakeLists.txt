@@ -1,7 +1,8 @@
-# FreqHunter prototype — Phase 4 (Spec Alignment)
+# FreqHunter — plugin in development
 #
-# First committed build system for the prototype. Fetches JUCE at configure
-# time, so an internet connection is needed for the first configure.
+# The active JUCE plugin tree (promoted from the Phase 4 prototype). Fetches
+# JUCE at configure time, so an internet connection is needed for the first
+# configure.
 #
 #   cmake -B build -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build
@@ -10,10 +11,15 @@
 # play-testing without a host. Linux needs the usual JUCE dev packages
 # (libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev
 #  libxcursor-dev libfreetype6-dev libcurl4-openssl-dev).
+#
+# UI note: the editor is still the JUCE-native prototype UI (SpectrumComponent
+# + PluginEditor) with JUCE_WEB_BROWSER OFF. The locked target stack is JUCE +
+# an embedded WebView (docs/specs/app.md); swapping the UI to the shared
+# HTML/Canvas/JS front-end (JUCE_WEB_BROWSER=1) is the next migration step.
 
 cmake_minimum_required(VERSION 3.22)
 
-project(FreqHunterPrototype VERSION 0.4.0 LANGUAGES C CXX)
+project(FreqHunter VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,11 +32,11 @@ FetchContent_Declare(JUCE
 FetchContent_MakeAvailable(JUCE)
 
 juce_add_plugin(FreqHunter
-    PRODUCT_NAME                "FreqHunter Prototype"
+    PRODUCT_NAME                "FreqHunter"
     COMPANY_NAME                "FreqHunter"
-    BUNDLE_ID                   com.freqhunter.prototype
+    BUNDLE_ID                   com.freqhunter.freqhunter
     PLUGIN_MANUFACTURER_CODE    Frqh
-    PLUGIN_CODE                 Fqh4
+    PLUGIN_CODE                 Fqh1
     FORMATS                     VST3 AU Standalone
     IS_SYNTH                    FALSE
     NEEDS_MIDI_INPUT            FALSE

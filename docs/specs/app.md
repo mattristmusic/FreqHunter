@@ -243,8 +243,8 @@ in a single user-level profile rather than baked into each plugin instance's sta
 - **v1 — Local global profile:** one JSON profile in an app-support directory,
   read/written by every instance — the WebView UI serializes its JS game state to JSON
   and the C++ shell does the atomic file I/O. "Your XP follows you everywhere."
-  (**First implementation:** the prototype's Phase 4
-  `ProfileStore` realises this contract — JUCE JSON for now, same schema/merge/paths.)
+  (**First implementation:** the plugin tree's
+  `ProfileStore` ([`app/`](../../app/)) realises this contract — JUCE JSON for now, same schema/merge/paths.)
 - **Max-XP merge on save:** reconcile on save so two open instances can't lose
   progress.
 - **Not per-instance:** don't bake progression into per-instance plugin state.

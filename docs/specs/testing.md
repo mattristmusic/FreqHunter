@@ -4,11 +4,11 @@ The verification strategy for FreqHunter: how DSP correctness, scoring math, dif
 curves, real-time safety, and persistence are checked. Every other spec defines *what the
 product is*; this one defines **how we prove the build matches the spec**.
 
-> Status: first layer **live**. The Phase 4 prototype wires up **Catch2/CTest** with the
-> pure-logic unit tests below (scoring boundaries, golden tables, streak, XP bank/clamp,
-> RNG contract, profile merge) against `Source/GameLogic.h`, plus a **GitHub Actions**
-> build+test workflow. Pluginval level 10, RTSan/TSan, and the host matrix remain
-> defined-but-unwired (pre-launch milestones).
+> Status: first layer **live**. The plugin tree ([`app/`](../../app/)) wires up
+> **Catch2/CTest** with the pure-logic unit tests below (scoring boundaries, golden
+> tables, streak, XP bank/clamp, RNG contract, profile merge) against `Source/GameLogic.h`,
+> plus a **GitHub Actions** build+test workflow. Pluginval level 10, RTSan/TSan, and the
+> host matrix remain defined-but-unwired (pre-launch milestones).
 
 ## Why this exists
 

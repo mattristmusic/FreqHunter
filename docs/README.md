@@ -1,10 +1,10 @@
 # FreqHunter — Documentation
 
 This is the documentation tree for **FreqHunter**, a gamified EQ ear-training audio
-plugin. An early **JUCE prototype** exists under [`prototype/`](../prototype/) (Phase 4
-builds via CMake; earlier phases are source-only snapshots); these documents define the
-product it's migrating toward — the hybrid JUCE + WebView stack (the plugin hosts the
-same HTML/Canvas/JS UI as the free browser build) and most systems remain spec-only.
+plugin. The active **JUCE plugin tree** lives under [`app/`](../app/) (builds via CMake,
+promoted from the Phase 4 prototype); these documents define the product it's growing
+into — the hybrid JUCE + WebView stack (the plugin hosts the same HTML/Canvas/JS UI as
+the free browser build) and most systems remain spec-only.
 
 ## How the docs are organized
 
