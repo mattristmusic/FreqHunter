@@ -19,7 +19,8 @@ email-to-compete → buy the plugin**, not signups alone.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The landing page: hero with **▶ PLAY FREE / GET THE PLUGIN** CTAs, the **embedded `web/` build** (an `<iframe>` to `../web/`), the four-beat loop, the pitch, the **Get the plugin** conversion section, and the single **email-to-compete** capture (launch list + leaderboard). Fully static — no inline game any more. |
+| `index.html` | The landing page — **minimal layout (June 2026 site feedback):** a stripped-back hero (logo + tagline only), then the **embedded `web/` build** flush right below (an `<iframe>` to `../web/`, auto-sized to its content height so there's **no inner scrollbar**), then the **Leaderboard** email-to-compete capture (⚠️ backend not built — launch-list only), then the **Get the plugin** conversion section. The old hero lede + PLAY FREE/GET THE PLUGIN buttons and the "How it works"/"The pitch" sections were removed from here — the latter two moved to `manual.html`. Fully static. |
+| `manual.html` | The **user manual / how-to-play** page (relocated off the home page): the four-beat **HIDE / LISTEN / GUESS / SCORE** loop, octave-distance scoring + the streak/health rules, and **The Pitch** (why ear-training as a game). Links back to the game. Same inline-CSS arcade styling, no build step. |
 | `privacy.html` | Privacy policy (required — the email capture is personal data; the free game itself runs client-side and sends nothing). Contains marked TODO sections for the list provider and future telemetry/leaderboard. |
 
 ## The embedded free build
@@ -28,6 +29,11 @@ email-to-compete → buy the plugin**, not signups alone.
 the same HTML/Canvas/JS the plugin's WebView runs. There is no separate game copy here; a
 curve or rule change happens once, in `web/` (whose `src/logic` is parity-pinned to the
 C++/server fixtures — see [`web/README.md`](../web/README.md)).
+
+**Flush, no inner scrollbar.** The embedded build reports its content height to the host page
+(a tiny `postMessage` handshake: `web/index.html` posts `{type:'fh:height'}`, `index.html`
+sizes the `#gameFrame` iframe to it), so the game fits its frame exactly instead of scrolling
+inside a fixed-aspect box. The handshake is a no-op when `web/index.html` is opened directly.
 
 **No free-tier level cap (June 2026 de-cap).** The browser build is the **complete 20-level
 game** — [monetization](../docs/specs/monetization.md) dropped the "free = capped levels"
@@ -45,6 +51,13 @@ anything. The only external dependency is Google Fonts.
 
 ## Placeholders to resolve before going live
 
+- **⚠️ Leaderboard backend — NOT BUILT.** The `#compete` "Leaderboard" section is wired to
+  *nothing*: there is no ranking service yet ([`docs/specs/server-database.md`](../docs/specs/server-database.md)
+  is a post-pitch milestone, unimplemented). The section currently only collects emails (the
+  launch list) — it does **not** submit, store, rank, or display any score, and shows a visible
+  "coming soon" caveat saying so. When the backend ships: stand up the service, wire run
+  submission from the embedded `web/` build (`fetch()` to the API), and replace the caveat with
+  a real read-only board view. See the loud `TODO` block on that section in `index.html`.
 - **Mailing-list form action** — the email form in `index.html` (the `#compete`
   section) posts to `https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME`.
   Pick a hosted provider (Buttondown/Mailchimp-class per the spec), replace the form
@@ -59,8 +72,9 @@ anything. The only external dependency is Google Fonts.
 
 ## CTA phasing
 
-The landing page is on the **launch layout** (per the web spec): the primary action is
-**▶ PLAY FREE** (the game is right there on the page) with a secondary **GET THE PLUGIN**,
-and a single email capture that serves both the launch list and the (future) email-gated
-leaderboard. The pre-release "mailing-list signup only" phase has been retired now that the
-free build is embedded.
+The landing page is on the **launch layout** (per the web spec), trimmed to a **minimal layout
+(June 2026 site feedback):** the **game itself is the hero** — it sits flush right under the
+logo, so the explicit **▶ PLAY FREE** button is gone (you're already looking at it). The order
+is **logo → game → leaderboard (email-to-compete) → get the plugin**; the single email capture
+serves both the launch list and the (future, unbuilt) email-gated leaderboard. The pre-release
+"mailing-list signup only" phase was retired when the free build was embedded.

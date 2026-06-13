@@ -56,10 +56,10 @@
 
   .wrap{max-width:980px;margin:0 auto;padding:0 28px}
 
-  /* ===== HERO ===== */
+  /* ===== HERO (minimal: logo + tagline only; the game sits flush right below) ===== */
   header.hero{
-    min-height:86vh;display:flex;flex-direction:column;justify-content:center;
-    padding:72px 0 40px;text-align:center;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:56px 0 22px;text-align:center;
   }
   .kicker{
     font-family:'VT323',monospace;font-size:1.5rem;letter-spacing:.35em;
@@ -81,12 +81,7 @@
     font-family:'VT323',monospace;font-size:clamp(1.5rem,4vw,2.1rem);color:var(--amber);
     margin-top:22px;text-shadow:0 0 14px rgba(255,182,39,.5);
   }
-  .lede{
-    max-width:640px;margin:26px auto 0;font-size:1.05rem;color:var(--dim);
-  }
-
-  /* ===== CTA BUTTON ROW (launch layout: PLAY FREE + GET THE PLUGIN) ===== */
-  .btnrow{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:38px auto 0}
+  /* ===== CTA BUTTON (used by the Get-the-plugin section) ===== */
   .bigbtn{
     font-family:'Press Start 2P',monospace;font-size:.82rem;line-height:1.5;
     padding:18px 26px;border-radius:4px;cursor:pointer;text-transform:uppercase;
@@ -98,11 +93,6 @@
     box-shadow:0 0 22px rgba(57,255,20,.4);
   }
   .bigbtn.play:hover,.bigbtn.play:focus-visible{transform:translateY(-2px);box-shadow:0 0 34px rgba(57,255,20,.7);outline:none}
-  .bigbtn.ghost{
-    color:var(--cyan);background:transparent;border:2px solid var(--line);
-  }
-  .bigbtn.ghost:hover,.bigbtn.ghost:focus-visible{transform:translateY(-2px);border-color:var(--cyan);box-shadow:0 0 22px rgba(25,240,212,.3);outline:none}
-  .hero .fineprint{font-size:.78rem;color:var(--dim);margin-top:18px}
 
   /* ===== SECTIONS ===== */
   section{padding:64px 0;border-top:1px solid var(--line)}
@@ -154,10 +144,18 @@
   .t3{border-color:var(--amber)} .t3 .lab,.t3 .xp{color:var(--amber)}
   .t4{border-color:var(--magenta)} .t4 .lab,.t4 .xp{color:var(--magenta)}
 
+  /* ===== THE GAME — the hero of the page: sits flush right under the logo ===== */
+  section.play{border-top:none;padding:6px 0 52px}
+  .play-foot{text-align:center;font-size:.85rem;color:var(--dim);margin-top:16px}
+  .play-foot a{color:var(--cyan)}
+
   /* ===== EMBEDDED GAME (free browser build — promoted from the UX harness) ===== */
-  .cabinet{margin-top:24px;display:flex;flex-direction:column;gap:14px}
-  /* The embedded shared web/ build (one game codebase). */
-  .game-frame{width:100%;aspect-ratio:852/560;min-height:480px;border:2px solid var(--line);
+  .cabinet{margin-top:6px;display:flex;flex-direction:column;gap:14px}
+  /* The embedded shared web/ build (one game codebase). Flush-fit: JS sizes the height to
+     the build's reported content height (see the #gameFrame handshake at the foot of this
+     file + in web/index.html), so there is NO inner scrollbar. The static height below is
+     just the pre-JS fallback. */
+  .game-frame{width:100%;height:600px;min-height:420px;border:2px solid var(--line);
     border-radius:5px;background:var(--bg);display:block}
   .game-hud{display:grid;grid-template-columns:auto 1fr 1fr auto auto;gap:18px;align-items:center;
     border:2px solid var(--line);border-radius:5px;padding:12px 16px;
@@ -212,6 +210,10 @@
   .hint{font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);text-align:center;min-height:1.4em}
   .hint b{color:var(--paper)}
   .hint a{color:var(--green)}
+
+  /* work-in-progress caveat (e.g. leaderboard backend not built yet) */
+  .wip{font-family:'VT323',monospace;font-size:1.1rem;line-height:1.4;color:var(--amber);
+    border:1px dashed rgba(255,182,39,.45);border-radius:4px;padding:9px 13px;margin:0 0 18px}
 
   /* ===== SIGNUP / EMAIL-TO-COMPETE FORM ===== */
   .cta{
@@ -279,109 +281,83 @@
 <body>
 <div class="bg-grid" aria-hidden="true"></div>
 
+<!--
+  Minimal hero (site feedback, June 2026): logo + tagline ONLY. The game is the hero of the
+  page, so it sits flush straight below. Removed from here: the lede paragraph and the
+  PLAY FREE / GET THE PLUGIN button row (the game is right there; the plugin has its own
+  section). "How it works" + the pitch moved off the home page into manual.html.
+-->
 <header class="hero">
   <div class="wrap">
     <p class="kicker">Insert Coin <span class="blink" aria-hidden="true">_</span></p>
     <h1 class="title">FREQ<br>HUNTER</h1>
     <p class="subtitle">Hunt the frequency. Train your ear.</p>
-    <p class="lede">A gamified EQ ear-training plugin, styled like a late-'80s arcade cabinet. It hides an EQ boost at a secret frequency — you hunt it down on the spectrum, bank XP, and climb level after level of ever-narrower, ever-subtler targets. <strong>Play it free, right here in your browser.</strong></p>
-
-    <!--
-      LAUNCH-LAYOUT CTA (docs/specs/web.md): the page IS the free game, so the primary
-      action drops the player straight into it; the secondary points at the paid plugin.
-      The email capture (launch list + leaderboard) lives in the #compete section.
-    -->
-    <div class="btnrow">
-      <a class="bigbtn play" href="#play">▶ Play Free</a>
-      <a class="bigbtn ghost" href="#get-the-plugin">Get the Plugin</a>
-    </div>
-    <p class="fineprint">No install, no signup — the full game's free in the browser. The plugin adds your own audio in your DAW + extra modes.</p>
   </div>
 </header>
 
-<!-- ===== 00 / FREE PLAY — the embedded browser build (the page is the game) ===== -->
-<section id="play" aria-labelledby="h-play">
+<!-- ===== THE GAME — the embedded browser build, the hero of the page =====
+     No heading/paragraph here by design (site feedback): logo → game, straight away. The game
+     IS the product visual. The iframe is sized flush to the build's reported content height by
+     JS (see the resize handshake at the foot of this file + in web/index.html) so there is no
+     inner scrollbar. The real game = the shared web/ front-end, embedded so there's ONE codebase
+     (the same UI the plugin runs). web/ is canonical; this is the marketing wrapper. -->
+<section id="play" class="play" aria-label="Play FreqHunter free">
   <div class="wrap">
-    <span class="sec-num">00 / FREE PLAY</span>
-    <h2 id="h-play">Hunt One Right Now</h2>
-    <p>This is the real game, running in your browser on a pink-noise training bed — no install, no account. Press <strong>START</strong>, A/B the hidden boost with <strong>BYPASS</strong>, and click the spectrum where you think it's hiding.</p>
-
     <div class="cabinet">
-      <!-- The real game = the shared web/ front-end, embedded so there's ONE codebase
-           (the same UI the plugin runs). web/ is canonical; this is the marketing wrapper. -->
-      <iframe class="game-frame" src="../web/index.html"
+      <iframe id="gameFrame" class="game-frame" src="../web/index.html"
               title="FreqHunter — play the free browser build"
               loading="lazy" allow="autoplay"></iframe>
     </div>
+    <p class="play-foot">New here? <a href="manual.html">Read the manual</a> — how it works, scoring &amp; why ear-training plays like a game.</p>
   </div>
 </section>
 
-<section id="how-it-works" aria-labelledby="h-how">
+<!-- ===== 01 / LEADERBOARD — the email-to-compete capture =====
+     ⚠️ BACKEND NOT BUILT. There is NO leaderboard service yet: docs/specs/server-database.md
+     is a post-pitch milestone and is unimplemented. This section currently does exactly ONE
+     thing — collect emails for the launch list. It does NOT submit, store, rank, or display
+     any score; nothing here reads or writes a board.
+
+     TODO(leaderboard backend — docs/specs/server-database.md, post-pitch):
+       1. Stand up the leaderboard service (daily seed, run submit + server-side recompute,
+          daily/all-time boards).
+       2. Wire run submission from the embedded web/ build (fetch() to the API).
+       3. Replace the "coming soon" caveat below with a real, read-only board view.
+     TODO(mailing list): the form posts to a PLACEHOLDER action (.../REPLACE-ME). Pick a
+       provider (Buttondown / Mailchimp-class), set the real action, and document it in
+       privacy.html. -->
+<section id="compete" aria-labelledby="h-compete">
   <div class="wrap">
-    <span class="sec-num">01 / HOW IT WORKS</span>
-    <h2 id="h-how">The Four-Beat Loop</h2>
-    <p>Every round is the same tight arcade loop — tight enough to be addictive, honest enough to actually train critical listening.</p>
-    <div class="grid four">
-      <div class="card"><h4>1 · HIDE</h4><ul>
-        <li>A peaking filter boosts one random frequency</li>
-        <li>Q + gain set by your current level</li>
-        <li>The target stays secret</li>
-      </ul></div>
-      <div class="card"><h4>2 · LISTEN</h4><ul>
-        <li>Audition the colored signal</li>
-        <li>Optional A/B against bypass</li>
-        <li>Log-scale spectrum on screen</li>
-      </ul></div>
-      <div class="card"><h4>3 · GUESS</h4><ul>
-        <li>Hover the spectrum — the crosshair snaps to a frequency</li>
-        <li>One click locks it in</li>
-        <li>No timer. Trust your ear</li>
-      </ul></div>
-      <div class="card"><h4>4 · SCORE</h4><ul>
-        <li>Distance in octaves → XP</li>
-        <li>Streak multiplier kicks in</li>
-        <li>Target revealed, next round loads</li>
-      </ul></div>
-    </div>
-
-    <h3>Scoring — pitch-fair by octave distance</h3>
-    <p class="dim">Scoring is by <strong>octave distance</strong> from the target, so it's fair across the whole spectrum — being 100&nbsp;Hz off at 200&nbsp;Hz is a disaster, but trivial at 10&nbsp;kHz.</p>
-    <div class="tiers">
-      <div class="tier t1"><span class="lab">PERFECT</span><span class="xp">+100</span><span class="cond">within 1/12 octave (a semitone)</span></div>
-      <div class="tier t2"><span class="lab">GOOD</span><span class="xp">+50</span><span class="cond">within 1/3 octave</span></div>
-      <div class="tier t3"><span class="lab">CLOSE</span><span class="xp">+10</span><span class="cond">within 1 octave</span></div>
-      <div class="tier t4"><span class="lab">MISS</span><span class="xp">−5</span><span class="cond">beyond 1 octave</span></div>
-    </div>
-    <p class="dim" style="margin-top:16px">Three hits in a row arm a <strong>1.5× XP multiplier</strong> until your next miss — the combo counter is what keeps "one more round" going. A <strong>health bar</strong> adds survival stakes: misses chip away at it, a level-up refills it, and at zero it's <strong>GAME OVER</strong> — but your level and XP are safe, so you just run it back. Each level cranks two knobs against you: the boost gets <strong>narrower</strong> (an ever-finer needle to find) and <strong>quieter</strong> (harder to even hear), from an obvious 18&nbsp;dB lift down to a 0.5&nbsp;dB whisper.</p>
-  </div>
-</section>
-
-<section id="pitch" aria-labelledby="h-pitch">
-  <div class="wrap">
-    <span class="sec-num">02 / THE PITCH</span>
-    <h2 id="h-pitch">Ear Training That Plays Like a Game</h2>
-    <p>Every engineer is told to train their ears. Almost nobody does, because ear-training tools feel like homework: drills, flash cards, grade books. FreqHunter flips the design — it's an <strong>arcade game first</strong>, with frequency recognition as the skill the game happens to demand. You don't practice; you chase a high score.</p>
-    <div class="grid two">
-      <div class="card"><h4>WHY A GAME WORKS</h4><ul>
-        <li>Instant feedback every round — guess, reveal, score</li>
-        <li>XP, levels, and streaks make reps something you want</li>
-        <li>Difficulty ramps as your ear sharpens — always at the edge of your skill</li>
-        <li>Rounds take seconds: it fits between takes</li>
-      </ul></div>
-      <div class="card"><h4>TRANSFER TO REAL MIXING</h4><ul>
-        <li>"Where is that boxiness?" is literally the game</li>
-        <li>Runs as an insert on <em>your</em> tracks — train on the material you mix</li>
-        <li>Octave-based scoring builds pitch-true instincts across the spectrum</li>
-        <li>Faster EQ decisions, fewer sweeps, more confidence</li>
-      </ul></div>
+    <span class="sec-num">01 / LEADERBOARD</span>
+    <h2 id="h-compete">Put a Score on the Board</h2>
+    <p class="wip">⚠ Leaderboard coming soon — the ranking backend isn't live yet. For now this only adds you to the launch list; no score is posted, stored, or ranked.</p>
+    <p>Anonymous play stays open forever — but drop your email to be <strong>first on the board when it opens</strong>, and you'll get the launch link the day the plugin ships. One email, one list, no newsletter-of-the-week.</p>
+    <div class="cta">
+      <span class="cta-lab">▶ EMAIL TO COMPETE</span>
+      <p>Join the (upcoming) free leaderboard and get exactly one launch email. That's it.</p>
+      <!--
+        PLACEHOLDER FORM ACTION — no mailing-list provider chosen yet, AND no leaderboard
+        backend exists (docs/specs/server-database.md is unbuilt — see the section comment
+        above). When a provider is picked (Buttondown / Mailchimp-class, per docs/specs/web.md):
+          1. Replace REPLACE-ME below with the real embed-subscribe endpoint
+             (e.g. Buttondown: https://buttondown.com/api/emails/embed-subscribe/<username>).
+          2. Update site/privacy.html with the provider's name + data handling.
+        The email-gated leaderboard itself only works once the backend ships.
+      -->
+      <form action="https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME" method="post">
+        <label for="email-compete" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
+        <input type="email" id="email-compete" name="email" placeholder="you@studio.com" required autocomplete="email">
+        <button type="submit">Enter</button>
+      </form>
+      <p class="fine">No spam. Unsubscribe anytime — it deletes you from the list. <a href="privacy.html">Privacy</a>.</p>
     </div>
   </div>
 </section>
 
-<!-- ===== 03 / GET THE PLUGIN — the conversion section ===== -->
+<!-- ===== 02 / GET THE PLUGIN — the conversion section ===== -->
 <section id="get-the-plugin" aria-labelledby="h-plugin">
   <div class="wrap">
-    <span class="sec-num">03 / GET THE PLUGIN</span>
+    <span class="sec-num">02 / GET THE PLUGIN</span>
     <h2 id="h-plugin">Take It Into Your DAW</h2>
     <p>The whole game's already free in your browser. The <strong>plugin</strong> adds the one thing a web page can't: it hunts frequencies in <em>your own mixes</em>, as an insert on the tracks you're actually working on — plus extra modes and cosmetics.</p>
     <div class="grid two">
@@ -406,44 +382,34 @@
   </div>
 </section>
 
-<!-- ===== 04 / ENTER THE LEADERBOARD — the single email capture (launch list) ===== -->
-<section id="compete" aria-labelledby="h-compete">
-  <div class="wrap">
-    <span class="sec-num">04 / ENTER THE LEADERBOARD</span>
-    <h2 id="h-compete">Put a Score on the Board</h2>
-    <p>Anonymous play stays open forever — but drop your email to <strong>post your run to the leaderboard</strong> and you'll get the launch link the day the plugin ships. One email, one list, no newsletter-of-the-week.</p>
-    <div class="cta">
-      <span class="cta-lab">▶ EMAIL TO COMPETE</span>
-      <p>Enter the free leaderboard and get exactly one launch email. That's it.</p>
-      <!--
-        PLACEHOLDER FORM ACTION — no mailing-list provider chosen yet.
-        When one is picked (Buttondown / Mailchimp-class, per docs/specs/web.md):
-          1. Replace REPLACE-ME below with the real embed-subscribe endpoint
-             (e.g. Buttondown: https://buttondown.com/api/emails/embed-subscribe/<username>).
-          2. Update site/privacy.html with the provider's name + data handling.
-        The email-gated leaderboard backend is docs/specs/server-database.md (post-pitch);
-        until it exists this is the launch list only.
-      -->
-      <form action="https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME" method="post">
-        <label for="email-compete" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
-        <input type="email" id="email-compete" name="email" placeholder="you@studio.com" required autocomplete="email">
-        <button type="submit">Enter</button>
-      </form>
-      <p class="fine">No spam. Unsubscribe anytime — it deletes you from the list. <a href="privacy.html">Privacy</a>.</p>
-    </div>
-  </div>
-</section>
-
 <footer>
   <div class="wrap">
     <p class="ins">▶ INSERT COIN TO CONTINUE ◀</p>
     <!-- TODO: replace with the real contact address once one exists (keep in sync with privacy.html). -->
-    <p>Contact: <a href="mailto:hello@example.com">hello@example.com</a> <em>(placeholder)</em> · <a href="privacy.html">Privacy policy</a></p>
+    <p><a href="manual.html">Manual / how to play</a> · Contact: <a href="mailto:hello@example.com">hello@example.com</a> <em>(placeholder)</em> · <a href="privacy.html">Privacy policy</a></p>
     <!-- TODO (social): no social links yet — add here when accounts exist, e.g.
          <a href="...">Bluesky</a> · <a href="...">YouTube</a> · <a href="...">Instagram</a> -->
     <p>FREQ HUNTER · a gamified EQ ear-training plugin · © 2026</p>
   </div>
 </footer>
+
+<script>
+// Flush-fit the embedded game (site feedback): the build reports its content height
+// (see the handshake in web/index.html) and we size the iframe to it, so there is no
+// inner scrollbar — the game sits flush. No-op if the build never posts (static height
+// fallback in CSS). We trust only messages from our own iframe's window.
+(function(){
+  var f=document.getElementById('gameFrame');
+  if(!f) return;
+  window.addEventListener('message',function(e){
+    if(e.source!==f.contentWindow) return;
+    var d=e.data;
+    if(d && d.type==='fh:height' && typeof d.height==='number' && d.height>0){
+      f.style.height=Math.ceil(d.height)+'px';
+    }
+  });
+})();
+</script>
 
 <!--
   ===== FREE BROWSER BUILD =====
