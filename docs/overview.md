@@ -131,8 +131,11 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   (0.5 → 5.0, wide→narrow), as the prototype built it — paired with the falling gain,
   the cue gets smaller and fainter as the player climbs.
   ([DSP spec](specs/dsp.md#level--q-gain-mapping))
-- **Reflex licensing** — ✅ resolved (June 2026): terms for plugin distribution
-  confirmed directly with the Reflex team. ([App spec](specs/app.md))
+- **UI stack** — 🔒 locked (June 2026): **JUCE + an embedded WebView** (WKWebView /
+  WebView2) rendering the **same HTML/Canvas/JS front-end as the free
+  [browser build](specs/web.md)** — one UI codebase for web and plugin. JUCE keeps the
+  plugin shell + audio; the WebView UI loads bundled assets from a local origin and runs
+  **offline**. No third-party UI-runtime license to clear. ([App spec](specs/app.md))
 
 **❓ Open**
 

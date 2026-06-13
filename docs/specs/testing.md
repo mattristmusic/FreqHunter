@@ -28,7 +28,7 @@ Two parts of FreqHunter are easy to get *subtly* wrong in ways play-testing won'
 | **Unit (pure logic)** | Octave-distance & tier classification, Q/gain interpolation, XP-curve thresholds, streak/multiplier state, profile max-XP merge. | CI, every commit. |
 | **DSP correctness** | Peaking-filter response (does the boost actually land at the target Hz with the level's Q/gain?), pink-noise spectrum, click-free switching. | CI / offline analysis. |
 | **Real-time safety** | No allocations/locks/IO on the audio thread; bounded CPU. | Instrumented / sanitizer runs. |
-| **Integration** | JUCE↔Reflex embed, game↔DSP control path, persistence round-trip. | Pre-release. |
+| **Integration** | JUCE↔WebView bridge (C++↔JS), game↔DSP control path, persistence round-trip. | Pre-release. |
 | **Manual / play-test** | Feel, juice, difficulty ramp, the "one more round?" test. | Workshop & before release. |
 
 > **Q direction — locked (owner decision, June 2026).** The

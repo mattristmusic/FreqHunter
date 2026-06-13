@@ -3,8 +3,8 @@
 This is the documentation tree for **FreqHunter**, a gamified EQ ear-training audio
 plugin. An early **JUCE prototype** exists under [`prototype/`](../prototype/) (Phase 4
 builds via CMake; earlier phases are source-only snapshots); these documents define the
-product it's migrating toward — the hybrid JUCE + Reflex++ stack and most systems
-remain spec-only.
+product it's migrating toward — the hybrid JUCE + WebView stack (the plugin hosts the
+same HTML/Canvas/JS UI as the free browser build) and most systems remain spec-only.
 
 ## How the docs are organized
 
@@ -15,7 +15,7 @@ remain spec-only.
 | [roadmap.md](roadmap.md) | Build plan: the 7-day workshop sprint to pitch + post-pitch milestones + future expansion. |
 | [specs/gameplay.md](specs/gameplay.md) | **Authoritative mechanics:** round state machine, scoring math, streak/XP economy, level progression. |
 | [specs/dsp.md](specs/dsp.md) | DSP Core: peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping, audio source, real-time safety. |
-| [specs/app.md](specs/app.md) | Plugin application shell: JUCE host, parameter tree, plugin formats, Reflex++ embedding, persistence. |
+| [specs/app.md](specs/app.md) | Plugin application shell: JUCE host, parameter tree, plugin formats, WebView UI embedding, persistence. |
 | [specs/ux.md](specs/ux.md) | User experience: interaction model, HUD layout, controls, feedback, player flows. |
 | [specs/web.md](specs/web.md) | Marketing / landing website **+ host of the free playable browser build**. |
 | [specs/server-database.md](specs/server-database.md) | Online leaderboard backend (API + database), **email-gated** entry. Post-pitch milestone. |

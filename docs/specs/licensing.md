@@ -34,9 +34,10 @@ backend so there's no self-run license server).
   online **and** offline activation, trial support, and storefront integrations
   (Paddle / FastSpring, with more e-commerce coming) so license issuance is automatic on
   purchase. Fits a solo/indie release where standing up a license server is out of scope.
-- **Distinct from Reflex licensing.** This is the *end-user product* license. It is **not**
-  the open ❓ [Reflex++ distribution-licensing question](app.md) (our right to ship the
-  Reflex runtime) — that's a vendor-terms question and stays separate.
+- **Distinct from any runtime/framework licensing.** This is the *end-user product*
+  license — whether a copy is unlocked. It is **not** a framework-distribution question:
+  the UI stack (JUCE + the OS-native WebView) carries no separate UI-runtime license to
+  clear, so the only license that matters here is the end-user entitlement.
 
 > `TODO:` confirm IndieKey's exact integration surface against its current docs before
 > coding: SDK API shape, offline-activation file format, machine/seat binding model,

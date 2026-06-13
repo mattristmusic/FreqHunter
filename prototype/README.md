@@ -2,7 +2,7 @@
 
 > **Status: Phase 4 builds; earlier phases are source-only snapshots.** This folder
 > holds the **JUCE prototype** of the EQ-hunting game — the starting point the
-> [specs](../docs/specs/) describe migrating toward a hybrid **JUCE + Reflex++** stack.
+> [specs](../docs/specs/) describe migrating toward a hybrid **JUCE + WebView** stack.
 > **`Phase 4 Spec Alignment/` has a committed `CMakeLists.txt`** (fetches JUCE, builds
 > VST3 + AU + Standalone — see [Building](#building-phase-4)); phases 0–3 remain
 > historical source-only snapshots (to compile one, drop its `Source/` files into a
@@ -51,7 +51,8 @@ x64, GCC 13, JUCE 8.0.6 — VST3 + Standalone link clean.
 
 > These are **prototype implementations** — an experiment to prove the loop is fun, not a
 > committed final design or API. Names, responsibilities, and boundaries are expected to
-> change; the UI classes in particular are slated to be **rebuilt** in Reflex++ (see
+> change; the UI classes in particular are slated to be **rebuilt** as the WebView
+> HTML/Canvas/JS UI (see
 > [the target-stack mapping](#how-it-maps-to-the-target-stack)). Read this section as
 > "what currently exists," not "what ships."
 
@@ -70,14 +71,15 @@ are the **file names**, and the classes are named as below.
 ## How it maps to the target stack
 
 Per [`CLAUDE.md`](../CLAUDE.md) and the [app spec](../docs/specs/app.md), nothing here is
-throwaway — JUCE keeps the plugin shell and audio while Reflex++ takes over the GPU UI:
+throwaway — JUCE keeps the plugin shell and audio while an embedded WebView takes over the
+UI (the same HTML/Canvas/JS front-end as the free browser build):
 
 | Prototype | Target | Role |
 | --- | --- | --- |
 | `GamifiedEQAudioProcessor` | Keep in JUCE + extract a DSP Core | Filter, audio I/O, parameter tree |
-| `SpectrumComponent` | Reflex GLX canvas widget | Log-scale scope + guessing |
-| `XPManager` | Reflex Data `PropertySet` | XP/level/streak, difficulty scaling, persistence |
-| `GamifiedEQAudioProcessorEditor` | Reflex GLX root view | HUD layout, feedback, coordination |
+| `SpectrumComponent` | HTML5 `<canvas>` scope (JS) | Log-scale scope + guessing |
+| `XPManager` | JS game-state object → JSON | XP/level/streak, difficulty scaling, persistence |
+| `GamifiedEQAudioProcessorEditor` | WebView root document (HTML/JS) | HUD layout, feedback, coordination |
 
 ## Where the prototype and specs diverge (worth knowing)
 

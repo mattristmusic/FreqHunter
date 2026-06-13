@@ -2,7 +2,8 @@
 
 The **DSP Core** is the real-time audio engine: the peaking EQ filter, the
 target-frequency RNG, and the level→(Q, gain) difficulty mapping. It is **decoupled
-from the UI** and portable between the JUCE shell and a future pure-Reflex build.
+from the UI** and portable between the JUCE shell and a future pure-web/WASM build (the
+same logic the free [browser build](web.md) runs in JavaScript).
 
 > Status: spec stage. A first cut of the DSP exists in the [JUCE prototype](../../prototype/)
 > (`GamifiedEQAudioProcessor`: a `dsp::ProcessorChain<peaking IIR filter, Limiter>` plus a
@@ -439,9 +440,9 @@ crossfade** is also in Phase 4, landing with the pink-noise source: an equal-pow
 ## Spectrum analysis → UI
 
 - The scope needs a **log-frequency spectrum** trace.
-- Analysis (FFT, etc.) runs **off the audio thread** — push results to the UI via a
-  property/buffer the GLX scope reads on redraw. See [App spec](app.md) for the
-  Reflex data plumbing.
+- Analysis (FFT, etc.) runs **off the audio thread** — push results up to the WebView
+  scope (via the C++→JS bridge), where the canvas reads the latest frame in its draw
+  loop. See [App spec](app.md) for the DSP→UI plumbing.
 
 **Baseline parameters** (tunable, but concrete so the prototype can be built):
 
@@ -459,9 +460,9 @@ crossfade** is also in Phase 4, landing with the pink-noise source: an equal-pow
 **Audio → UI hand-off (lock-free):** the audio thread only **copies samples** into a
 **single-producer/single-consumer ring buffer** (no FFT on the audio thread). An **async
 worker** drains it, runs the windowed FFT + averaging, and publishes the finished
-magnitude frame as a **double-buffered snapshot** (atomic pointer/index swap) that the GLX
-scope reads on redraw. No locks, no allocation on either real-time path. This is the
-[App spec](app.md) Reflex data plumbing.
+magnitude frame as a **double-buffered snapshot** (atomic pointer/index swap); the editor
+forwards it up to the WebView scope via the C++→JS bridge. No locks, no allocation on
+either real-time path. This is the [App spec](app.md) DSP→UI plumbing.
 
 ## Real-time safety (non-negotiable)
 
@@ -470,7 +471,8 @@ The DSP Core runs on the audio thread. On that thread:
 - **No allocations**, no locks, no logging, no blocking calls, no file/network I/O.
 - Pre-allocate all buffers; size them on `prepareToPlay`-equivalent.
 - Move spectrum analysis and any I/O to **async workers** off the audio thread.
-- Keep the core **UI-decoupled** so it stays portable between JUCE and Reflex.
+- Keep the core **UI-decoupled** so it stays portable between the JUCE/C++ plugin and the
+  browser build's JS/WASM engine.
 
 ## Audio I/O edge cases
 

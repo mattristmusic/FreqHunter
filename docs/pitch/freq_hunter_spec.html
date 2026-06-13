@@ -217,9 +217,9 @@
     <p class="lede">Train your ears like an arcade cabinet trains your reflexes. The plugin hides an EQ boost at a secret frequency — you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower, ever-subtler targets.</p>
     <div class="badges">
       <span class="badge c">VST3 / AU / AUv3 / CLAP</span>
-      <span class="badge m">JUCE prototype → Reflex++</span>
-      <span class="badge a">GPU-native UI</span>
-      <span class="badge">C++ single stack</span>
+      <span class="badge m">JUCE prototype → JUCE + WebView</span>
+      <span class="badge a">One UI, web + plugin</span>
+      <span class="badge">C++ audio · web UI</span>
       <span class="badge a">prototype builds today · playtested · zero open questions</span>
     </div>
   </div>
@@ -321,37 +321,37 @@
   <div class="wrap">
     <span class="sec-num">04 / FULL-STACK METHODOLOGY</span>
     <h2>The Migration Path</h2>
-    <p>The JUCE prototype is real and <strong>builds from a committed CMake tree</strong> (Phase 4: VST3 / AU / Standalone) — with the spec-locked target RNG and click-free parameter smoothing already implemented. Reflex++ is explicitly modular and ships a <strong>JUCE integration path</strong>, so we don't throw anything away — we adopt Reflex incrementally. JUCE keeps owning the plugin shell and audio lifecycle; Reflex takes over the UI with a GPU-native, hot-reloadable stack.</p>
+    <p>The JUCE prototype is real and <strong>builds from a committed CMake tree</strong> (Phase 4: VST3 / AU / Standalone) — with the spec-locked target RNG and click-free parameter smoothing already implemented. JUCE ships a first-class <strong>WebBrowserComponent</strong> with a native C++↔JS bridge, so we don't throw anything away — we adopt the WebView UI incrementally. JUCE keeps owning the plugin shell and audio lifecycle; an embedded WebView takes over the UI, rendering the <strong>same HTML/Canvas/JS front-end as the free browser build</strong> — one UI codebase for web and plugin.</p>
 
     <h3>Layered stack</h3>
     <div class="stack">
-      <div class="layer j"><div class="lname">JUCE — Plugin Host Shell</div><div class="ldesc">VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle. Owns the window initially. Your existing PluginProcessor DSP lives here.</div></div>
-      <div class="layer"><div class="lname">DSP Core (C++)</div><div class="ldesc">Peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping. Real-time-safe, decoupled from UI. Portable between JUCE and a future pure-Reflex build.</div></div>
-      <div class="layer r"><div class="lname">Reflex++ GLX — Game UI</div><div class="ldesc">Spectrum scope, HUD, arcade feedback. GPU-rendered, no webview. Embedded via Reflex::System::Window inside the JUCE component.</div></div>
-      <div class="layer a"><div class="lname">Reflex++ Data — Game State</div><div class="ldesc">XP, level, streak, thresholds as introspectable PropertySets. Serializes to JSON for save/restore + plugin state persistence.</div></div>
+      <div class="layer j"><div class="lname">JUCE — Plugin Host Shell</div><div class="ldesc">VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle. Owns the window and audio. Your existing PluginProcessor DSP lives here; hosts the WebView via juce::WebBrowserComponent.</div></div>
+      <div class="layer"><div class="lname">DSP Core (C++)</div><div class="ldesc">Peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping. Real-time-safe, decoupled from UI. Portable between the JUCE/C++ plugin and the browser build's JS/WASM engine.</div></div>
+      <div class="layer r"><div class="lname">WebView — Game UI</div><div class="ldesc">Spectrum scope, HUD, arcade feedback. HTML5 canvas + JS, rendered by the OS-native WebView (WKWebView / WebView2). Assets bundled and served from a local origin — runs offline.</div></div>
+      <div class="layer a"><div class="lname">Game State (JS)</div><div class="ldesc">XP, level, streak, thresholds as a plain JS state object. Serializes to JSON for save/restore; the C++ shell does the file I/O.</div></div>
     </div>
 
-    <h3>Why Reflex++ for the UI</h3>
+    <h3>Why a WebView for the UI</h3>
     <div class="grid two">
+      <div class="card"><h4>ONE UI, TWO SURFACES</h4><ul>
+        <li>Same front-end in browser + plugin</li>
+        <li>Build the scope &amp; HUD once, not twice</li>
+        <li>The free web build IS the plugin UI</li>
+      </ul></div>
       <div class="card"><h4>HOT RELOAD</h4><ul>
-        <li>Live stylesheet editing — no recompile</li>
+        <li>Edit HTML/CSS/JS, reload — no recompile</li>
         <li>Iterate the arcade look in real time</li>
         <li>Huge during workshop / pitch week</li>
       </ul></div>
-      <div class="card"><h4>GPU UI, NO WEBVIEW</h4><ul>
-        <li>Glow, scanlines, scope = cheap on GPU</li>
-        <li>One set of state, not two</li>
-        <li>Small binaries, low memory (measure at first link)</li>
+      <div class="card"><h4>ARCADE LOOK IS NATIVE TO THE WEB</h4><ul>
+        <li>Glow/bloom/scanlines = CSS &amp; canvas one-liners</li>
+        <li>box-shadow, filter: blur(), ctx.shadowBlur</li>
+        <li>No missing-primitive workarounds</li>
       </ul></div>
-      <div class="card"><h4>DATA-DRIVEN STATE</h4><ul>
-        <li>PropertySet → JSON serialization built in</li>
-        <li>Maps cleanly to XPManager fields</li>
-        <li>Save/restore for free</li>
-      </ul></div>
-      <div class="card"><h4>ASYNC WORKERS</h4><ul>
-        <li>Spectrum analysis off the audio thread</li>
-        <li>AttachAwait ties tasks to UI lifetime</li>
-        <li>No stalls, no leaks on view destroy</li>
+      <div class="card"><h4>PLAIN-JSON STATE + ASYNC JS</h4><ul>
+        <li>JSON.stringify the game state — no marshalling</li>
+        <li>Spectrum analysis off-thread (Web Worker)</li>
+        <li>Leaderboard via fetch() — same client as web</li>
       </ul></div>
     </div>
 
@@ -359,9 +359,9 @@
     <table class="tbl">
       <tr><th>Prototype (JUCE)</th><th>Target stack</th><th>Role</th></tr>
       <tr><td>PluginProcessor</td><td>Keep in JUCE + DSP Core</td><td>Filter, audio I/O, parameter tree</td></tr>
-      <tr><td>SpectrumComponent</td><td>Reflex GLX canvas widget</td><td>Log-scale scope, click/drag guessing, glow trace</td></tr>
-      <tr><td>XPManager</td><td>Reflex Data PropertySet</td><td>XP/level/streak, thresholds, difficulty scaling</td></tr>
-      <tr><td>PluginEditor</td><td>Reflex GLX root view</td><td>HUD layout, feedback, game-state coordination</td></tr>
+      <tr><td>SpectrumComponent</td><td>HTML5 canvas scope (JS)</td><td>Log-scale scope, click/drag guessing, glow trace</td></tr>
+      <tr><td>XPManager</td><td>JS game-state object → JSON</td><td>XP/level/streak, thresholds, difficulty scaling</td></tr>
+      <tr><td>PluginEditor</td><td>WebView root document (HTML/JS)</td><td>HUD layout, feedback, game-state coordination</td></tr>
     </table>
 
     <h3>Audio source</h3>
@@ -384,23 +384,23 @@
     <h3>Persistence &amp; progression</h3>
     <p>Progression is <strong>global across instances</strong>, not per-session. XP and level live in a single user-level profile rather than baked into each plugin instance's state (the streak is heat-of-the-moment candy — it resets per session, never saved).</p>
     <div class="stack">
-      <div class="layer a"><div class="lname">v1 · Local global profile</div><div class="ldesc">One JSON profile in an app-support directory, read/written by every instance via Reflex Data PropertySet → JSON. "Your XP follows you everywhere." Reconcile on save (max-XP merge) so two open instances can't lose progress.</div></div>
-      <div class="layer r"><div class="lname">Next · Online leaderboard</div><div class="ldesc">Server + DB + API, called via System::HttpConnection inside an Async::Worker (→ JSON). Unique usernames, score submission, ranked board. Sketched below as the milestone after pitch.</div></div>
+      <div class="layer a"><div class="lname">v1 · Local global profile</div><div class="ldesc">One JSON profile in an app-support directory — the WebView UI serializes its JS game state to JSON and the C++ shell does the atomic file I/O. "Your XP follows you everywhere." Reconcile on save (max-XP merge) so two open instances can't lose progress.</div></div>
+      <div class="layer r"><div class="lname">Next · Online leaderboard</div><div class="ldesc">Server + DB + API, called from the WebView UI with fetch() (→ JSON) — the same client code as the browser build. Unique usernames, score submission, ranked board. Sketched below as the milestone after pitch.</div></div>
     </div>
 
-    <h3>Integration shape (from the Reflex JUCE tutorial)</h3>
-    <pre><code><span class="cmt">// Main.cpp — JUCEApplication boots Reflex's hot-reload machinery</span>
-Bootstrap::Global global;   <span class="cmt">// REFLEX_BOOTSTRAP_TYPE_APP defined</span>
-
-<span class="cmt">// MainComponent.cpp — embed a Reflex window in the editor, keep sizes synced</span>
-auto window = New&lt;Reflex::System::Window&gt;();
-embedAndTrackSize(window);
-
-<span class="cmt">// reflex_view_demo.cpp — return your root game view</span>
-GLX::Object&amp; CreateReflexView() {
-    return BuildFreqHunterHUD();   <span class="cmt">// scope + HUD + controls</span>
-}</code></pre>
-    <p class="dim">Reflex links as <code>ReflexTargetLibrary</code> for apps that supply their own entry point — which is exactly the case when JUCE owns <code>main</code>. The DSP pushes spectrum data to the GLX scope via a property; the scope's draw lambda reads it on redraw. (Snippet symbols come from the Reflex JUCE tutorial — the API reference confirms the library-mode JUCE path; the exact symbols get pinned against headers in the day-1 spike.)</p>
+    <h3>Integration shape (JUCE WebBrowserComponent)</h3>
+    <pre><code><span class="cmt">// PluginEditor.cpp — embed the WebView, wire the native bridge, load bundled UI</span>
+webView = std::make_unique&lt;juce::WebBrowserComponent&gt;(
+    juce::WebBrowserComponent::Options{}
+        .withNativeIntegrationEnabled()
+        .withResourceProvider(serveBundledUiAssets)      <span class="cmt">// local origin, offline</span>
+        .withNativeFunction("commitGuess", [this](auto args, auto complete) {
+            processor.onGuessCommitted(args);            <span class="cmt">// JS → C++ → DSP</span>
+            complete({});
+        }));
+addAndMakeVisible(*webView);
+webView-&gt;goToURL(juce::WebBrowserComponent::getResourceProviderRoot());</code></pre>
+    <p class="dim">The editor pushes spectrum frames + round events <em>up</em> to the WebView (emitEvent / evaluateJavascript); the canvas reads the latest frame in its requestAnimationFrame loop. UI actions call registered native functions <em>down</em> to the DSP. The same front-end drives Web Audio directly in the browser and the native bridge in the plugin — a thin transport seam is the only difference, so the scope + HUD above it are identical.</p>
   </div>
 </section>
 
@@ -409,10 +409,10 @@ GLX::Object&amp; CreateReflexView() {
     <span class="sec-num">05 / WORKSHOP ROADMAP</span>
     <h2>To Pitch — 7 Days</h2>
     <div class="timeline">
-      <div class="tl"><div class="day">DAY 1–2 · SPIKE</div><div class="what">Stand up the JUCE + Reflex integration from the tutorial ZIP. Get an empty GLX window rendering inside the existing plugin. Prove the embed + hot reload works.</div></div>
-      <div class="tl"><div class="day">DAY 2–3 · SCOPE</div><div class="what">Build the spectrum scope as a GLX canvas: log frequency axis, glowing trace, click/drag crosshair that snaps to a frequency. This is the playfield and the demo's centerpiece.</div></div>
-      <div class="tl"><div class="day">DAY 3–4 · LOOP</div><div class="what">Wire the round loop: plant target → audition → commit → octave-distance scoring → reveal. Hook XP/level/streak as a Reflex Data PropertySet.</div></div>
-      <div class="tl"><div class="day">DAY 4–5 · JUICE</div><div class="what">Layer the arcade feel: scanlines, bloom on perfect, screen-shake, combo counter, level-up banner, chimes + buzzer. Live-tune via stylesheet hot reload.</div></div>
+      <div class="tl"><div class="day">DAY 1–2 · SPIKE</div><div class="what">Embed a juce::WebBrowserComponent in the existing plugin editor; load a bundled index.html from a local origin and prove the C++↔JS bridge both ways. Prove the embed + hot reload works.</div></div>
+      <div class="tl"><div class="day">DAY 2–3 · SCOPE</div><div class="what">Build the spectrum scope as an HTML5 canvas: log frequency axis, glowing trace, click/drag crosshair that snaps to a frequency. The playfield, the demo's centerpiece, and the seed of the shared browser-build UI.</div></div>
+      <div class="tl"><div class="day">DAY 3–4 · LOOP</div><div class="what">Wire the round loop: plant target → audition → commit → octave-distance scoring → reveal. Hold XP/level/streak as JS game state, serialized to JSON.</div></div>
+      <div class="tl"><div class="day">DAY 4–5 · JUICE</div><div class="what">Layer the arcade feel: scanlines, bloom on perfect, screen-shake, combo counter, level-up banner, chimes + buzzer. Live-tune via CSS/JS hot reload.</div></div>
       <div class="tl"><div class="day">DAY 5–6 · DIFFICULTY</div><div class="what">Implement the 20-level Q/gain interpolation and exponential XP wall. Sanity-check the early-level feel so the pitch demo lands as fun, not frustrating.</div></div>
       <div class="tl"><div class="day">DAY 6–7 · POLISH + REHEARSE</div><div class="what">Tighten the first 3 levels for a clean 90-second live play-through. Prepare fallbacks (recorded clip) in case the live build misbehaves on the pitch machine.</div></div>
     </div>
@@ -425,7 +425,7 @@ GLX::Object&amp; CreateReflexView() {
     <h2>Going Online</h2>
     <p>The global leaderboard turns the plugin into a product with a backend. It's scoped <strong>after</strong> pitch week — the local global profile demos the progression story on its own. Here's the architecture so it's clearly thought through, not hand-waved.</p>
     <div class="stack">
-      <div class="layer"><div class="lname">Client — Reflex Async + System</div><div class="ldesc">System::HttpConnection (Create → Request) for submit + fetch, run inside an Async::Worker so network I/O stays off the UI thread; responses parsed via Data::DecodePropertySet(kJSON). AttachAwait ties the worker's completion to UI lifetime so a closed view never fires a stale callback.</div></div>
+      <div class="layer"><div class="lname">Client — WebView UI (JS)</div><div class="ldesc">The WebView UI submits + fetches with the browser fetch() API (async by nature); responses parse with JSON.parse. Same front-end as the free browser build, so the leaderboard client is written once and reused. An AbortController ties a pending request to view lifetime so a closed view never acts on a stale response.</div></div>
       <div class="layer r"><div class="lname">API + Service</div><div class="ldesc">Hosted endpoint for score submit and ranked reads. Owns username uniqueness and rate limiting.</div></div>
       <div class="layer a"><div class="lname">Database</div><div class="ldesc">Scores, usernames, timestamps. Ranked queries for the board.</div></div>
     </div>
@@ -499,7 +499,7 @@ GLX::Object&amp; CreateReflexView() {
     <div class="decided"><span class="tick">LOCKED</span><b>Streak rule —</b> any non-MISS tier counts (CLOSE keeps a streak alive); flat 1.5× from the arming round. (June 2026 playtest.)</div>
     <div class="decided"><span class="tick">LOCKED</span><b>Q direction —</b> ascending with level (0.5 → 5.0, wide → narrow), as the prototype built it. (Owner decision, June 2026.)</div>
     <div class="decided"><span class="tick">LOCKED</span><b>Business model —</b> web-free / plugin-paid: a free, limited browser BOOST build is the funnel; the one-time-purchase plugin unlocks the full game + DAW insert + additional modes (flagship CUT) + cosmetics; the leaderboard stays free, email-gated to compete. (Revised June 2026 — supersedes the prior free-plugin model.)</div>
-    <div class="decided"><span class="tick">LOCKED</span><b>Reflex licensing —</b> terms for plugin distribution confirmed directly with the Reflex team. (June 2026.)</div>
+    <div class="decided"><span class="tick">LOCKED</span><b>UI stack —</b> JUCE + an embedded WebView running the same HTML/Canvas/JS front-end as the free browser build — one UI codebase for web and plugin, offline-capable, no third-party UI-runtime license. (June 2026.)</div>
   </div>
 </section>
 
