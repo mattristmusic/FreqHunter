@@ -21,7 +21,7 @@ the game screen. This doc captures the tokens and rules; layouts live in the
 
 ### Token export format (Figma → Reflex GLX) — defined
 
-The contract below was pinned against the Reflex++ API reference (`Reflex++.pdf`,
+The contract below was pinned against the Reflex++ API reference (`Reflex++.html`,
 stylesheet chapter, June 2026). It is what the
 [roadmap's day-4 "live-tune via stylesheet hot reload"](../roadmap.md#to-pitch--7-days)
 runs on.
