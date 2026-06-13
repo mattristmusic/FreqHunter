@@ -148,8 +148,8 @@ offline in the plugin and online in the browser build.)
 
 Feedback is core to the feel (see [UX spec](../specs/ux.md) for when each fires).
 The numbers below are the **as-signed-off baseline mined from the June 2026 playtest
-harness** (`docs/playtests/freqhunter-ux.html`) — the feel players approved — promoted
-here as the canonical motion tokens. All are hot-reload tunables ([token
+harness** (now the shipping free build, [`site/index.html`](../../site/index.html)) — the
+feel players approved — promoted here as the canonical motion tokens. All are hot-reload tunables ([token
 contract](#token-export-format-figma--css--defined)); tune live, then update
 this table.
 

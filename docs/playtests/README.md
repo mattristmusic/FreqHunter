@@ -69,9 +69,19 @@ as a sanity check on it before it's frozen into C++.
 
 ## Contents
 
-| Path | What it is |
-| --- | --- |
-| [`freqhunter-ux.html`](freqhunter-ux.html) | The in-round loop — hide / listen / guess / score — playing the **locked rules** (the five feel questions signed off June 2026; toggle panel removed) **plus the second-pass refinements**: health bar + GAME OVER, auto-advance, sub roll-off. Moved here from the prototype. |
+> **The in-round loop rig graduated.** `freqhunter-ux.html` — the hide / listen / guess /
+> score harness that settled the feel questions — was **promoted into the shipping free
+> browser build** at [`site/index.html`](../../site/index.html) (June 2026 web
+> consolidation): it's now the landing page's playable centerpiece, so the throwaway copy
+> here was retired rather than left to diverge. The standalone harness lives in git history
+> if a feel question is ever reopened; to probe a *new* one, branch a fresh rig from
+> `site/index.html` per the conventions below. This directory remains the **record of the
+> playtest decisions** (the tables above).
+>
+> ⚠️ **Overlap to resolve:** the same locked loop was *also* rebuilt as the shared
+> browser+plugin front-end in [`web/`](../../web/) (the JUCE WebView UI and the free browser
+> build, one codebase). `site/index.html` and `web/` currently duplicate the browser game —
+> consolidating them (site embeds/links `web/`) is open follow-up.
 
 ## The iteration loop
 
