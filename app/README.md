@@ -109,6 +109,13 @@ What the spec contract requires and where this tree stands:
 
 ## Known rough edges (open)
 
+- **The WebView UI is the standalone browser game (Web Audio), not yet wired to the DSP.**
+  The editor bundles + serves [`web/index.html`](../web/README.md) — the canonical free
+  browser build — but that game runs its **own** Web Audio carrier, so in the plugin it
+  doesn't route through `GamifiedEQAudioProcessor`. The editor's `fhControl`/`fhSpectrum`
+  bridge + the analysis ring are built but **dormant** (nothing in the served game calls
+  them). Re-integrating (point the game's audio/scope at the C++ DSP via the bridge, or give
+  the plugin its own thin UI over the shared rules) is the open follow-up.
 - **WebView swap unverified by a real build** — the C++↔JS bridge follows the JUCE 8
   `juce_gui_extra` API but hasn't been compiled here; pin any drift on the first CI build
   (esp. `WebBrowserComponent::Options` method names and the `initialisationData`/event API).
