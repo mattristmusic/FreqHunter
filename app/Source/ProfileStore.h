@@ -26,6 +26,13 @@ public:
     // (unwritable target, or the on-disk profile is from a newer app version).
     bool save (const freqhunter::ProfileData& current);
 
+    // JSON adapters for the WebView UI (app.md schema). loadProfileJson() is
+    // handed to the front-end at startup (initialisationData); saveProfileJson()
+    // takes the UI's snapshot and runs it through save() (read-merge-write), so
+    // on-disk lifetime counters survive even though the UI only sends progress.
+    juce::String loadProfileJson();
+    bool saveProfileJson (const juce::String& json);
+
     const juce::File& getFile() const noexcept   { return file; }
 
 private:

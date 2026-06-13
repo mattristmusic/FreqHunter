@@ -10,13 +10,15 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 
 > ⚠️ **Current state: JUCE plugin in development + spec.** The repository contains the
 > active **JUCE plugin tree** under [`app/`](app/) — `GamifiedEQAudioProcessor`,
-> `XPManager`, `SpectrumComponent`, `GamifiedEQAudioProcessorEditor` (promoted from the
-> Phase 4 prototype). It has a **committed CMake build** (fetches JUCE; VST3/AU/Standalone
-> — see [Development workflow](#development-workflow)). Its **UI is still the JUCE-native
-> prototype UI** (`JUCE_WEB_BROWSER=0`); the **hybrid JUCE + WebView target stack and most
-> documented systems are still spec-only**, and swapping the UI to the shared WebView
-> front-end is the next migration step. Before referencing a class as "present," check
-> whether it actually exists in `app/` or is still a spec name.
+> `GamifiedEQAudioProcessorEditor`, `ProfileStore`, `GameLogic.h` (promoted from the Phase 4
+> prototype). It has a **committed CMake build** (fetches JUCE; VST3/AU/Standalone — see
+> [Development workflow](#development-workflow)). The **UI has been swapped to the embedded
+> WebView** (`JUCE_WEB_BROWSER=1`): the editor hosts a `juce::WebBrowserComponent` running
+> the shared HTML/Canvas/JS front-end in [`web/`](web/) — the **same UI as the free browser
+> build**. ⚠️ This WebView swap is a **first cut, not yet verified by a real plugin build**
+> (needs JUCE + WebKitGTK/WebView2; CI is the first compile) — the C++ bridge may need
+> pinning against the JUCE 8 API. Before referencing a class as "present," check whether it
+> actually exists in `app/` or `web/`, or is still a spec name.
 
 ### Repository contents
 
@@ -24,7 +26,8 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | --- | --- |
 | `README.md` | Entry point: pitch, status, and links into the docs. |
 | `CLAUDE.md` | This file. |
-| `app/` | **The active JUCE plugin tree** (promoted from the Phase 4 prototype): `GamifiedEQAudioProcessor`, `XPManager`, `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`. **Builds via CMake** (VST3/AU/Standalone). Carries the frozen **rngVersion-1 seeded target draw** and the Speed Run scoring baselines in `Source/GameLogic.h` (mirrored by `server/`), plus the pink-noise source. UI is still JUCE-native (`JUCE_WEB_BROWSER=0`) pending the WebView migration. See [`app/README.md`](app/README.md). |
+| `app/` | **The active JUCE plugin tree** (promoted from the Phase 4 prototype): `GamifiedEQAudioProcessor` (DSP + analyzer), `GamifiedEQAudioProcessorEditor` (hosts the WebView UI + the JS↔C++ bridge), `ProfileStore`, `GameLogic.h`. **Builds via CMake** (VST3/AU/Standalone; `JUCE_WEB_BROWSER=1`, bundles `web/` as binary data). Carries the frozen **rngVersion-1 seeded target draw** and the Speed Run scoring baselines in `Source/GameLogic.h` (mirrored by `server/` and `web/`), plus the pink-noise source. See [`app/README.md`](app/README.md). |
+| `web/` | **The shared UI front-end** (`docs/specs/web.md` browser build **and** the plugin's WebView UI — one codebase). HTML/Canvas/JS, no build step: round engine + scope + HUD over a **transport seam** (Web Audio in the browser, the JUCE DSP bridge in the plugin). `src/logic/` is the frozen game logic, a JS mirror of `GameLogic.h` **pinned against the same `rng-v1.json` fixtures** as the C++/server (`web/test/parity.test.mjs`) — this is what keeps plugin and web gameplay synchronous. Holds the implemented `styles/tokens.css`. See [`web/README.md`](web/README.md). |
 | `server/` | **Online-leaderboard backend (v1 reference implementation** of [`docs/specs/server-database.md`](docs/specs/server-database.md)**).** Node/TypeScript REST service + Postgres migrations: daily seed, run submission with server-side recompute, daily/all-time peak boards. Its recompute mirrors the prototype's `GameLogic.h`, pinned by the shared fixtures in `server/test/fixtures/rng-v1.json` — **never edit those fixtures; a draw change is an rngVersion bump.** See [`server/README.md`](server/README.md). |
 | `site/` | **Marketing landing site** (v1 of [`docs/specs/web.md`](docs/specs/web.md)): hand-written static HTML, inline CSS, no build step. Pre-release CTA (mailing-list signup, placeholder form action) + privacy page. Deploy = copy the directory to any static host. See [`site/README.md`](site/README.md). |
 | `docs/README.md` | Docs index / table of contents. |
@@ -135,12 +138,15 @@ cmake --build build
 ```
 
 Artifacts: `build/FreqHunter_artefacts/Release/` — VST3 (all platforms), AU (macOS),
-Standalone. Linux needs the usual JUCE dev packages (see
-[`app/README.md`](app/README.md#building)). `build/` is git-ignored.
+Standalone. The build bundles [`web/`](web/) as binary data (the WebView UI) and uses
+`JUCE_WEB_BROWSER=1`, so **Linux also needs WebKitGTK** (`libwebkit2gtk-4.1-dev libgtk-3-dev`)
+on top of the usual JUCE dev packages (see [`app/README.md`](app/README.md#building)).
+`build/` is git-ignored.
 **Tests:** `ctest --test-dir build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp`
-pins `Source/GameLogic.h` against the [golden tables](docs/specs/golden-tables.md));
-CI (`.github/workflows/build.yml`) builds + tests `app/` on every push/PR. The UI is still
-JUCE-native (`JUCE_WEB_BROWSER=0`); the next migration step is the WebView UI swap.
+pins `Source/GameLogic.h` against the [golden tables](docs/specs/golden-tables.md)); the
+shared web logic is pinned by `node web/test/parity.test.mjs` (the synchrony gate). CI
+(`.github/workflows/build.yml`) builds + tests `app/`, runs the `web` parity gate, and the
+`server` suite on every push/PR.
 
 - Keep the **DSP Core real-time-safe**: no allocations, locks, logging, or blocking calls
   on the audio thread. Move spectrum analysis and any I/O to async workers off the audio thread.
@@ -162,10 +168,12 @@ JUCE-native (`JUCE_WEB_BROWSER=0`); the next migration step is the WebView UI sw
   **fixed, hand-tuned 20-level difficulty curve** — runtime adaptive difficulty (DDA) was
   considered and dropped. Don't reintroduce it or pull future systems into v1 without asking.
 - **Don't invent project structure.** The active JUCE plugin tree is `app/` (builds via
-  CMake), but the WebView UI front-end does **not** exist yet. Verify what's actually in
-  `app/` before referencing a class — the real names are
-  `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor` / `XPManager` / `SpectrumComponent`
-  (the spec's `PluginProcessor` / `PluginEditor` are the conceptual roles, and the file names).
+  CMake) and the shared WebView UI front-end is `web/`. Verify what's actually in `app/` /
+  `web/` before referencing a symbol — the C++ classes are now
+  `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor` / `ProfileStore` (the
+  JUCE-native `XPManager` / `SpectrumComponent` were **removed** in the WebView swap; the
+  spec's `PluginProcessor` / `PluginEditor` are the conceptual roles + the file names). The
+  UI/game-flow now lives in `web/src` (round engine, scope, HUD, transport).
 - **Respect "locked" vs. "open" decisions** in the spec. Don't resolve open questions
   unilaterally — ask the user.
 - **Keep this file current.** When code, a build system, or tooling is added, update the

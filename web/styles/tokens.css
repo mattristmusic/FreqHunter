@@ -7,9 +7,9 @@
  * Figma styles 1:1.
  *
  * One file, two surfaces: the same CSS styles the free browser build and the
- * plugin's WebView UI (JUCE + embedded WebView). It currently lives in
- * docs/design/ (no app UI tree exists yet); it moves to the shared UI asset
- * bundle, unchanged, when that tree is stood up.
+ * plugin's WebView UI (JUCE + embedded WebView). It lives here in the shared UI
+ * asset bundle (web/styles/), @import-ed by web/index.html and bundled into the
+ * plugin by app/'s CMake.
  *
  * Palette (hex join keys — see design-system.md → Palette):
  *   bg      #070612   near-black field

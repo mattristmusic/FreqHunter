@@ -13,11 +13,11 @@
 ## ⚠️ Project status
 
 **Plugin in development + spec.** The active **JUCE plugin tree** lives under
-[`app/`](app/) (promoted from the Phase 4 prototype — see the [app README](app/README.md)).
-It **builds via CMake** (VST3 / AU / Standalone). Its UI is still JUCE-native; the
-**hybrid JUCE + WebView target stack and most systems are still spec-only**, and swapping
-the UI to the shared WebView front-end is the next migration step. The docs below define
-the product it's growing into.
+[`app/`](app/) (promoted from the Phase 4 prototype — see the [app README](app/README.md))
+and **builds via CMake** (VST3 / AU / Standalone). Its UI is now the **embedded WebView**
+running the shared HTML/Canvas/JS front-end in [`web/`](web/) — the **same UI as the free
+browser build** (a first cut; pending first real plugin build). Most other documented
+systems are still spec-only. The docs below define the product it's growing into.
 
 ## The loop
 

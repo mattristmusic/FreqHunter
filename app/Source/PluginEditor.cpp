@@ -1,218 +1,190 @@
-#include "PluginProcessor.h"
 #include "PluginEditor.h"
-#include "XPManager.h"
+#include "BinaryData.h"
 #include <cmath>
-#include "SpectrumComponent.h"
+#include <cstring>
+
+namespace
+{
+    constexpr const char* kControlEvent  = "fhControl";
+    constexpr const char* kSpectrumEvent = "fhSpectrum";
+}
 
 GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioProcessor& p)
-    : AudioProcessorEditor(p), processor(p)
+    : AudioProcessorEditor (&p), processor (p)
 {
-    // Global progression: restore the saved profile before anything reads the
-    // level (app.md -> persistence; progression is global, not per-session).
-    profile = profileStore.load();
-    xpManager.restoreState (profile.bank.level, profile.bank.xpIntoLevel);
+    fftTime.assign ((size_t) kFftSize, 0.0f);
+    fftWork.assign ((size_t) kFftSize * 2, 0.0f);
+    displayDb.assign ((size_t) kDisplayBins, kDbFloor);
 
-    // Spectrum component
-    spectrumComponent = std::make_unique<SpectrumComponent>();
-    addAndMakeVisible(spectrumComponent.get());
+    using Options = juce::WebBrowserComponent::Options;
+    webView = std::make_unique<juce::WebBrowserComponent> (
+        Options{}
+            .withNativeIntegrationEnabled()
+            .withResourceProvider ([this] (const auto& url) { return provideResource (url); })
+            // Startup data the UI reads from window.__JUCE__.initialisationData.
+            .withInitialisationData ("sampleRate", processor.getCurrentSampleRate())
+            .withInitialisationData ("fftSize",    kFftSize)
+            .withInitialisationData ("profile",    profileStore.loadProfileJson())
+            // JS -> C++ control (one channel, dispatched by cmd in handleControlEvent).
+            .withEventListener (kControlEvent,
+                                [this] (const juce::var& v) { handleControlEvent (v); }));
 
-    // Feedback label
-    feedbackLabel.setText("", juce::dontSendNotification);
-    addAndMakeVisible(feedbackLabel);
+    addAndMakeVisible (*webView);
+    webView->goToURL (webView->getResourceProviderRoot());
 
-    // XPManager component
-    addAndMakeVisible(xpManager);
+    setResizable (true, true);
+    setResizeLimits (640, 420, 1920, 1200);
+    setSize (900, 600);
 
-    // Apply a level's difficulty (Q, boost gain, scope display) to the processor + UI.
-    // Reused as the level-up callback *and* called once at startup to initialise the
-    // (possibly profile-restored) starting level — the callback never fires for it.
-    auto applyDifficultyForLevel = [this](int newLevel, float newBoostGain)
-    {
-        // Clamp level between 1 and 20
-        int levelClamped = freqhunter::clampLevel(newLevel);
-
-        // Q from 0.5 at level 1 to 5.0 at level 20
-        // (locked ascending Q direction — docs/specs/dsp.md → level mapping).
-        currentQ = freqhunter::qForLevel(levelClamped);
-        currentGain = newBoostGain;
-        processor.setBoostParameters(processor.targetFrequency, currentQ, currentGain);
-
-        // Update SpectrumComponent's peak gain and margin
-        spectrumComponent->setPeakGainDB(newBoostGain);
-        float newMargin = 1.0f - (levelClamped - 1) * ((1.0f - 0.3f) / 19.0f);
-        spectrumComponent->setDifficultyMargin(newMargin);
-    };
-    xpManager.onLevelUp = [this, applyDifficultyForLevel](int newLevel, float newBoostGain)
-    {
-        applyDifficultyForLevel(newLevel, newBoostGain);
-        // Level-up is a save point (app.md -> persistence).
-        syncProfileFromGame();
-        saveProfile();
-    };
-
-    // SpectrumComponent guess callback: scoring, streak & XP (rules in GameLogic.h)
-    spectrumComponent->onGuessSubmitted = [this](double guess)
-    {
-        using namespace freqhunter;
-
-        const double target = processor.targetFrequency;
-        const Tier tier = tierForDistance (octaveDistance (guess, target));
-
-        streak.update (tier);
-        const int xpAward = awardedXp (tier, streak);
-
-        const juce::String streakSuffix =
-            streak.armed() ? " (Streak: " + juce::String (streak.count) + ", x1.5 bonus)" : "";
-
-        switch (tier)
-        {
-            case Tier::perfect:
-                feedbackLabel.setText ("Perfect!" + streakSuffix, juce::dontSendNotification);
-                spectrumComponent->flashBell (juce::Colours::green);
-                break;
-            case Tier::good:
-                feedbackLabel.setText ("Good" + streakSuffix, juce::dontSendNotification);
-                spectrumComponent->flashBell (juce::Colours::blue);
-                break;
-            case Tier::close:
-                feedbackLabel.setText ("Close" + streakSuffix, juce::dontSendNotification);
-                spectrumComponent->flashBell (juce::Colours::orange);
-                break;
-            case Tier::miss:
-                feedbackLabel.setText ("Miss", juce::dontSendNotification);
-                spectrumComponent->flashBell (juce::Colours::red);
-                break;
-        }
-        spectrumComponent->revealTargetFrequency (processor.targetFrequency);
-
-        xpManager.addXP (xpAward);   // may fire onLevelUp (which saves)
-
-        // Keep the on-screen score and streak readouts in sync (score floored at 0).
-        score = juce::jmax (0, score + xpAward);
-        scoreLabel.setText ("Score: " + juce::String (score), juce::dontSendNotification);
-        streakLabel.setText ("Streak: " + juce::String (streak.count), juce::dontSendNotification);
-
-        // Lifetime stats + the every-N-rounds save point (app.md -> persistence).
-        syncProfileFromGame();
-        profile.lifetime.totalXpEarned += std::max (0, xpAward);
-        profile.lifetime.roundsPlayed  += 1;
-        profile.lifetime.bestStreak     = std::max (profile.lifetime.bestStreak, streak.count);
-        profile.lifetime.tierCounts[(int) tier] += 1;
-        if (++roundsSinceSave >= 10)
-            saveProfile();
-
-        // Generate a new target frequency and update the EQ filter (smoothed apply).
-        processor.targetFrequency = generateNewTargetFrequency();
-        processor.setBoostParameters(processor.targetFrequency, currentQ, currentGain);
-        targetFrequencyLabel.setText("Target: " + juce::String(processor.targetFrequency, 2) + " Hz",
-                                     juce::dontSendNotification);
-    };
-
-    // Score & streak labels
-    scoreLabel.setText("Score: 0", juce::dontSendNotification);
-    addAndMakeVisible(scoreLabel);
-
-    streakLabel.setText("Streak: 0", juce::dontSendNotification);
-    addAndMakeVisible(streakLabel);
-
-    // Target frequency label
-    targetFrequencyLabel.setText("Target: 1000 Hz", juce::dontSendNotification);
-    addAndMakeVisible(targetFrequencyLabel);
-
-    // Bypass button (in-game A/B — the processor ramps the wet mix, click-free)
-    bypassButton.setToggleState(false, juce::dontSendNotification);
-    bypassButton.setButtonText("Bypass");
-    bypassButton.onClick = [this]
-    {
-        processor.setBoostActive(!bypassButton.getToggleState());
-    };
-    addAndMakeVisible(bypassButton);
-
-    // Source select (dsp.md -> audio source): pink noise replaces the host carrier
-    // (the forced bed for v1 ranked play). Orthogonal to Bypass A/B above.
-    pinkNoiseButton.setToggleState(false, juce::dontSendNotification);
-    pinkNoiseButton.onClick = [this]
-    {
-        processor.setPinkNoiseActive(pinkNoiseButton.getToggleState());
-    };
-    addAndMakeVisible(pinkNoiseButton);
-
-    // Temporary "Next Level" debug button
-    nextLevelButton.setButtonText("Next Level");
-    nextLevelButton.onClick = [this]
-    {
-        // Force a level-up by adding enough XP (assumes 1000 XP threshold).
-        xpManager.addXP(1000);
-    };
-    addAndMakeVisible(nextLevelButton);
-
-    // Initialize target frequency
-    processor.targetFrequency = generateNewTargetFrequency();
-    targetFrequencyLabel.setText("Target: " + juce::String(processor.targetFrequency, 2) + " Hz",
-                                 juce::dontSendNotification);
-
-    // Initialise the starting level's difficulty up front (the level-up callback only
-    // fires *after* a level change, never for the starting level). This also sends the
-    // initial (target, Q, gain) parameter set to the processor.
-    applyDifficultyForLevel(xpManager.getCurrentLevel(), xpManager.getCurrentBoostGain());
-
-    setSize(600, 400);
+    startTimerHz (30);   // spectrum frame rate
 }
 
 GamifiedEQAudioProcessorEditor::~GamifiedEQAudioProcessorEditor()
 {
-    // Editor close is a save point (app.md -> persistence).
-    syncProfileFromGame();
-    saveProfile();
+    stopTimer();
 }
 
-void GamifiedEQAudioProcessorEditor::syncProfileFromGame()
+void GamifiedEQAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    profile.bank.level       = xpManager.getCurrentLevel();
-    profile.bank.xpIntoLevel = xpManager.getCurrentXP();
-}
-
-void GamifiedEQAudioProcessorEditor::saveProfile()
-{
-    profileStore.save (profile);
-    roundsSinceSave = 0;
-}
-
-void GamifiedEQAudioProcessorEditor::paint(juce::Graphics& g)
-{
-    auto bounds = getLocalBounds().toFloat();
-    g.fillAll(juce::Colours::darkgrey);
-    g.setColour(juce::Colours::black);
-    g.fillRoundedRectangle(bounds, 10.0f);
-    g.setFont(juce::Font(bounds.getHeight() * 0.05f, juce::Font::bold));
+    g.fillAll (juce::Colour (0xff070612));   // bg; the WebView covers it once loaded
 }
 
 void GamifiedEQAudioProcessorEditor::resized()
 {
-    // Three sections: top (Spectrum), middle (labels/buttons), bottom (XP bar)
-    auto area = getLocalBounds().reduced(10);
+    if (webView != nullptr)
+        webView->setBounds (getLocalBounds());
+}
 
-    // 1) Spectrum (top 50%)
-    auto spectrumHeight = proportionOfHeight(0.5f);
-    spectrumComponent->setBounds(area.removeFromTop(spectrumHeight));
+//==============================================================================
+// C++ -> JS: window + FFT the latest audio off the audio thread, log-bin onto
+// the shared display grid, and push the frame. Mirrors web rebinLinearToLog().
 
-    // 3) XP bar (bottom 40 px)
-    const int xpBarHeight = 40;
-    xpManager.setBounds(area.removeFromBottom(xpBarHeight));
+void GamifiedEQAudioProcessorEditor::timerCallback()
+{
+    if (webView == nullptr)
+        return;
 
-    // 2) Middle area for labels on left, buttons on right
-    auto middleArea = area;
-    auto leftArea = middleArea.removeFromLeft(middleArea.getWidth() / 2);
-    const int labelHeight = 30;
-    scoreLabel.setBounds(leftArea.removeFromTop(labelHeight));
-    streakLabel.setBounds(leftArea.removeFromTop(labelHeight));
-    feedbackLabel.setBounds(leftArea.removeFromTop(labelHeight));
+    processor.copyLatestAnalysisSamples (fftTime.data(), kFftSize);
 
-    const int buttonHeight = 30;
-    bypassButton.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
-    pinkNoiseButton.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
-    nextLevelButton.setBounds(middleArea.removeFromTop(buttonHeight).reduced(0, 2));
+    window.multiplyWithWindowingTable (fftTime.data(), (size_t) kFftSize);
+    std::fill (fftWork.begin(), fftWork.end(), 0.0f);
+    std::memcpy (fftWork.data(), fftTime.data(), sizeof (float) * (size_t) kFftSize);
+    fft.performFrequencyOnlyForwardTransform (fftWork.data());   // |X[k]| in [0 .. N/2]
 
-    // Place target frequency label in top-left corner (optional)
-    targetFrequencyLabel.setBounds(10, 10, 150, 30);
+    const double sr        = processor.getCurrentSampleRate();
+    const double hzPerBin  = sr / (double) kFftSize;
+    const int    halfBins  = kFftSize / 2;
+    const double logMin    = std::log2 ((double) kDisplayFMin);
+    const double logMax    = std::log2 ((double) kDisplayFMax);
+    const float  magScale  = 2.0f / (float) kFftSize;            // ~ full-scale normalisation
+
+    for (int i = 0; i < kDisplayBins; ++i)
+    {
+        const double t0 = (double) i / (double) kDisplayBins;
+        const double t1 = (double) (i + 1) / (double) kDisplayBins;
+        const double f0 = std::exp2 (logMin + t0 * (logMax - logMin));
+        const double f1 = std::exp2 (logMin + t1 * (logMax - logMin));
+
+        int lo = (int) std::floor (f0 / hzPerBin);
+        int hi = (int) std::ceil  (f1 / hzPerBin);
+        lo = juce::jlimit (0, halfBins - 1, lo);
+        hi = juce::jlimit (lo + 1, halfBins, hi);
+
+        double sum = 0.0;
+        for (int b = lo; b < hi; ++b)
+            sum += fftWork[(size_t) b];
+        const float mag = (float) (sum / (double) (hi - lo)) * magScale;
+
+        displayDb[(size_t) i] = mag > 1.0e-6f
+            ? juce::jmax (kDbFloor, juce::Decibels::gainToDecibels (mag))
+            : kDbFloor;
+    }
+
+    juce::Array<juce::var> arr;
+    arr.ensureStorageAllocated (kDisplayBins);
+    for (float db : displayDb)
+        arr.add (db);
+
+    auto* obj = new juce::DynamicObject();
+    obj->setProperty ("db", juce::var (std::move (arr)));
+    webView->emitEventIfBrowserIsVisible (kSpectrumEvent, juce::var (obj));
+}
+
+//==============================================================================
+// JS -> C++: one event channel, dispatched by cmd. The UI draws the target and
+// computes (Q, gain); the DSP just executes the filter (app.md control contract).
+
+void GamifiedEQAudioProcessorEditor::handleControlEvent (const juce::var& payload)
+{
+    const juce::String cmd = payload.getProperty ("cmd", {}).toString();
+
+    if (cmd == "setBoost")
+    {
+        processor.setBoostParameters ((double) payload.getProperty ("targetHz", 1000.0),
+                                      (float)  (double) payload.getProperty ("q", 0.5),
+                                      (float)  (double) payload.getProperty ("gainDb", 18.0));
+    }
+    else if (cmd == "setBoostActive")
+    {
+        processor.setBoostActive ((bool) payload.getProperty ("on", true));
+    }
+    else if (cmd == "setSource")
+    {
+        processor.setPinkNoiseActive (payload.getProperty ("kind", "insert").toString() == "pink");
+    }
+    else if (cmd == "setPinkTrim")
+    {
+        processor.setPinkNoiseTrimDb ((float) (double) payload.getProperty ("db", -18.0));
+    }
+    else if (cmd == "saveProfile")
+    {
+        profileStore.saveProfileJson (payload.getProperty ("json", {}).toString());
+    }
+}
+
+//==============================================================================
+// Resource provider: serve the bundled web UI from BinaryData.
+//
+// juce_add_binary_data flattens the tree to basenames, so we match the request's
+// last path segment against BinaryData::originalFilenames (basenames are unique
+// across web/). ES module imports resolve to absolute paths; stripping to the
+// basename serves the right file regardless of the flattening.
+
+std::optional<juce::WebBrowserComponent::Resource>
+GamifiedEQAudioProcessorEditor::provideResource (const juce::String& path) const
+{
+    juce::String name = path.fromLastOccurrenceOf ("/", false, false);
+    if (name.isEmpty())              // root request -> the entry document
+        name = "index.html";
+    name = name.upToFirstOccurrenceOf ("?", false, false);   // drop any query
+
+    for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+    {
+        if (juce::String (BinaryData::originalFilenames[i]) == name)
+        {
+            int size = 0;
+            if (const char* data = BinaryData::getNamedResource (BinaryData::namedResourceList[i], size))
+            {
+                std::vector<std::byte> bytes ((size_t) size);
+                std::memcpy (bytes.data(), data, (size_t) size);
+                return juce::WebBrowserComponent::Resource {
+                    std::move (bytes),
+                    juce::String (mimeForExtension (name.fromLastOccurrenceOf (".", false, false))) };
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+const char* GamifiedEQAudioProcessorEditor::mimeForExtension (const juce::String& ext)
+{
+    const auto e = ext.toLowerCase();
+    if (e == "html") return "text/html";
+    if (e == "css")  return "text/css";
+    if (e == "mjs" || e == "js") return "text/javascript";   // ES modules need a JS mime
+    if (e == "json") return "application/json";
+    if (e == "svg")  return "image/svg+xml";
+    if (e == "woff2") return "font/woff2";
+    if (e == "ttf")  return "font/ttf";
+    return "application/octet-stream";
 }

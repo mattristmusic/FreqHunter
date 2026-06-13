@@ -1,12 +1,17 @@
 # app/ — FreqHunter plugin (in development)
 
 > **The active JUCE plugin tree** — promoted from the Phase 4 prototype, now the trunk
-> v1 grows on. JUCE owns the plugin shell, audio, and parameter tree; the DSP, game logic,
-> persistence, and pink-noise source are the keepers. The **UI is still the JUCE-native
-> prototype UI** (`SpectrumComponent` + `PluginEditor`, `JUCE_WEB_BROWSER=0`); the locked
-> target stack is **JUCE + an embedded WebView** running the same HTML/Canvas/JS front-end
-> as the free [browser build](../docs/specs/web.md) — swapping the UI is the next migration
-> step (see [How it maps to the target stack](#how-it-maps-to-the-target-stack)).
+> v1 grows on. JUCE owns the plugin shell, audio, parameter tree, and persistence; the DSP,
+> game logic, profile store, and pink-noise source are the keepers. The **UI has been
+> swapped to an embedded WebView** (`JUCE_WEB_BROWSER=1`): the editor hosts a
+> `juce::WebBrowserComponent` running the shared HTML/Canvas/JS front-end in
+> [`web/`](../web/) — the **same UI as the free [browser build](../docs/specs/web.md)** —
+> bundled as binary data and served from a local origin (offline). The JUCE-native
+> `SpectrumComponent`/`XPManager` UI was removed.
+>
+> ⚠️ **The WebView swap is a first cut, not yet verified by a real plugin build** (needs
+> JUCE + WebKitGTK/WebView2; can't compile in this environment — CI is the first compile).
+> The C++↔JS bridge follows the JUCE 8 `juce_gui_extra` API and may need pinning there.
 
 ## Building
 
@@ -31,40 +36,37 @@ pins the JUCE-free `Source/GameLogic.h` against the
 
 ## The classes (as built)
 
-> These came from the prototype — an experiment to prove the loop is fun. The **DSP, game
-> logic, and persistence are committed direction**; the **UI classes are slated to be
-> replaced** by the WebView HTML/Canvas/JS front-end (see
-> [the target-stack mapping](#how-it-maps-to-the-target-stack)).
-
-The spec uses the conceptual names `PluginProcessor` / `PluginEditor`; in the code these
-are the **file names**, and the classes are named as below.
+C++ now owns the shell, audio, and persistence; the UI/game-flow moved to the WebView
+front-end in [`web/`](../web/). The spec uses the conceptual names `PluginProcessor` /
+`PluginEditor`; in the code these are the **file names**, and the classes are named below.
 
 | File | Class | What it does |
 | --- | --- | --- |
-| `PluginProcessor.{h,cpp}` | **`GamifiedEQAudioProcessor`** | JUCE `AudioProcessor`. Runs a `dsp::ProcessorChain<peaking IIR filter, Limiter>`. `setBoostParameters(freq, Q, gainDb)` hands a parameter set across a lock-free atomic boundary; the audio thread smooths toward it (~20 ms) and rebuilds coefficients allocation-free per block; `setBoostActive` ramps the wet mix (~15 ms) for click-free A/B. `get/setStateInformation` are **empty stubs** (no per-instance persistence yet). |
-| `XPManager.{h,cpp}` | **`XPManager`** (a `juce::Component`) | XP/level tracking + difficulty scaling, wrapping the unit-tested `freqhunter::XpBank` and curve functions from `GameLogic.h` (exponential `150 × r^(L−1)` wall, linear 18→0.5 dB gain ramp). `addXP()`, `restoreState()` (profile restore), an `onLevelUp(newLevel, newBoostGain)` callback, and the XP-bar painting. |
-| `GameLogic.h` | **`freqhunter::*`** (header-only, JUCE-free) | The pure spec'd rules: octave-distance scoring + tiers, streak/multiplier, XP bank (roll-over/floor/L20 clamp), level curves, target RNG, profile data + max-XP merge. Pinned by `Tests/GameLogicTests.cpp` against the [golden tables](../docs/specs/golden-tables.md). The portable core — the same logic the browser build runs in JS. |
-| `ProfileStore.{h,cpp}` | **`ProfileStore`** | The global progression profile ([app spec contract](../docs/specs/app.md#persistence--progression--locked)): schema-v1 JSON, read-merge-write saves with atomic rename, `.bak` fallback, corrupt-aside recovery, never-write-back for newer-schema files. |
-| `SpectrumComponent.{h,cpp}` | **`SpectrumComponent`** (`Component` + `Timer`) | Log-scale spectrum with hover-preview + click/drag guessing (`onGuessSubmitted(freq)`). Draws a Gaussian "bell" at the guess (`setPeakGainDB`, `setDifficultyMargin`), flashes it for feedback (`flashBell`), and can reveal the target (`revealTargetFrequency`). **→ WebView canvas.** |
-| `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | HUD + game-state coordination: frequency slider, Submit button, score/streak/target/feedback labels, bypass toggle, debug "Next Level" button. Owns `generateNewTargetFrequency()` (the **seeded** spec-locked draw — octave-uniform 30 Hz–18 kHz with 1/3-octave consecutive-target de-dup, advanced from a per-run seed via `freqhunter::SeededTargetSequence`) plus the source-select `Pink Noise` toggle and the per-round streak/score logic. **→ WebView root document.** |
+| `PluginProcessor.{h,cpp}` | **`GamifiedEQAudioProcessor`** | JUCE `AudioProcessor`. Runs a `dsp::ProcessorChain<peaking IIR filter, Limiter>`. `setBoostParameters(freq, Q, gainDb)` hands a set across a lock-free atomic boundary; the audio thread smooths (~20 ms) and rebuilds coefficients allocation-free per block; `setBoostActive` ramps the wet mix (~15 ms) for click-free A/B; pink source + equal-power crossfade. **Also feeds a RT-safe spectrum-analysis ring** (`copyLatestAnalysisSamples`) the editor drains for the scope. |
+| `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | Hosts a `juce::WebBrowserComponent` running the `web/` UI: a **resource provider** serves the bundled assets from a local origin; the **`fhControl` event** carries JS→C++ control (setBoost/active/source/trim, saveProfile) to the DSP; a 30 Hz timer windows+FFTs the analysis ring and pushes log-binned **`fhSpectrum`** frames C++→JS; startup data (sampleRate, fftSize, profile) goes via `initialisationData`. |
+| `GameLogic.h` | **`freqhunter::*`** (header-only, JUCE-free) | The pure spec'd rules: octave-distance scoring + tiers, streak/multiplier, XP bank, level curves, seeded target RNG, profile merge. Pinned by `Tests/GameLogicTests.cpp` against the [golden tables](../docs/specs/golden-tables.md). **The canonical rules — mirrored by `web/src/logic` (the UI) and `server/`, all pinned to the same `rng-v1.json` fixtures.** |
+| `ProfileStore.{h,cpp}` | **`ProfileStore`** | The global progression profile ([app spec contract](../docs/specs/app.md#persistence--progression--locked)): schema-v1 JSON, read-merge-write saves with atomic rename, `.bak` fallback, corrupt-aside recovery, never-write-back for newer-schema files. `loadProfileJson`/`saveProfileJson` bridge it to the WebView. |
 
-## How it maps to the target stack
+*(The JUCE-native `SpectrumComponent` and `XPManager` were removed in the WebView swap —
+the scope is now an HTML5 `<canvas>` in `web/src/ui/scope.mjs` and XP/level/streak live in
+the JS round engine.)*
 
-Per [`CLAUDE.md`](../CLAUDE.md) and the [app spec](../docs/specs/app.md), nothing here is
-throwaway — JUCE keeps the plugin shell and audio while an embedded WebView takes over the
-UI (the same HTML/Canvas/JS front-end as the free browser build):
+## How the UI works now
 
-| This tree (JUCE) | Target | Role |
+The editor is a thin host; the game lives in [`web/`](../web/) and runs identically in the
+plugin and the browser build. The only difference is the **transport**: in the plugin the
+JS calls down to this C++ DSP over the WebView event bridge and the C++ pushes spectrum
+frames up; in the browser the same JS drives Web Audio directly.
+
+| Concern | Plugin (here) | Browser build |
 | --- | --- | --- |
-| `GamifiedEQAudioProcessor` | Keep in JUCE + extract a DSP Core | Filter, audio I/O, parameter tree |
-| `SpectrumComponent` | HTML5 `<canvas>` scope (JS) | Log-scale scope + guessing |
-| `XPManager` | JS game-state object → JSON | XP/level/streak, difficulty scaling, persistence |
-| `GamifiedEQAudioProcessorEditor` | WebView root document (HTML/JS) | HUD layout, feedback, coordination |
+| Audio / filter | C++ `GamifiedEQAudioProcessor` (RBJ peak filter) | Web Audio `BiquadFilter` |
+| Spectrum | C++ FFT → `fhSpectrum` frames | `AnalyserNode` |
+| Game logic, scope, HUD | **shared** `web/src` | **shared** `web/src` |
+| Profile I/O | `ProfileStore` (JSON file) | `localStorage` |
 
-**The next migration step** is the UI swap: turn on `JUCE_WEB_BROWSER=1`, embed a
-`juce::WebBrowserComponent`, load the shared front-end from a bundled local origin, and
-wire the C++↔JS bridge ([app spec → integration shape](../docs/specs/app.md#integration-shape)).
-Until then the JUCE-native UI above is the working reference build.
+See [`web/README.md`](../web/README.md) and
+[app spec → integration shape](../docs/specs/app.md#integration-shape).
 
 ## Status vs. the specs
 
@@ -96,17 +98,22 @@ What the spec contract requires and where this tree stands:
   leaves the interpolation curve open (linear vs. eased).
 - ⬜ **Gain staging / limiter demotion** ([dsp → gain staging](../docs/specs/dsp.md#input-gain-staging--headroom))
   is not implemented — the 0 dB limiter is still the primary clip catch.
-- ⬜ **Real spectrum analyzer** — `SpectrumComponent` draws a synthetic Gaussian bell at the
-  guess position, not an FFT of the audio. The analyzer ([dsp → spectrum analysis](../docs/specs/dsp.md#spectrum-analysis--ui))
-  is unbuilt; it lands with the WebView UI (FFT off the audio thread → canvas scope).
+- ✅ **Real spectrum analyzer** — a RT-safe ring in the processor captures the post-filter
+  mono mix; the editor windows + FFTs it off the audio thread (`juce::dsp::FFT`, 4096) and
+  pushes log-binned dB frames to the WebView scope ([dsp → spectrum analysis](../docs/specs/dsp.md#spectrum-analysis--ui)).
+  The synthetic-bell stand-in is gone with the WebView swap.
+- ✅ **WebView UI** — the editor hosts the shared `web/` front-end (first cut). See
+  [How the UI works now](#how-the-ui-works-now).
+- ⬜ **Difficulty interpolation curve** still linear (Q and gain); the spec leaves
+  linear-vs-eased open.
 
 ## Known rough edges (open)
 
-- **One `Timer`, two jobs.** `flashBell` (300 ms) and `revealTargetFrequency` (1000 ms)
-  share the single component `Timer`; firing both (any non-PERFECT guess) makes the flash
-  colour linger for the full reveal second.
-- **The "spectrum" shows no spectrum** — the synthetic bell stands in for the real analyzer
-  (above). The WebView UI migration is where the true log-scale FFT scope arrives.
+- **WebView swap unverified by a real build** — the C++↔JS bridge follows the JUCE 8
+  `juce_gui_extra` API but hasn't been compiled here; pin any drift on the first CI build
+  (esp. `WebBrowserComponent::Options` method names and the `initialisationData`/event API).
+- **WebView2 user-data folder** (Windows) may need configuring on some hosts; defaults are
+  assumed for now.
 
-When the WebView UI lands, update this file and the per-spec status banners to match
+When the first real plugin build lands, update this file and the per-spec status banners to match
 what's actually present.

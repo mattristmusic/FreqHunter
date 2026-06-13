@@ -7,8 +7,11 @@ architecture and the **migration path** from an existing JUCE prototype to a hyb
 WebView renders the game UI from the **same HTML/Canvas/JS front-end as the free
 [browser build](web.md)**.
 
-> Status: spec stage. The names below (`PluginProcessor`, `SpectrumComponent`, etc.)
-> are **spec names for future code** — no source tree exists yet.
+> Status: **partly built.** The plugin tree is [`app/`](../../app/) and the shared WebView
+> UI is [`web/`](../../web/); the editor hosts the WebView running the `web/` front-end
+> (first cut, pending the first real plugin build). Conceptual names below
+> (`PluginProcessor`, `PluginEditor`) are the spec roles; the real C++ classes are
+> `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor`.
 
 ## Plugin formats
 

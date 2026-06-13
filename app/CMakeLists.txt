@@ -12,10 +12,10 @@
 # (libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev
 #  libxcursor-dev libfreetype6-dev libcurl4-openssl-dev).
 #
-# UI note: the editor is still the JUCE-native prototype UI (SpectrumComponent
-# + PluginEditor) with JUCE_WEB_BROWSER OFF. The locked target stack is JUCE +
-# an embedded WebView (docs/specs/app.md); swapping the UI to the shared
-# HTML/Canvas/JS front-end (JUCE_WEB_BROWSER=1) is the next migration step.
+# UI: the editor hosts an embedded WebView (JUCE_WEB_BROWSER=1) running the
+# shared HTML/Canvas/JS front-end in ../web (bundled below as binary data) — the
+# same UI as the free browser build (docs/specs/app.md). The JUCE-native
+# SpectrumComponent/XPManager UI was removed in the swap.
 
 cmake_minimum_required(VERSION 3.22)
 
@@ -52,20 +52,35 @@ juce_generate_juce_header(FreqHunter)
 target_sources(FreqHunter PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
-    Source/ProfileStore.cpp
-    Source/SpectrumComponent.cpp
-    Source/XPManager.cpp)
+    Source/ProfileStore.cpp)
+
+# Bundle the shared WebView UI (../web) as binary data so the plugin serves it
+# from a local origin (offline). One UI codebase: the same tree is the free
+# browser build (docs/specs/web.md). juce_add_binary_data flattens to basenames;
+# the editor's resource provider matches requests by basename (unique across web/).
+# GLOB_RECURSE already descends, so one .mjs pattern captures all of src/ — no
+# overlapping patterns (duplicate sources would clash on basenames).
+file(GLOB_RECURSE FREQHUNTER_WEB_ASSETS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../web/index.html"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../web/styles/*.css"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../web/src/*.mjs")
+juce_add_binary_data(FreqHunterWebUI
+    HEADER_NAME BinaryData.h
+    NAMESPACE   BinaryData
+    SOURCES     ${FREQHUNTER_WEB_ASSETS})
 
 target_compile_definitions(FreqHunter PUBLIC
-    JUCE_WEB_BROWSER=0
+    JUCE_WEB_BROWSER=1                 # WebView UI (Linux needs WebKitGTK; see README)
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 
 target_link_libraries(FreqHunter
     PRIVATE
+        FreqHunterWebUI
         juce::juce_audio_utils
         juce::juce_dsp
+        juce::juce_gui_extra            # juce::WebBrowserComponent
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

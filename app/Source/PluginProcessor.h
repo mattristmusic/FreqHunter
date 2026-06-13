@@ -61,6 +61,15 @@ public:
     // source: "own trim so monitoring stays sane"), in dB.
     void setPinkNoiseTrimDb (float trimDb);
 
+    // Spectrum analyzer feed (visualization parity with the web build's
+    // AnalyserNode). The audio thread writes the post-filter mono mix into a
+    // preallocated ring with an atomic write index (RT-safe: no alloc, no lock);
+    // the editor copies the most recent window off the audio thread and runs the
+    // FFT there. `dest` must hold `numSamples` floats (<= ring size).
+    void copyLatestAnalysisSamples (float* dest, int numSamples) const noexcept;
+    int  getAnalysisRingSize() const noexcept { return (int) analysisRing.size(); }
+    double getCurrentSampleRate() const noexcept { return currentSampleRate; }
+
     // Game-side state (message thread only; the audio thread never reads this —
     // it works from the atomics/smoothers below).
     double targetFrequency = 1000.0;
@@ -116,6 +125,13 @@ private:
 
     // Advance one channel's pink generator by a sample, returning ~[-1, 1].
     static float nextPinkSample (PinkChannel& c);
+
+    // Spectrum analyzer ring (post-filter mono mix). Single-producer (audio
+    // thread) / single-consumer (editor timer). Preallocated in prepareToPlay;
+    // the audio thread only writes + publishes the index. Power-of-two length.
+    void pushAnalysis (const juce::AudioBuffer<float>& buffer, int numChannels, int numSamples) noexcept;
+    std::vector<float> analysisRing;
+    std::atomic<int>   analysisWritePos { 0 };
 
     double currentSampleRate = 44100.0;
 

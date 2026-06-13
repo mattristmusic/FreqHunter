@@ -154,3 +154,17 @@ bool ProfileStore::save (const ProfileData& current)
 
     return temp.overwriteTargetFileWithTemporary();   // atomic rename over the original
 }
+
+juce::String ProfileStore::loadProfileJson()
+{
+    return juce::JSON::toString (toVar (load()));
+}
+
+bool ProfileStore::saveProfileJson (const juce::String& json)
+{
+    freqhunter::ProfileData p;
+    int schema = 0;
+    if (! fromVar (juce::JSON::parse (json), p, schema))
+        return false;
+    return save (p);   // read-merge-write preserves on-disk lifetime counters
+}

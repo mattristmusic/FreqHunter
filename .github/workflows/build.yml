@@ -22,6 +22,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y
           libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev
           libxcursor-dev libfreetype6-dev libfontconfig1-dev ninja-build
+          libwebkit2gtk-4.1-dev libgtk-3-dev
 
       - name: Configure
         run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -57,3 +58,16 @@ jobs:
 
       - name: Test
         run: npm test
+
+  # Shared web front-end (web/): the parity gate that keeps the plugin gameplay
+  # synchronous with the browser build — web/src/logic must reproduce the SAME
+  # frozen rng/scoring fixtures as GameLogic.h and the server (no build step).
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Logic parity (web vs rng-v1.json)
+        run: node web/test/parity.test.mjs

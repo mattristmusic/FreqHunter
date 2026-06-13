@@ -26,10 +26,10 @@ from **one shared front-end** ([app spec](../specs/app.md)), so tokens export to
 This is what the [roadmap's day-4 "live-tune via hot reload"](../roadmap.md#to-pitch--7-days)
 runs on — edit the CSS and reload the WebView, no recompile.
 
-- **The token file is a CSS stylesheet — [`tokens.css`](tokens.css), checked into Git** as
-  the implemented source of truth (committed beside this doc; it moves to the shared UI
-  asset bundle, unchanged, when that tree is stood up). Both the app and the browser build
-  `@import` it and never restate values.
+- **The token file is a CSS stylesheet — [`tokens.css`](../../web/styles/tokens.css), checked
+  into Git** as the implemented source of truth. It lives in the shared UI asset bundle
+  ([`web/styles/`](../../web/)), `@import`ed by both the plugin's WebView UI and the browser
+  build (one file, both surfaces); neither restates values.
 - **Tokens are CSS custom properties + role classes.** Palette/type/motion are
   `:root` custom properties (`--cyan: #19f0d4;`), and reuse happens by referencing them
   (`var(--cyan)`) from **semantic role classes** named to match the Figma style 1:1:

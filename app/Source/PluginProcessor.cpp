@@ -118,6 +118,12 @@ void GamifiedEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
     for (size_t ch = 0; ch < pinkChannels.size(); ++ch)
         pinkChannels[ch].rngState = 0x9E3779B9u * (std::uint32_t) (ch + 1) + 0x12345678u;
 
+    // Spectrum analyzer ring: power-of-two, comfortably larger than one FFT
+    // window so the editor can always read a contiguous recent slice. Cleared on
+    // (re)prepare; the audio thread only writes from here on.
+    analysisRing.assign (1 << 14, 0.0f);   // 16384 samples
+    analysisWritePos.store (0, std::memory_order_relaxed);
+
     // Snap the smoothers to the pending parameter set (no ramp across a prepare —
     // dsp.md: reset audio state on suspend/resume, retain game state).
     freqSmoothed.reset (sampleRate, 0.02);
@@ -274,6 +280,60 @@ void GamifiedEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
             }
         }
     }
+
+    // Feed the spectrum analyzer with the final (post-filter) mono mix. RT-safe:
+    // writes into the preallocated ring and publishes the index; no FFT here.
+    pushAnalysis (buffer, numChannels, numSamples);
+}
+
+void GamifiedEQAudioProcessor::pushAnalysis (const juce::AudioBuffer<float>& buffer,
+                                             int numChannels, int numSamples) noexcept
+{
+    const int ringSize = (int) analysisRing.size();
+    if (ringSize == 0 || numChannels <= 0)
+        return;
+
+    int pos = analysisWritePos.load (std::memory_order_relaxed);
+    const float chanScale = 1.0f / (float) numChannels;
+
+    for (int i = 0; i < numSamples; ++i)
+    {
+        float mono = 0.0f;
+        for (int ch = 0; ch < numChannels; ++ch)
+            mono += buffer.getReadPointer (ch)[i];
+
+        analysisRing[(size_t) pos] = mono * chanScale;
+        if (++pos >= ringSize)
+            pos = 0;
+    }
+
+    analysisWritePos.store (pos, std::memory_order_release);   // publish to the editor
+}
+
+void GamifiedEQAudioProcessor::copyLatestAnalysisSamples (float* dest, int numSamples) const noexcept
+{
+    const int ringSize = (int) analysisRing.size();
+    if (ringSize == 0 || numSamples <= 0)
+        return;
+
+    const int count = juce::jmin (numSamples, ringSize);
+    int pos = analysisWritePos.load (std::memory_order_acquire);   // one past newest
+
+    // Copy the `count` most recent samples in chronological order. A concurrent
+    // write may overwrite the oldest few — invisible on a scope, and never UB
+    // (fixed buffer, bounded indices).
+    int start = pos - count;
+    while (start < 0)
+        start += ringSize;
+
+    for (int i = 0; i < count; ++i)
+    {
+        dest[i] = analysisRing[(size_t) start];
+        if (++start >= ringSize)
+            start = 0;
+    }
+    for (int i = count; i < numSamples; ++i)
+        dest[i] = 0.0f;
 }
 
 void GamifiedEQAudioProcessor::setBoostParameters (double targetFrequencyHz, float qFactor, float gainDb)
