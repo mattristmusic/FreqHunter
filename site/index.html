@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FREQ HUNTER — Hunt the frequency. Train your ear.</title>
-<meta name="description" content="FreqHunter is a gamified EQ ear-training audio plugin styled as a late-'80s arcade cabinet. Hunt hidden EQ boosts on a spectrum scope, bank XP, climb 20 levels — and train ears that transfer to real mixing.">
+<meta name="description" content="FreqHunter is a gamified EQ ear-training audio plugin styled as a late-'80s arcade cabinet. Play the free browser build right here — hunt hidden EQ boosts on a spectrum scope, bank XP, climb the levels — then unlock your own audio and the full game in the plugin.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -58,8 +58,8 @@
 
   /* ===== HERO ===== */
   header.hero{
-    min-height:92vh;display:flex;flex-direction:column;justify-content:center;
-    padding:80px 0 48px;text-align:center;
+    min-height:86vh;display:flex;flex-direction:column;justify-content:center;
+    padding:72px 0 40px;text-align:center;
   }
   .kicker{
     font-family:'VT323',monospace;font-size:1.5rem;letter-spacing:.35em;
@@ -82,38 +82,27 @@
     margin-top:22px;text-shadow:0 0 14px rgba(255,182,39,.5);
   }
   .lede{
-    max-width:620px;margin:26px auto 0;font-size:1.05rem;color:var(--dim);
+    max-width:640px;margin:26px auto 0;font-size:1.05rem;color:var(--dim);
   }
 
-  /* ===== SIGNUP FORM / CTA ===== */
-  .cta{
-    margin:40px auto 0;max-width:560px;padding:26px 24px;
-    border:2px solid var(--line);border-radius:4px;
-    background:linear-gradient(160deg,rgba(13,10,36,.92),rgba(7,6,18,.92));
-  }
-  .cta .cta-lab{
-    font-family:'Press Start 2P',monospace;font-size:.75rem;line-height:1.7;
-    color:var(--green);text-shadow:0 0 10px var(--green);display:block;margin-bottom:14px;
-  }
-  .cta p{font-size:.85rem;color:var(--dim);margin-bottom:16px}
-  .cta form{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-  .cta input[type=email]{
-    flex:1 1 240px;min-width:0;
-    font-family:'VT323',monospace;font-size:1.3rem;letter-spacing:.04em;
-    color:var(--paper);background:#05040f;
-    border:2px solid var(--line);border-radius:3px;padding:9px 14px;
-  }
-  .cta input[type=email]::placeholder{color:var(--dim)}
-  .cta input[type=email]:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 14px rgba(25,240,212,.35)}
-  .cta button{
-    font-family:'Press Start 2P',monospace;font-size:.7rem;
-    color:var(--bg);background:var(--green);border:2px solid var(--green);border-radius:3px;
-    padding:12px 18px;cursor:pointer;text-transform:uppercase;
-    box-shadow:0 0 18px rgba(57,255,20,.35);
+  /* ===== CTA BUTTON ROW (launch layout: PLAY FREE + GET THE PLUGIN) ===== */
+  .btnrow{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:38px auto 0}
+  .bigbtn{
+    font-family:'Press Start 2P',monospace;font-size:.82rem;line-height:1.5;
+    padding:18px 26px;border-radius:4px;cursor:pointer;text-transform:uppercase;
+    text-decoration:none;display:inline-block;
     transition:transform .12s linear,box-shadow .12s linear;
   }
-  .cta button:hover,.cta button:focus-visible{transform:translateY(-2px);box-shadow:0 0 28px rgba(57,255,20,.6);outline:none}
-  .cta .fine{font-size:.72rem;color:var(--dim);margin:14px 0 0}
+  .bigbtn.play{
+    color:var(--bg);background:var(--green);border:2px solid var(--green);
+    box-shadow:0 0 22px rgba(57,255,20,.4);
+  }
+  .bigbtn.play:hover,.bigbtn.play:focus-visible{transform:translateY(-2px);box-shadow:0 0 34px rgba(57,255,20,.7);outline:none}
+  .bigbtn.ghost{
+    color:var(--cyan);background:transparent;border:2px solid var(--line);
+  }
+  .bigbtn.ghost:hover,.bigbtn.ghost:focus-visible{transform:translateY(-2px);border-color:var(--cyan);box-shadow:0 0 22px rgba(25,240,212,.3);outline:none}
+  .hero .fineprint{font-size:.78rem;color:var(--dim);margin-top:18px}
 
   /* ===== SECTIONS ===== */
   section{padding:64px 0;border-top:1px solid var(--line)}
@@ -165,51 +154,106 @@
   .t3{border-color:var(--amber)} .t3 .lab,.t3 .xp{color:var(--amber)}
   .t4{border-color:var(--magenta)} .t4 .lab,.t4 .xp{color:var(--magenta)}
 
-  /* ===== CSS spectrum-scope mock (placeholder visual) ===== */
-  .scope{
-    margin-top:22px;border:2px solid var(--line);border-radius:4px;
-    background:
-      linear-gradient(var(--grid) 1px,transparent 1px),
-      linear-gradient(90deg,var(--grid) 1px,transparent 1px),
-      linear-gradient(160deg,rgba(13,10,36,.95),rgba(5,4,15,.98));
-    background-size:36px 36px,36px 36px,100% 100%;
-    position:relative;height:240px;overflow:hidden;
+  /* ===== EMBEDDED GAME (free browser build — promoted from the UX harness) ===== */
+  .cabinet{margin-top:24px;display:flex;flex-direction:column;gap:14px}
+  .game-hud{display:grid;grid-template-columns:auto 1fr 1fr auto auto;gap:18px;align-items:center;
+    border:2px solid var(--line);border-radius:5px;padding:12px 16px;
+    background:linear-gradient(160deg,rgba(13,10,36,.92),rgba(7,6,18,.92))}
+  .game-hud .lab{font-family:'Press Start 2P',monospace;font-size:.5rem;color:var(--dim);display:block;margin-bottom:6px;letter-spacing:.08em}
+  .game-hud .val{font-family:'VT323',monospace;font-size:1.7rem;line-height:1}
+  .game-hud .level .val{color:var(--cyan);text-shadow:0 0 12px rgba(25,240,212,.5)}
+  .game-hud .score .val{color:var(--amber)}
+  .game-hud .streak .val{color:var(--magenta)}
+  .xpwrap,.hpwrap{min-width:120px}
+  .xpbar{height:16px;border:2px solid var(--line);border-radius:3px;background:#05040f;overflow:hidden;position:relative}
+  .xpfill{height:100%;width:0%;background:linear-gradient(90deg,var(--violet),var(--cyan));
+    box-shadow:0 0 14px rgba(25,240,212,.6);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .xptext{font-family:'VT323',monospace;font-size:1rem;color:var(--dim);margin-top:3px}
+  /* HEALTH — Street-Fighter-style bar: drains right-to-left, color shifts green→amber→red */
+  .hpbar{height:16px;border:2px solid var(--line);border-radius:3px;background:#05040f;overflow:hidden;position:relative;
+    direction:rtl}
+  .hpfill{height:100%;width:100%;border-radius:1px;
+    background:linear-gradient(90deg,var(--green),var(--cyan));
+    box-shadow:0 0 14px rgba(57,255,20,.5);transition:width .35s cubic-bezier(.2,.8,.2,1),background .35s}
+  .hpfill.low{animation:hppulse .6s ease-in-out infinite}
+  @keyframes hppulse{50%{box-shadow:0 0 22px rgba(255,46,136,.9);filter:brightness(1.5)}}
+  .hptext{font-family:'VT323',monospace;font-size:1rem;color:var(--dim);margin-top:3px}
+
+  .scopewrap{position:relative;border:2px solid var(--line);border-radius:5px;overflow:hidden;
+    background:#04030c;box-shadow:inset 0 0 60px rgba(123,92,255,.12)}
+  canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}
+  .scope-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    pointer-events:none;text-align:center;padding:20px}
+  .banner{font-family:'Press Start 2P',monospace;font-size:clamp(1rem,3.6vw,1.6rem);letter-spacing:.04em;
+    opacity:0;transform:scale(.85);transition:.18s}
+  .banner.show{opacity:1;transform:scale(1)}
+  .readout{position:absolute;left:14px;top:12px;font-family:'VT323',monospace;font-size:1.25rem;
+    color:var(--cyan);text-shadow:0 0 10px rgba(25,240,212,.5);pointer-events:none}
+  .readout .src{color:var(--dim);font-size:1.05rem}
+  .shake{animation:shake .32s}
+  @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
+    30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .btn{font-family:'Press Start 2P',monospace;font-size:.62rem;letter-spacing:.04em;
+    padding:16px 8px;border:2px solid var(--line);border-radius:4px;cursor:pointer;
+    background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));color:var(--paper);
+    transition:transform .1s,border-color .12s,box-shadow .12s,color .12s;line-height:1.5;text-align:center}
+  .btn:hover:not(:disabled){transform:translateY(-2px);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(25,240,212,.25)}
+  .btn:active:not(:disabled){transform:translateY(0)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .btn.audition.on{border-color:var(--green);color:var(--green);box-shadow:0 0 18px rgba(57,255,20,.3)}
+  .btn.bypass.on{border-color:var(--amber);color:var(--amber);box-shadow:0 0 18px rgba(255,182,39,.3)}
+  .btn.primary{border-color:var(--cyan);color:var(--cyan);grid-column:1 / -1}
+
+  .hint{font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);text-align:center;min-height:1.4em}
+  .hint b{color:var(--paper)}
+  .hint a{color:var(--green)}
+
+  /* free-tier note under the game */
+  .freebar{
+    border:2px solid var(--line);border-radius:4px;padding:14px 18px;
+    background:rgba(123,92,255,.06);font-size:.9rem;color:var(--dim);
   }
-  .scope .trace{
-    position:absolute;inset:auto 0 0 0;height:100%;
-    background:linear-gradient(to top,rgba(25,240,212,.30),rgba(25,240,212,.06) 55%,transparent 75%);
-    clip-path:polygon(0 78%,8% 70%,16% 74%,24% 64%,32% 68%,40% 58%,48% 62%,
-      54% 50%,58% 26%,62% 50%,68% 60%,76% 56%,84% 66%,92% 62%,100% 72%,100% 100%,0 100%);
-    filter:drop-shadow(0 0 8px rgba(25,240,212,.7));
+  .freebar strong{color:var(--cyan)}
+
+  /* ===== SIGNUP / EMAIL-TO-COMPETE FORM ===== */
+  .cta{
+    margin:18px 0 0;max-width:560px;padding:26px 24px;
+    border:2px solid var(--line);border-radius:4px;
+    background:linear-gradient(160deg,rgba(13,10,36,.92),rgba(7,6,18,.92));
   }
-  .scope .target{
-    position:absolute;top:0;bottom:0;left:58%;width:0;
-    border-left:2px dashed var(--magenta);
-    filter:drop-shadow(0 0 6px var(--magenta));
+  .cta .cta-lab{
+    font-family:'Press Start 2P',monospace;font-size:.75rem;line-height:1.7;
+    color:var(--green);text-shadow:0 0 10px var(--green);display:block;margin-bottom:14px;
   }
-  .scope .target span{
-    position:absolute;top:10px;left:8px;white-space:nowrap;
-    font-family:'Press Start 2P',monospace;font-size:.55rem;color:var(--magenta);
+  .cta p{font-size:.85rem;color:var(--dim);margin-bottom:16px}
+  .cta form{display:flex;gap:10px;flex-wrap:wrap}
+  .cta input[type=email]{
+    flex:1 1 240px;min-width:0;
+    font-family:'VT323',monospace;font-size:1.3rem;letter-spacing:.04em;
+    color:var(--paper);background:#05040f;
+    border:2px solid var(--line);border-radius:3px;padding:9px 14px;
   }
-  .scope .crosshair{
-    position:absolute;top:0;bottom:0;left:42%;width:0;
-    border-left:1px solid var(--cyan);
-    filter:drop-shadow(0 0 5px var(--cyan));
+  .cta input[type=email]::placeholder{color:var(--dim)}
+  .cta input[type=email]:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 14px rgba(25,240,212,.35)}
+  .cta button{
+    font-family:'Press Start 2P',monospace;font-size:.7rem;
+    color:var(--bg);background:var(--green);border:2px solid var(--green);border-radius:3px;
+    padding:12px 18px;cursor:pointer;text-transform:uppercase;
+    box-shadow:0 0 18px rgba(57,255,20,.35);
+    transition:transform .12s linear,box-shadow .12s linear;
   }
-  .scope .crosshair span{
-    position:absolute;bottom:10px;left:8px;white-space:nowrap;
-    font-family:'VT323',monospace;font-size:1.1rem;color:var(--cyan);
+  .cta button:hover,.cta button:focus-visible{transform:translateY(-2px);box-shadow:0 0 28px rgba(57,255,20,.6);outline:none}
+  .cta .fine{font-size:.72rem;color:var(--dim);margin:14px 0 0}
+
+  /* ===== GET THE PLUGIN (conversion) ===== */
+  .price{
+    font-family:'VT323',monospace;font-size:1.4rem;color:var(--amber);margin:8px 0 22px;
   }
-  .scope .hud{
-    position:absolute;top:10px;left:14px;display:flex;gap:18px;
-    font-family:'VT323',monospace;font-size:1.05rem;letter-spacing:.06em;
-  }
-  .scope .hud b{color:var(--amber);font-weight:400}
-  .scope .hud i{color:var(--green);font-style:normal}
-  .scope .axis{
-    position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:space-between;
-    padding:0 14px;font-family:'VT323',monospace;font-size:.95rem;color:var(--dim);
-  }
+  .price b{color:var(--green)}
+  #get-the-plugin.flash{animation:secflash 1.4s ease-out 2}
+  @keyframes secflash{0%,100%{box-shadow:none}40%{box-shadow:inset 0 0 0 2px var(--green),0 0 40px rgba(57,255,20,.3)}}
 
   /* footer */
   footer{padding:50px 0;text-align:center;border-top:1px solid var(--line)}
@@ -224,8 +268,15 @@
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     .blink{animation:none}
-    .card,.cta button{transition:none}
-    .card:hover,.cta button:hover{transform:none}
+    .card,.bigbtn,.cta button{transition:none}
+    .card:hover,.bigbtn:hover{transform:none}
+    .hpfill.low{animation:none}
+    #get-the-plugin.flash{animation:none}
+  }
+
+  @media(max-width:560px){
+    .game-hud{grid-template-columns:auto 1fr;gap:12px}
+    .game-hud .score,.game-hud .streak{grid-column:span 1}
   }
 </style>
 </head>
@@ -237,33 +288,62 @@
     <p class="kicker">Insert Coin <span class="blink" aria-hidden="true">_</span></p>
     <h1 class="title">FREQ<br>HUNTER</h1>
     <p class="subtitle">Hunt the frequency. Train your ear.</p>
-    <p class="lede">A gamified EQ ear-training plugin, styled like a late-'80s arcade cabinet. It hides an EQ boost at a secret frequency — you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower, ever-subtler targets.</p>
+    <p class="lede">A gamified EQ ear-training plugin, styled like a late-'80s arcade cabinet. It hides an EQ boost at a secret frequency — you hunt it down on the spectrum, bank XP, and climb level after level of ever-narrower, ever-subtler targets. <strong>Play it free, right here in your browser.</strong></p>
 
     <!--
-      PRE-RELEASE CTA (phase 1 of the phased CTA in docs/specs/web.md):
-      mailing-list signup. At launch, replace this block with the phased
-      ▶ PLAY FREE (in-browser build) + GET THE PLUGIN CTA per docs/specs/web.md.
+      LAUNCH-LAYOUT CTA (docs/specs/web.md): the page IS the free game, so the primary
+      action drops the player straight into it; the secondary points at the paid plugin.
+      The email capture (launch list + leaderboard) lives in the #compete section.
     -->
-    <div class="cta">
-      <span class="cta-lab">▶ GET IT ON LAUNCH</span>
-      <p>FreqHunter isn't out yet. Drop your email and we'll send you exactly one thing: the launch link, the day it ships. You'll be able to play free in your browser — the plugin unlocks the full game in your DAW.</p>
-      <!--
-        PLACEHOLDER FORM ACTION — no mailing-list provider chosen yet.
-        When one is picked (Buttondown / Mailchimp-class, per docs/specs/web.md):
-          1. Replace REPLACE-ME below with the real embed-subscribe endpoint
-             (e.g. Buttondown: https://buttondown.com/api/emails/embed-subscribe/<username>).
-          2. Update site/privacy.html with the provider's name + data handling.
-        There are TWO copies of this form on the page (hero + repeat CTA) — update both.
-      -->
-      <form action="https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME" method="post">
-        <label for="email-hero" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
-        <input type="email" id="email-hero" name="email" placeholder="you@studio.com" required autocomplete="email">
-        <button type="submit">Notify Me</button>
-      </form>
-      <p class="fine">No spam, no newsletter-of-the-week. One email at launch. Unsubscribe anytime. <a href="privacy.html">Privacy</a>.</p>
+    <div class="btnrow">
+      <a class="bigbtn play" href="#play">▶ Play Free</a>
+      <a class="bigbtn ghost" href="#get-the-plugin">Get the Plugin</a>
     </div>
+    <p class="fineprint">No install, no signup to play. The plugin unlocks your own audio in your DAW + the full game.</p>
   </div>
 </header>
+
+<!-- ===== 00 / FREE PLAY — the embedded browser build (the page is the game) ===== -->
+<section id="play" aria-labelledby="h-play">
+  <div class="wrap">
+    <span class="sec-num">00 / FREE PLAY</span>
+    <h2 id="h-play">Hunt One Right Now</h2>
+    <p>This is the real game, running in your browser on a pink-noise training bed — no install, no account. Press <strong>START</strong>, audition the boosted noise, and click the spectrum where you think the hidden boost is hiding.</p>
+
+    <div class="cabinet">
+      <!-- HUD -->
+      <div class="game-hud">
+        <div class="level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
+        <div class="xpwrap"><span class="lab">XP</span>
+          <div class="xpbar"><div class="xpfill" id="xpFill"></div></div>
+          <div class="xptext" id="xpText">0 / 150</div>
+        </div>
+        <div class="hpwrap"><span class="lab">HEALTH</span>
+          <div class="hpbar"><div class="hpfill" id="hpFill"></div></div>
+          <div class="hptext" id="hpText">100</div>
+        </div>
+        <div class="score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
+        <div class="streak"><span class="lab">STREAK</span><span class="val" id="hudStreak">—</span></div>
+      </div>
+
+      <!-- SCOPE -->
+      <div class="scopewrap" id="scopeWrap">
+        <canvas id="scope" width="852" height="300"></canvas>
+        <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span></div>
+        <div class="scope-overlay"><div class="banner" id="banner"></div></div>
+      </div>
+
+      <div class="hint" id="hint">Press <b>START</b>, then <b>AUDITION</b> to hear the boosted pink noise.</div>
+
+      <!-- CONTROLS -->
+      <div class="controls" id="controls">
+        <button class="btn primary" id="startBtn">▶ INSERT COIN / START</button>
+      </div>
+
+      <p class="freebar">▸ <strong>Free browser build:</strong> pink-noise source, levels 1–<span id="capLabel">10</span>. The <a href="#get-the-plugin">plugin</a> hunts frequencies in <strong>your own DAW tracks</strong> and opens the full level ladder plus extra modes.</p>
+    </div>
+  </div>
+</section>
 
 <section id="how-it-works" aria-labelledby="h-how">
   <div class="wrap">
@@ -301,7 +381,7 @@
       <div class="tier t3"><span class="lab">CLOSE</span><span class="xp">+10</span><span class="cond">within 1 octave</span></div>
       <div class="tier t4"><span class="lab">MISS</span><span class="xp">−5</span><span class="cond">beyond 1 octave</span></div>
     </div>
-    <p class="dim" style="margin-top:16px">Three hits in a row arm a <strong>1.5× XP multiplier</strong> until your next miss — the combo counter is what keeps "one more round" going. Twenty levels crank two knobs against you: the boost gets <strong>narrower</strong> (an ever-finer needle to find) and <strong>quieter</strong> (harder to even hear), from an obvious 18&nbsp;dB lift down to a 0.5&nbsp;dB whisper.</p>
+    <p class="dim" style="margin-top:16px">Three hits in a row arm a <strong>1.5× XP multiplier</strong> until your next miss — the combo counter is what keeps "one more round" going. A <strong>health bar</strong> adds survival stakes: misses chip away at it, a level-up refills it, and at zero it's <strong>GAME OVER</strong> — but your level and XP are safe, so you just run it back. Each level cranks two knobs against you: the boost gets <strong>narrower</strong> (an ever-finer needle to find) and <strong>quieter</strong> (harder to even hear), from an obvious 18&nbsp;dB lift down to a 0.5&nbsp;dB whisper.</p>
   </div>
 </section>
 
@@ -324,49 +404,61 @@
         <li>Faster EQ decisions, fewer sweeps, more confidence</li>
       </ul></div>
     </div>
-    <p class="dim">It runs right in your DAW as a plugin insert — hunt frequencies on your own session audio, or flip to the built-in noise source for a clean, repeatable training bed.</p>
   </div>
 </section>
 
-<section id="visuals" aria-labelledby="h-visuals">
+<!-- ===== 03 / GET THE PLUGIN — the conversion section ===== -->
+<section id="get-the-plugin" aria-labelledby="h-plugin">
   <div class="wrap">
-    <span class="sec-num">03 / THE CABINET</span>
-    <h2 id="h-visuals">Phosphor &amp; Scanlines</h2>
-    <p>The whole feel is a late-'80s coin-op: phosphor glow on near-black, CRT scanlines, chunky pixel type, and a vector-scope spectrum that <em>is</em> the game screen — with screen-shake and bloom when you nail a target, and a buzzer when you don't.</p>
-
-    <!--
-      TODO (visuals): this CSS mock is a placeholder. Replace with real assets from the
-      workshop build per docs/specs/web.md — scope/HUD screenshots and/or a short
-      gameplay loop video (muted, autoplay-safe, with reduced-motion fallback poster).
-    -->
-    <div class="scope" role="img" aria-label="Mock-up of the FreqHunter game screen: a glowing cyan spectrum trace on a dark grid, a cyan crosshair at the player's guess, and a dashed magenta marker revealing the hidden target frequency. HUD shows level 7, a 3-hit streak, and the score.">
-      <div class="hud" aria-hidden="true"><span>LVL <b>07</b></span><span>STREAK <i>×3</i></span><span>SCORE <b>4 150</b></span></div>
-      <div class="trace" aria-hidden="true"></div>
-      <div class="crosshair" aria-hidden="true"><span>1.2 kHz</span></div>
-      <div class="target" aria-hidden="true"><span>TARGET</span></div>
-      <div class="axis" aria-hidden="true"><span>20</span><span>100</span><span>500</span><span>2k</span><span>10k</span><span>20k</span></div>
+    <span class="sec-num">03 / GET THE PLUGIN</span>
+    <h2 id="h-plugin">Take It Into Your DAW</h2>
+    <p>The browser build is the taster. The <strong>plugin</strong> is the whole game — and it does the one thing a web page can't: it hunts frequencies in <em>your own mixes</em>, as an insert on the tracks you're actually working on.</p>
+    <div class="grid two">
+      <div class="card"><h4>YOUR OWN AUDIO</h4><ul>
+        <li>Drop it on any track as a VST3 / AU / AUv3 / CLAP insert</li>
+        <li>Hunt boxiness, harshness, mud on real session audio</li>
+        <li>Or flip to the built-in noise bed for clean, repeatable reps</li>
+      </ul></div>
+      <div class="card"><h4>THE FULL GAME</h4><ul>
+        <li>The complete level ladder — all the way to the 0.5&nbsp;dB whisper</li>
+        <li>More modes: <strong>CUT</strong> (hunt a notch), shelves, pass filters, COMBO</li>
+        <li>Scope &amp; HUD cosmetics; progression that follows you across every instance</li>
+      </ul></div>
     </div>
-    <p class="dim" style="margin-top:14px">Concept mock — real gameplay captures land here once the build is public.</p>
+    <p class="price">Price: <b>TBD</b> — one-time purchase, no subscription. <span class="dim">(set before launch)</span></p>
+    <!--
+      PLACEHOLDER buy CTA — the plugin isn't purchasable yet. Pre-launch it routes to the
+      single email capture (#compete), which doubles as the launch list. At launch, swap
+      this for the real store/checkout link.
+    -->
+    <a class="bigbtn play" href="#compete">▶ Notify Me at Launch</a>
   </div>
 </section>
 
-<section id="signup" aria-labelledby="h-signup">
+<!-- ===== 04 / ENTER THE LEADERBOARD — the single email capture (launch list) ===== -->
+<section id="compete" aria-labelledby="h-compete">
   <div class="wrap">
-    <span class="sec-num">04 / READY PLAYER ONE</span>
-    <h2 id="h-signup">Be There at the Title Screen</h2>
-    <!--
-      PRE-RELEASE CTA repeat (same phased CTA as the hero — see comment there).
-      Same PLACEHOLDER action: replace REPLACE-ME together with the hero form.
-    -->
-    <div class="cta" style="margin-left:0">
-      <span class="cta-lab">▶ GET IT ON LAUNCH</span>
-      <p>One email when FreqHunter ships — the free browser build and the plugin. That's it.</p>
+    <span class="sec-num">04 / ENTER THE LEADERBOARD</span>
+    <h2 id="h-compete">Put a Score on the Board</h2>
+    <p>Anonymous play stays open forever — but drop your email to <strong>post your run to the leaderboard</strong> and you'll get the launch link the day the plugin ships. One email, one list, no newsletter-of-the-week.</p>
+    <div class="cta">
+      <span class="cta-lab">▶ EMAIL TO COMPETE</span>
+      <p>Enter the free leaderboard and get exactly one launch email. That's it.</p>
+      <!--
+        PLACEHOLDER FORM ACTION — no mailing-list provider chosen yet.
+        When one is picked (Buttondown / Mailchimp-class, per docs/specs/web.md):
+          1. Replace REPLACE-ME below with the real embed-subscribe endpoint
+             (e.g. Buttondown: https://buttondown.com/api/emails/embed-subscribe/<username>).
+          2. Update site/privacy.html with the provider's name + data handling.
+        The email-gated leaderboard backend is docs/specs/server-database.md (post-pitch);
+        until it exists this is the launch list only.
+      -->
       <form action="https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME" method="post">
-        <label for="email-footer" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
-        <input type="email" id="email-footer" name="email" placeholder="you@studio.com" required autocomplete="email">
-        <button type="submit">Notify Me</button>
+        <label for="email-compete" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
+        <input type="email" id="email-compete" name="email" placeholder="you@studio.com" required autocomplete="email">
+        <button type="submit">Enter</button>
       </form>
-      <p class="fine">No spam. Unsubscribe anytime. <a href="privacy.html">Privacy</a>.</p>
+      <p class="fine">No spam. Unsubscribe anytime — it deletes you from the list. <a href="privacy.html">Privacy</a>.</p>
     </div>
   </div>
 </section>
@@ -374,12 +466,403 @@
 <footer>
   <div class="wrap">
     <p class="ins">▶ INSERT COIN TO CONTINUE ◀</p>
-    <!-- TODO: replace with the real contact address once one exists. -->
+    <!-- TODO: replace with the real contact address once one exists (keep in sync with privacy.html). -->
     <p>Contact: <a href="mailto:hello@example.com">hello@example.com</a> <em>(placeholder)</em> · <a href="privacy.html">Privacy policy</a></p>
     <!-- TODO (social): no social links yet — add here when accounts exist, e.g.
          <a href="...">Bluesky</a> · <a href="...">YouTube</a> · <a href="...">Instagram</a> -->
     <p>FREQ HUNTER · a gamified EQ ear-training plugin · © 2026</p>
   </div>
 </footer>
+
+<!--
+  ===== FREE BROWSER BUILD =====
+  Promoted from the June 2026 UX playtest harness (formerly docs/playtests/freqhunter-ux.html).
+  It plays the LOCKED ruleset — one-click commit, vague reveal, −5 miss, untimed, CLOSE keeps a
+  streak — plus the second-pass refinements: health bar + GAME OVER, auto-advance, sub roll-off.
+  levelQ / levelGain / xpToAdvance mirror the locked curve in docs/specs/gameplay.md + dsp.md;
+  do not fork them here (a curve change is a spec change). The only web-build additions over the
+  harness are the free-tier LEVEL CAP + its conversion nudge (see FREE_LEVEL_CAP below).
+-->
+<script>
+// ---------- config from the locked spec ----------
+const FMIN_DRAW = 20, FMAX_DRAW = 20000;     // scope axis
+const FMIN_TGT = 60,  FMAX_TGT = 14000;      // target/guess range (log-uniform); subs below FMIN_TGT are rolled off
+// tier carries health DAMAGE too (distance-scaled, quantized to tier): PERFECT/GOOD safe,
+// CLOSE chips, MISS hits hard — the Street-Fighter-style survival layer (June 2026, 2nd playtest)
+const TIERS = [
+  {name:'PERFECT', xp:100, oct:1/12, col:'#39ff14', dmg:0},
+  {name:'GOOD',    xp:50,  oct:1/3,  col:'#19f0d4', dmg:0},
+  {name:'CLOSE',   xp:10,  oct:1.0,  col:'#ffb627', dmg:10},
+  {name:'MISS',    xp:-5,  oct:Infinity, col:'#ff2e88', dmg:34}
+];
+const HEALTH_MAX = 100;   // pool — three misses (−34) from full = GAME OVER (provisional)
+const REVEAL_MS  = 1800;  // reveal dwell before auto-advancing to the next round (click to skip)
+// FREE-TIER CEILING — the browser build is a taster; the full ladder is in the paid plugin.
+// PROVISIONAL: monetization.md locks "free = capped levels" but leaves the exact cap OPEN
+// (baseline ~first half of 20). 10 is that baseline — tune here, it is not yet a frozen number.
+const FREE_LEVEL_CAP = 10;
+function levelQ(l){ return 0.5 + (l-1)/19 * (5.0-0.5); }
+function levelGain(l){ return 18 + (l-1)/19 * (0.5-18); }
+function xpToAdvance(l){ return Math.round(150 * Math.pow(2500/150,(l-1)/19)); }
+
+// ---------- state ----------
+const S = {
+  started:false, level:1, xp:0, score:0, streak:0, health:HEALTH_MAX,
+  target:null, guess:null, phase:'idle', // idle|playing|revealed|gameover
+  prevTarget:null, capped:false
+};
+let advanceTimer=null;   // auto-advance / game-over timer (cancellable on a skip-click)
+
+// ---------- audio ----------
+let actx, noiseSrc, hp, peaking, master, analyser, freqData, running=false, bypassed=false;
+function makePink(ctx, secs){
+  const len=ctx.sampleRate*secs, buf=ctx.createBuffer(1,len,ctx.sampleRate), o=buf.getChannelData(0);
+  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<len;i++){
+    const w=Math.random()*2-1;
+    b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.96900*b2+w*0.1538520;
+    b3=0.86650*b3+w*0.3104856; b4=0.55000*b4+w*0.5329522; b5=-0.7616*b5-w*0.0168980;
+    o[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11; b6=w*0.115926;
+  }
+  return buf;
+}
+function buildAudio(){
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+  noiseSrc = actx.createBufferSource();
+  noiseSrc.buffer = makePink(actx, 3); noiseSrc.loop = true;
+  analyser = actx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.82;
+  freqData = new Uint8Array(analyser.frequencyBinCount);
+  peaking = actx.createBiquadFilter(); peaking.type='peaking';
+  peaking.frequency.value=1000; peaking.Q.value=1; peaking.gain.value=0;
+  // range-gate high-pass: roll off the carrier below the lowest guessable target so the
+  // out-of-guess-range subs are gone from BOTH the audio and the displayed trace (dsp.md)
+  hp = actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=FMIN_TGT; hp.Q.value=0.707;
+  master = actx.createGain(); master.gain.value=0; // start silent, ramp on audition
+  // tap analyser POST-highpass, PRE-peaking so the trace is the (gated) carrier, never the boost
+  noiseSrc.connect(hp);
+  hp.connect(analyser);
+  hp.connect(peaking); peaking.connect(master); master.connect(actx.destination);
+  noiseSrc.start();
+}
+function setAuditioning(on){
+  if(!actx) return;
+  running = on;
+  master.gain.cancelScheduledValues(actx.currentTime);
+  master.gain.setTargetAtTime(on?0.5:0.0001, actx.currentTime, 0.02); // click-free
+}
+function setBypass(on){
+  bypassed = on;
+  const g = on ? 0 : levelGain(S.level);
+  peaking.gain.cancelScheduledValues(actx.currentTime);
+  peaking.gain.setTargetAtTime(g, actx.currentTime, 0.02);
+}
+// quick synth sfx — run hot AND duck the noise bed underneath, or they drown
+// (June 2026 playtest: result SFX were liked but inaudible over the pink noise)
+function duckBed(dur){
+  if(!actx || !running) return;
+  const t=actx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(master.gain.value,t);
+  master.gain.linearRampToValueAtTime(0.1,t+0.03);   // drop the bed fast
+  master.gain.setTargetAtTime(0.5,t+dur,0.06);       // ease it back after the SFX
+}
+function blip(freq,dur,type,vol){
+  if(!actx) return;
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.type=type||'sine'; o.frequency.value=freq;
+  g.gain.value=0; o.connect(g); g.connect(actx.destination);
+  const t=actx.currentTime;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||0.18,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function sfxChime(){ duckBed(0.5); blip(880,0.12,'square',0.3); setTimeout(()=>blip(1320,0.16,'square',0.3),90); setTimeout(()=>blip(1760,0.2,'square',0.25),190); }
+function sfxGood(){ duckBed(0.35); blip(660,0.12,'triangle',0.32); setTimeout(()=>blip(990,0.16,'triangle',0.28),90); }
+function sfxClose(){ duckBed(0.25); blip(440,0.14,'sine',0.32); }
+function sfxBuzz(){ duckBed(0.4); blip(110,0.28,'sawtooth',0.38); }
+function sfxLevel(){ duckBed(0.65); [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.18,'square',0.3),i*110)); }
+
+// ---------- frequency <-> x mapping ----------
+const cv=document.getElementById('scope'), ctx2=cv.getContext('2d');
+const PAD={l:8,r:8,t:8,b:26};
+function plotW(){return cv.width-PAD.l-PAD.r;}
+function freqToX(f){ const n=Math.log(f/FMIN_DRAW)/Math.log(FMAX_DRAW/FMIN_DRAW); return PAD.l+n*plotW(); }
+function xToFreq(x){ const n=(x-PAD.l)/plotW(); return FMIN_DRAW*Math.pow(FMAX_DRAW/FMIN_DRAW,n); }
+function fmtHz(f){ return f>=1000 ? (f/1000).toFixed(f>=10000?1:2)+'k' : Math.round(f)+''; }
+
+let mouseX=null;
+function evtX(e){
+  const r=cv.getBoundingClientRect(), cx=(e.touches?e.touches[0].clientX:e.clientX);
+  return (cx-r.left)*(cv.width/r.width);
+}
+
+// ---------- draw loop ----------
+const GRID=[20,50,100,200,500,1000,2000,5000,10000,20000];
+function draw(){
+  requestAnimationFrame(draw);
+  ctx2.clearRect(0,0,cv.width,cv.height);
+  const h=cv.height, base=h-PAD.b;
+  // out-of-guess-range shading: subs below FMIN_TGT (rolled off) + air above FMAX_TGT
+  const xLo=freqToX(FMIN_TGT), xHi=freqToX(FMAX_TGT);
+  ctx2.fillStyle='rgba(7,6,18,.62)';
+  ctx2.fillRect(PAD.l,PAD.t,xLo-PAD.l,base-PAD.t);
+  ctx2.fillRect(xHi,PAD.t,(cv.width-PAD.r)-xHi,base-PAD.t);
+  ctx2.fillStyle='rgba(138,134,184,.5)'; ctx2.font="10px 'VT323',monospace"; ctx2.textAlign='center';
+  ctx2.save(); ctx2.translate((PAD.l+xLo)/2, (base+PAD.t)/2); ctx2.rotate(-Math.PI/2);
+  ctx2.fillText('OUT OF RANGE',0,0); ctx2.restore();
+  // grid + labels
+  ctx2.font="13px 'VT323',monospace"; ctx2.textAlign='center';
+  GRID.forEach(f=>{
+    const x=freqToX(f);
+    ctx2.strokeStyle='rgba(123,92,255,.18)'; ctx2.lineWidth=1;
+    ctx2.beginPath(); ctx2.moveTo(x,PAD.t); ctx2.lineTo(x,base); ctx2.stroke();
+    ctx2.fillStyle='#8a86b8'; ctx2.fillText(f>=1000?(f/1000)+'k':f, x, h-8);
+  });
+  ctx2.strokeStyle='rgba(123,92,255,.3)'; ctx2.beginPath(); ctx2.moveTo(PAD.l,base); ctx2.lineTo(cv.width-PAD.r,base); ctx2.stroke();
+
+  // live carrier trace (pre-filter, glowing cyan) — playfield, no boost leak
+  if(analyser){
+    analyser.getByteFrequencyData(freqData);
+    const nyq=actx.sampleRate/2, bins=freqData.length;
+    ctx2.beginPath();
+    let started=false;
+    for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
+      const f=xToFreq(x); const bin=Math.round(f/nyq*bins);
+      const v=freqData[Math.min(bins-1,Math.max(0,bin))]/255;
+      const y=base-(v*(base-PAD.t))*0.92;
+      if(!started){ctx2.moveTo(x,y);started=true;} else ctx2.lineTo(x,y);
+    }
+    ctx2.strokeStyle='rgba(25,240,212,.85)'; ctx2.lineWidth=2;
+    ctx2.shadowColor='#19f0d4'; ctx2.shadowBlur=10; ctx2.stroke(); ctx2.shadowBlur=0;
+  }
+
+  // crosshair / guess
+  const drawCross=(x,col,lab)=>{
+    ctx2.strokeStyle=col; ctx2.lineWidth=1.5; ctx2.setLineDash([4,4]);
+    ctx2.beginPath(); ctx2.moveTo(x,PAD.t); ctx2.lineTo(x,base); ctx2.stroke();
+    ctx2.setLineDash([]);
+    if(lab){ ctx2.fillStyle=col; ctx2.font="14px 'VT323',monospace"; ctx2.textAlign='center';
+      ctx2.fillText(lab, Math.max(24,Math.min(cv.width-24,x)), PAD.t+14); }
+  };
+  if(S.phase==='playing' && mouseX!=null){
+    drawCross(mouseX,'#ff2e88', fmtHz(xToFreq(mouseX))+'Hz');
+  }
+  if(S.phase==='revealed'){
+    // locked vague reveal: target marker + illustrative boost bell, no ±cents readout
+    const t=S.target;
+    const q=levelQ(S.level), g=levelGain(S.level);
+    ctx2.beginPath();
+    for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
+      const f=xToFreq(x); const oct=Math.log2(f/t);
+      const bw=1/(q*1.6); const mag=g*Math.exp(-(oct*oct)/(2*bw*bw));
+      const y=base-(mag/18)*(base-PAD.t)*0.8;
+      if(x===PAD.l) ctx2.moveTo(x,y); else ctx2.lineTo(x,y);
+    }
+    ctx2.strokeStyle='rgba(123,92,255,.7)'; ctx2.lineWidth=2;
+    ctx2.shadowColor='#7b5cff'; ctx2.shadowBlur=8; ctx2.stroke(); ctx2.shadowBlur=0;
+    drawCross(freqToX(t),'#39ff14','TARGET '+fmtHz(t));
+    if(S.guess!=null) drawCross(freqToX(S.guess),'#ffb627','YOU '+fmtHz(S.guess));
+  }
+}
+draw();
+
+// ---------- UI refs ----------
+const $=id=>document.getElementById(id);
+const hudLevel=$('hudLevel'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
+  xpFill=$('xpFill'),xpText=$('xpText'),hpFill=$('hpFill'),hpText=$('hpText'),
+  banner=$('banner'),hint=$('hint'),
+  controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap');
+$('capLabel').textContent=FREE_LEVEL_CAP;
+
+function syncHud(){
+  hudLevel.textContent=S.level;
+  hudScore.textContent=S.score;
+  hudStreak.textContent = S.streak>=3 ? 'x'+S.streak+' (1.5x)' : (S.streak>0?'x'+S.streak:'—');
+  const need=xpToAdvance(S.level);
+  xpFill.style.width=Math.min(100,(S.xp/need)*100)+'%';
+  xpText.textContent=S.xp+' / '+need;
+  // health bar: width + green→amber→red color + low-health pulse
+  const hpPct=Math.max(0,(S.health/HEALTH_MAX)*100);
+  hpFill.style.width=hpPct+'%';
+  hpFill.style.background = hpPct>50 ? 'linear-gradient(90deg,var(--green),var(--cyan))'
+    : hpPct>25 ? 'linear-gradient(90deg,#ffb627,#ff7b00)'
+    : 'linear-gradient(90deg,#ff2e88,#ff0040)';
+  hpFill.classList.toggle('low', hpPct>0 && hpPct<=25);
+  hpText.textContent=Math.round(S.health);
+}
+
+// reveal + glow the GET THE PLUGIN section (the conversion moment)
+function flagPlugin(){
+  const sec=$('get-the-plugin');
+  if(sec){ sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash'); }
+}
+
+// ---------- round flow ----------
+function newRound(){
+  // log-uniform target, de-dup within 1/6 octave of previous
+  let f; do{ f=FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT,Math.random()); }
+  while(S.prevTarget && Math.abs(Math.log2(f/S.prevTarget))<1/6);
+  S.target=f; S.prevTarget=f; S.guess=null; S.phase='playing';
+  peaking.frequency.setTargetAtTime(f, actx.currentTime, 0.02);
+  bypassed=false; setBypass(false);
+  banner.classList.remove('show');
+  freqRead.textContent='— · LVL '+S.level+'  Q '+levelQ(S.level).toFixed(2)+'  +'+levelGain(S.level).toFixed(1)+'dB';
+  renderControls('playing');
+  hint.innerHTML = 'Hunt it: <b>AUDITION</b>, A/B with <b>BYPASS</b>, then <b>click the spectrum</b> to guess.';
+}
+
+function commitGuess(f){
+  if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
+  S.guess=f; S.phase='revealed';
+  const oct=Math.abs(Math.log2(f/S.target));
+  const tier=TIERS.find(t=>oct<=t.oct);
+
+  // streak rule (locked): any non-MISS tier keeps a streak alive
+  const extendsStreak = tier.name!=='MISS';
+  let armed=false;
+  if(extendsStreak){ S.streak++; if(S.streak>=3) armed=true; }
+  else S.streak=0;
+  const mult = (S.streak>=3)?1.5:1.0;
+  let gained = tier.xp;
+  if(gained>0) gained=Math.round(gained*mult);
+  S.xp=Math.max(0,S.xp+gained);
+  S.score=Math.max(0,S.score+gained);
+
+  // health damage — distance-scaled (PERFECT/GOOD safe, CLOSE chips, MISS hits hard).
+  // Orthogonal to XP: a miss costs −5 XP AND a health chunk.
+  S.health=Math.max(0,S.health - tier.dmg);
+
+  // feedback banner (locked vague reveal: tier + XP, no ±cents readout) + the damage taken
+  banner.style.color=tier.col;
+  banner.style.textShadow='0 0 24px '+tier.col;
+  banner.textContent = tier.name + (gained>=0?' +':' ')+gained+(mult>1?' x1.5':'')+(tier.dmg?'  −'+tier.dmg+'HP':'');
+  banner.classList.add('show');
+
+  if(tier.name==='PERFECT'){ sfxChime(); scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
+    scopeWrap.style.boxShadow='inset 0 0 80px rgba(57,255,20,.4)'; }
+  else if(tier.name==='GOOD'){ sfxGood(); }
+  else if(tier.name==='CLOSE'){ sfxClose(); scopeWrap.style.boxShadow='inset 0 0 80px rgba(255,182,39,.3)'; }
+  else { sfxBuzz(); scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
+    scopeWrap.style.boxShadow='inset 0 0 80px rgba(255,46,136,.35)'; }
+  setTimeout(()=>scopeWrap.style.boxShadow='inset 0 0 60px rgba(123,92,255,.12)',450);
+
+  // level up — refills health to full (the only heal; can save a lethal chip)
+  if(S.xp>=xpToAdvance(S.level)){
+    if(S.level<FREE_LEVEL_CAP){
+      S.xp -= xpToAdvance(S.level); // surplus carries (prototype choice)
+      S.level++;
+      S.health=HEALTH_MAX;          // refill on level-up only
+      setTimeout(()=>{ banner.style.color='#39ff14'; banner.textContent='LEVEL '+S.level+'!'; banner.classList.add('show'); sfxLevel(); }, 700);
+    } else {
+      // FREE-TIER CEILING — park XP at the wall; the full ladder is in the plugin
+      S.xp = xpToAdvance(S.level);
+      S.health=HEALTH_MAX;          // still heal so the taster stays playable at the cap
+      if(!S.capped){
+        S.capped=true;
+        setTimeout(()=>{ banner.style.color='#19f0d4'; banner.style.textShadow='0 0 24px #19f0d4';
+          banner.textContent='FREE RANGE CLEARED'; banner.classList.add('show'); sfxLevel(); flagPlugin(); }, 700);
+      }
+    }
+  }
+  syncHud();
+  freqRead.textContent = 'TARGET '+fmtHz(S.target)+'Hz';
+
+  // GAME OVER — health depleted (a level-up refill above can rescue you)
+  if(S.health<=0){
+    S.phase='gameover';            // lock out skip-clicks during the pre-K.O. dwell
+    renderControls('revealed');    // keep audition/bypass visible for the brief beat
+    hint.innerHTML='💀 health depleted…';
+    advanceTimer=setTimeout(gameOver, 1000);
+    return;
+  }
+
+  renderControls('revealed');
+  if(S.capped && S.level>=FREE_LEVEL_CAP){
+    hint.innerHTML='You cleared the free range. The full ladder + your own audio are in the <a href="#get-the-plugin">plugin</a> — or keep sharpening here.';
+  } else if(armed && S.streak===3){
+    hint.innerHTML='🔥 <b>STREAK ARMED</b> — 1.5× XP until you miss.';
+  } else {
+    hint.innerHTML='Next round loading… <span class="dim">(click to skip)</span>';
+  }
+  // auto-advance after the reveal dwell (no NEXT ROUND button)
+  advanceTimer=setTimeout(()=>{ if(S.phase==='revealed') newRound(); }, REVEAL_MS);
+}
+
+function gameOver(){
+  if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
+  S.phase='gameover';
+  banner.style.color='#ff2e88'; banner.style.textShadow='0 0 28px #ff2e88';
+  banner.textContent='GAME OVER';
+  banner.classList.add('show');
+  sfxBuzz();
+  scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
+  scopeWrap.style.boxShadow='inset 0 0 90px rgba(255,46,136,.5)';
+  // reset the RUN (volatile), keep the CLIMB (level + XP persist)
+  S.health=HEALTH_MAX; S.streak=0; S.score=0;
+  syncHud();
+  freqRead.textContent='INSERT COIN';
+  hint.innerHTML='💀 <b>GAME OVER</b> — your <b>LEVEL '+S.level+'</b> &amp; XP are safe. <b>INSERT COIN</b> to run it back, or <a href="#compete">put it on the board</a>.';
+  renderControls('gameover');
+}
+
+function insertCoin(){
+  banner.classList.remove('show');
+  scopeWrap.style.boxShadow='inset 0 0 60px rgba(123,92,255,.12)';
+  newRound();
+}
+
+// ---------- controls render ----------
+function renderControls(phase){
+  controls.innerHTML='';
+  const mk=(cls,txt,fn,dis)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=txt;
+    if(dis)b.disabled=true;b.onclick=fn;controls.appendChild(b);return b;};
+  if(phase==='playing'){
+    const a=mk('audition'+(running?' on':''),'AUDITION',()=>{ setAuditioning(!running); a.classList.toggle('on',running); a.textContent=running?'■ STOP':'AUDITION'; });
+    if(running){a.classList.add('on');a.textContent='■ STOP';}
+    const by=mk('bypass'+(bypassed?' on':''),'BYPASS A/B',()=>{ setBypass(!bypassed); by.classList.toggle('on',bypassed); by.textContent=bypassed?'BYPASS ✓ clean':'BYPASS A/B'; });
+    if(bypassed){by.classList.add('on');by.textContent='BYPASS ✓ clean';}
+    mk('','CLICK SPECTRUM →',()=>{}, true);
+  } else if(phase==='revealed'){
+    // no NEXT ROUND button — the SCORE beat auto-advances (click the scope to skip the dwell)
+    const a=mk('audition'+(running?' on':''),running?'■ STOP':'AUDITION',()=>{ setAuditioning(!running); a.classList.toggle('on',running); a.textContent=running?'■ STOP':'AUDITION'; });
+    mk('bypass','BYPASS A/B',()=>{ setBypass(!bypassed); });
+  } else if(phase==='gameover'){
+    mk('primary','▶ INSERT COIN',()=>{ insertCoin(); });
+  }
+}
+
+// ---------- scope interaction ----------
+// clamp guesses/crosshair to the in-range axis (subs below FMIN_TGT are out of range)
+function clampGuessX(x){ return Math.max(freqToX(FMIN_TGT), Math.min(freqToX(FMAX_TGT), x)); }
+function skipReveal(){ if(S.phase==='revealed'){ if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;} newRound(); } }
+function onMove(e){ if(S.phase!=='playing')return; mouseX=clampGuessX(evtX(e)); freqRead.textContent=fmtHz(xToFreq(mouseX))+'Hz'; }
+function onClick(e){
+  if(S.phase==='revealed'){ skipReveal(); return; }   // click during the dwell skips to next round
+  if(S.phase!=='playing')return;
+  // locked guess input: one click commits (touch: drag to aim, lift to commit)
+  commitGuess(xToFreq(clampGuessX(evtX(e))));
+}
+cv.addEventListener('mousemove',onMove);
+cv.addEventListener('mouseleave',()=>{ if(S.phase==='playing'){mouseX=null;} });
+cv.addEventListener('click',onClick);
+cv.addEventListener('touchmove',e=>{onMove(e);e.preventDefault();},{passive:false});
+cv.addEventListener('touchstart',e=>{onMove(e);},{passive:true});
+cv.addEventListener('touchend',e=>{
+  if(S.phase==='revealed'){ skipReveal(); return; }
+  if(S.phase==='playing'&&mouseX!=null) commitGuess(xToFreq(mouseX));
+});
+
+// ---------- start ----------
+$('startBtn').onclick=()=>{
+  if(!S.started){ buildAudio(); S.started=true; }
+  if(actx.state==='suspended') actx.resume();
+  setAuditioning(true);
+  newRound();
+  // auto-flip audition button state on first render
+  setTimeout(()=>{ const a=document.querySelector('.btn.audition'); if(a){a.classList.add('on');a.textContent='■ STOP';} },0);
+};
+
+syncHud();
+</script>
 </body>
 </html>
