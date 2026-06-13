@@ -352,9 +352,9 @@ unlock.
 
 > 💰 **This ladder is the paid plugin's content.** Under the revised
 > [web-free / plugin-paid model](monetization.md#the-model-web-free-plugin-paid-skill-honest)
-> the free **browser** build is a capped BOOST taster; the **paid plugin** unlocks the full
-> 20-level game, the DAW insert, **and** all the additional modes below — bundled into the one
-> purchase. **CUT** is the flagship / first paid mode and a **near-term** deliverable (it
+> the free **browser** build is the **whole 20-level BOOST game**; the **paid plugin** adds the
+> DAW insert (your own audio) **and** all the additional modes below — bundled into the one
+> purchase (level count is *not* the paywall). **CUT** is the flagship / first paid mode and a **near-term** deliverable (it
 > anchors the plugin's "more game" value), not a "maybe someday." These modes are still
 > **post-v1** — v1 ships the BOOST core — but they are part of the business model, not a wishlist.
 > What's sold vs. free is the [monetization spec](monetization.md)'s call; the mechanics are

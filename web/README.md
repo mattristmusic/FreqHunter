@@ -10,7 +10,7 @@
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | **The game.** Pink-noise carrier → highpass → peaking boost; a log-frequency scope you click to guess; XP / level / streak / health HUD; arcade SFX; the locked second-pass refinements (health bar + GAME OVER, auto-advance, sub roll-off); the free-tier level cap (`FREE_LEVEL_CAP`). Self-contained — the only external dependency is Google Fonts. |
+| `index.html` | **The game.** Pink-noise carrier → highpass → peaking boost; a log-frequency scope you click to guess; XP / level / streak / health HUD; arcade SFX; the locked second-pass refinements (health bar + GAME OVER, auto-advance, sub roll-off); the **full 20-level ladder** (no free-tier cap — the browser build is the complete game). Self-contained — the only external dependency is Google Fonts. |
 | `src/logic/rng.mjs`, `src/logic/scoring.mjs` | The frozen game rules as a **JS mirror of [`app/Source/GameLogic.h`](../app/Source/GameLogic.h)** (seeded target draw, octave-distance tiers, level curves). Pinned to the same `rng-v1.json` fixtures as the C++/server — the cross-implementation spec contract. |
 | `test/parity.test.mjs` | The parity gate (`node web/test/parity.test.mjs`, 81 assertions) — runs in CI as the `web` job. |
 | `styles/tokens.css` | The canonical design tokens (the Figma↔CSS contract — [design-system.md](../docs/design/design-system.md)). |
@@ -39,8 +39,8 @@ change (and an `rngVersion`/`rulesetVersion` bump).
 ## Running
 
 - **Open it:** double-click `index.html`, or serve the folder
-  (`python3 -m http.server`) and open `/web/`. Click **START**, **AUDITION** the boosted
-  noise, then click the scope where you think the boost is hiding.
+  (`python3 -m http.server`) and open `/web/`. Click **START**, set the **VOLUME** (or
+  **MUTE**), **A/B with BYPASS (?)**, then click the scope where you think the boost is hiding.
 - **In the marketing page:** served beside `site/`, the landing page embeds it
   (`site/index.html` → `<iframe src="../web/">`), so **deploy `site/` + `web/` together**.
 

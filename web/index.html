@@ -354,10 +354,10 @@ const TIERS = [
 ];
 const HEALTH_MAX = 100;   // pool — three misses (−34) from full = GAME OVER (provisional)
 const REVEAL_MS  = 1800;  // reveal dwell before auto-advancing to the next round (click to skip)
-// FREE-TIER CEILING — the browser build is a taster; the full ladder is in the paid plugin.
-// PROVISIONAL: monetization.md locks "free = capped levels" but leaves the exact cap OPEN
-// (baseline ~first half of 20). 10 is that baseline — tune here, it is not yet a frozen number.
-const FREE_LEVEL_CAP = 10;
+// The full 20-level ladder — the browser build is the COMPLETE game, free. The paid plugin
+// sells on running the hunt on your own DAW audio + extra modes + cosmetics, not on level count
+// (monetization revised June 2026 — supersedes the prior "free = capped levels" funnel).
+const MAX_LEVEL = 20;
 function levelQ(l){ return 0.5 + (l-1)/19 * (5.0-0.5); }
 function levelGain(l){ return 18 + (l-1)/19 * (0.5-18); }
 function xpToAdvance(l){ return Math.round(150 * Math.pow(2500/150,(l-1)/19)); }
@@ -366,7 +366,7 @@ function xpToAdvance(l){ return Math.round(150 * Math.pow(2500/150,(l-1)/19)); }
 const S = {
   started:false, level:1, xp:0, score:0, streak:0, health:HEALTH_MAX,
   target:null, guess:null, phase:'idle', // idle|playing|revealed|gameover
-  prevTarget:null, capped:false, firstRound:true,
+  prevTarget:null, mastered:false, firstRound:true,
   volume:1, muted:false   // bed volume (100% default) + mute — driven by the VOLUME control
 };
 let advanceTimer=null;   // auto-advance / game-over timer (cancellable on a skip-click)
@@ -650,19 +650,20 @@ function commitGuess(f){
 
   // level up — refills health to full (the only heal; can save a lethal chip)
   if(S.xp>=xpToAdvance(S.level)){
-    if(S.level<FREE_LEVEL_CAP){
+    if(S.level<MAX_LEVEL){
       S.xp -= xpToAdvance(S.level); // surplus carries (prototype choice)
       S.level++;
       S.health=HEALTH_MAX;          // refill on level-up only
       setTimeout(()=>{ banner.style.color='#39ff14'; banner.textContent='LEVEL '+S.level+'!'; banner.classList.add('show'); sfxLevel(); }, 700);
     } else {
-      // FREE-TIER CEILING — park XP at the wall; the full ladder is in the plugin
+      // TOP OF THE LADDER — cleared level 20, the whole game. Park XP at the wall and keep
+      // level 20 playable as endless max-difficulty practice; celebrate the clear once.
       S.xp = xpToAdvance(S.level);
-      S.health=HEALTH_MAX;          // still heal so the taster stays playable at the cap
-      if(!S.capped){
-        S.capped=true;
-        setTimeout(()=>{ banner.style.color='#19f0d4'; banner.style.textShadow='0 0 24px #19f0d4';
-          banner.textContent='FREE RANGE CLEARED'; banner.classList.add('show'); sfxVictory(); flagPlugin(); }, 700);
+      S.health=HEALTH_MAX;          // still heal so L20 stays playable
+      if(!S.mastered){
+        S.mastered=true;
+        setTimeout(()=>{ banner.style.color='#39ff14'; banner.style.textShadow='0 0 24px #39ff14';
+          banner.textContent='★ ALL 20 CLEARED ★'; banner.classList.add('show'); sfxVictory(); flagPlugin(); }, 700);
       }
     }
   }
@@ -679,8 +680,8 @@ function commitGuess(f){
   }
 
   renderControls('revealed');
-  if(S.capped && S.level>=FREE_LEVEL_CAP){
-    hint.innerHTML='You cleared the free range. The full ladder + your own audio are in the <a href="#get-the-plugin">plugin</a> — or keep sharpening here.';
+  if(S.mastered && S.level>=MAX_LEVEL){
+    hint.innerHTML='You cleared all <b>20 levels</b> — the whole ladder. Take the hunt into your own tracks with the <a href="#get-the-plugin">plugin</a>, or keep sharpening at level 20.';
   } else if(armed && S.streak===3){
     hint.innerHTML='🔥 <b>STREAK ARMED</b> — 1.5× XP until you miss.';
   } else {

@@ -1,21 +1,24 @@
 # Monetization Spec — Business Model
 
-> 🔄 **Status: model REVISED (playtest feedback, 2026-06, second pass).** The free/paid
-> boundary moved. FreqHunter now ships a **free, limited browser build** as the acquisition
-> funnel, and the **downloadable plugin is the paid product** — a one-time purchase that
-> unlocks the **full game**, the **DAW insert** (hunt your own audio), the **additional modes**
-> (flagship **CUT**), and cosmetics. The **competitive leaderboard stays free** but is
-> **gated behind a lightweight email signup** (which doubles as the launch/marketing list).
-> This **does not change v1 build scope** — v1 is still the fixed-loop BOOST game with the
-> hand-tuned 20-level curve; what changed is *where the money line sits*. This doc records the
-> revised model, the design space it was chosen from, and the calls still open.
+> 🔄 **Status: model REVISED (playtest feedback, 2026-06).** The free/paid boundary moved —
+> **and then the free-tier level cap was dropped (June 2026):** the **free browser build is now
+> the COMPLETE 20-level BOOST game**, not a capped slice. The **downloadable plugin is the paid
+> product** — a one-time purchase whose value is **capability + content + identity**, not level
+> count: the **DAW insert** (hunt your own audio), the **additional modes** (flagship **CUT**),
+> and cosmetics. The **competitive leaderboard stays free** but is **gated behind a lightweight
+> email signup** (which doubles as the launch/marketing list). This **does not change v1 build
+> scope** — v1 is still the fixed-loop BOOST game with the hand-tuned 20-level curve; what
+> changed is *where the money line sits*. This doc records the revised model, the design space
+> it was chosen from, and the calls still open.
 
 > ⏪ **Supersedes the prior lock.** An earlier pass (also 2026-06) locked a *different* shape:
-> a **free full BOOST plugin**, with revenue only from paid modes on top. The second playtest
-> reframed it — the **plugin is now the paid SKU** and the **free tier is the browser build**
-> (a real, limited training slice, not a crippled nag). The old "free core *plugin* forever"
-> language below has been updated to the web-free / plugin-paid model; the **ethos rules**
-> (you can't buy an ear; no gacha/energy/p2w) carry over intact.
+> a **free full BOOST plugin**, with revenue only from paid modes on top. A second playtest
+> reframed it — the **plugin is now the paid SKU** and the **free tier is the browser build**.
+> A follow-up (June 2026) then **dropped the free level cap** entirely: the browser build is the
+> **whole 20-level game**, free, and the plugin sells **your-own-audio + modes + cosmetics**,
+> never level count. The old "free core *plugin* forever" language below has been updated to the
+> web-free / plugin-paid model; the **ethos rules** (you can't buy an ear; no gacha/energy/p2w)
+> carry over intact — and are now *trivially* honest, since the entire trainer is free.
 
 > **This is product/business strategy, not rules of play.** The *engagement* mechanics
 > people associate with F2P (XP, levels, streaks, achievements, unlocks, themes,
@@ -27,23 +30,24 @@
 
 ## The model (web-free, plugin-paid, skill-honest)
 
-- **Free, limited web build = the funnel.** A **playable browser build** of the BOOST game
-  is **free** and is the customer-acquisition vehicle. It is **limited, not crippled** — a
-  genuine training slice that stands on its own:
+- **Free web build = the funnel (the whole game).** A **playable browser build** of the BOOST
+  game is **free** and is the customer-acquisition vehicle. It is the **complete game, not a
+  crippled slice** — the full 20-level ladder, a genuine trainer that stands on its own:
+  - **Full 20-level ladder, free.** No level cap — the browser build runs the whole BOOST
+    curve (levels 1→20). The "more game" reason to buy isn't *more levels*, it's **capability +
+    content** (your own audio, extra modes) — see the paid plugin below.
   - **Pink-noise carrier only.** A browser page can't be a DAW insert, so the web build hunts
     the internal [pink-noise bed](dsp.md#audio-source--locked) — repeatable, honest training,
-    but *not* your own audio.
-  - **Taster level range.** A **capped** slice of the 20-level ladder (exact cap ❓ below —
-    baseline ~first half) so there's a clear "more game" reason to buy, without the free slice
-    feeling like a demo nag.
+    but *not* your own audio. This is the one structural free/paid line, and it's a *capability*
+    boundary, not a content gate.
   - **Email-gated leaderboard.** Submitting to / appearing on the [free
     leaderboard](server-database.md) needs a **lightweight email signup** — which is also the
     launch/marketing list. Play anonymously for free; give an email to compete.
 - **Paid plugin = the product (one-time purchase).** The downloadable **VST3/AU/AUv3/CLAP
-  plugin** is the paid SKU. A single one-time purchase unlocks, together:
-  - the **full 20-level** BOOST game;
+  plugin** is the paid SKU. The 20-level game itself is already free in the browser; a single
+  one-time purchase adds **capability + content + identity**:
   - the **DAW insert source** — hunt frequencies in *your own* mixes, the headline capability
-    the browser fundamentally can't offer;
+    the browser fundamentally can't offer (the anchor reason to buy);
   - the **additional modes** — flagship **CUT** (hunt a *notch* instead of a boost), plus the
     [filter-type ladder](gameplay.md#game-modes-the-filter-type-ladder) (shelves, passes, COMBO);
   - **cosmetics** (scope/HUD skins — optional upside, **earned, purchased, or both**, split ❓ below).
@@ -53,10 +57,10 @@
 
 > **Why this shape.** It keeps the ethos rule below intact while giving the paid product a
 > **strong, honest value proposition the free tier can't fake**: running the trainer **on your
-> own audio inside your DAW**, plus the full ladder and the extra modes. The skill is still not
-> for sale — the free web build trains a real ear — and every rejected mechanic (energy gating,
-> buy-XP, pay-to-skip, gacha) still has nothing to attach to. Revenue rides on **capability +
-> content** (DAW insert, full levels, modes) and **self-expression** (cosmetics).
+> own audio inside your DAW**, plus the extra modes. The skill is still not for sale — the free
+> web build trains a real ear on the *whole* 20-level ladder — and every rejected mechanic
+> (energy gating, buy-XP, pay-to-skip, gacha) still has nothing to attach to. Revenue rides on
+> **capability + content** (DAW insert, extra modes) and **self-expression** (cosmetics).
 
 > **Positioning note.** This reframes FreqHunter as a **free browser game that converts to a
 > paid pro plugin** — "try it free in the browser, buy the plugin to use it on your tracks."
@@ -80,22 +84,22 @@ player want one more round?"), with one hard rule layered on top:
 > lets a player pay (or grind) *past* the training — buy XP, skip difficulty, unlock
 > exercises from a slot machine, or pay to remove practice friction — hollows out the
 > "transfer to real mixing" that is the actual product value. It is rejected on principle,
-> not on taste. **The web-free tier keeps this rule honest:** a substantial, real training
-> slice is always free (the browser BOOST build on pink noise) — the paywall sits on **full
-> content, DAW integration, and extra modes**, never on a manipulation mechanic and never on
-> a *crippled* free experience.
+> not on taste. **The web-free tier keeps this rule honest:** the *entire* trainer is always
+> free (the whole 20-level browser BOOST build on pink noise) — the paywall sits on **DAW
+> integration, extra modes, and cosmetics**, never on a manipulation mechanic, never on locked
+> levels, and never on a *crippled* free experience.
 
-> ⚖️ **The one honest tension to watch.** Under the prior model the *entire* training was free,
-> which made this rule trivially true. Now the **full** ladder and **your-own-audio** practice
-> sit behind the purchase. That is defensible **only** while the free web build is a **genuine
-> trainer** (enough levels to really sharpen an ear on pink noise), not a demo tease — keep the
-> free cap generous enough that the free player gets real value, and sell **capability/content**
-> (DAW insert, full levels, modes), never the *skill*. If the free slice ever degrades to a nag,
-> the model has crossed the line.
+> ⚖️ **The tension that used to live here — resolved.** An interim model put the **full ladder**
+> behind the purchase, which created a real "is the free slice a genuine trainer?" tension. The
+> June 2026 de-cap removes it: the **entire** 20-level trainer is free again, so this rule is
+> **trivially honest** — only **your-own-audio**, the **extra modes**, and **cosmetics** sit
+> behind the purchase (capability + content + identity, never the skill, never a locked level).
+> The remaining discipline is simply to keep selling *capability/content*, never a manipulation
+> mechanic, and never to re-introduce a level gate.
 
 The corollary is the opportunity: mechanics that sell **capability, fresh content,
 self-expression, or convenience that never touches training integrity** are fully on-ethos.
-Here that is the **paid plugin** (DAW insert + full game + modes — more game and your-own-audio)
+Here that is the **paid plugin** (DAW insert + extra modes — more game and your-own-audio)
 and **cosmetics** (identity).
 
 ## Player segments (for sizing, not for targeting the vulnerable)
@@ -123,8 +127,8 @@ are **never v1** (v1 ships the game, not a store).
 
 | Mechanic | F2P archetype | Verdict vs. lens + honest-training | Scope | Status |
 | --- | --- | --- | --- | --- |
-| **Free, limited web build** (browser BOOST, pink-noise, capped levels) | Freemium demo / funnel | ✅ The funnel. A real training slice given away → adoption + a try-before-buy, with no manipulation mechanic and no *crippled* experience. Revenue comes from *around* it (the paid plugin), never from faking the skill. | Pre/at launch; a free web build aids the **pitch** | **🔄 REVISED — the funnel.** |
-| **Paid plugin — one-time purchase** (full game + DAW insert + modes) | Premium product | ✅ **The revenue product.** Sells **capability** (hunt your own audio in a DAW — the browser can't), **content** (full 20 levels + modes: CUT, shelves, passes, COMBO), never an advantage and never the skill itself. One predictable ARPPU charge, no whale dependence, no manipulation surface. | Commercial launch | **🔄 REVISED — headline revenue.** |
+| **Free web build = the whole game** (browser BOOST, pink-noise, all 20 levels) | Freemium funnel | ✅ The funnel. The *complete* trainer given away → adoption + a try-before-buy, with no manipulation mechanic, no locked levels, no *crippled* experience. Revenue comes from *around* it (the paid plugin), never from faking the skill. | Pre/at launch; a free web build aids the **pitch** | **🔄 REVISED — de-capped funnel.** |
+| **Paid plugin — one-time purchase** (DAW insert + modes + cosmetics) | Premium product | ✅ **The revenue product.** Sells **capability** (hunt your own audio in a DAW — the browser can't), **content** (extra modes: CUT, shelves, passes, COMBO) and **identity** (cosmetics), never an advantage, never a locked level, never the skill itself. The 20-level game is already free; the plugin is bought for your-own-audio + modes. One predictable ARPPU charge, no whale dependence, no manipulation surface. | Commercial launch | **🔄 REVISED — headline revenue.** |
 | **One-time purchase (for the plugin)** | Premium purchase | ✅ The purchase *shape*: pay once, own the plugin and everything it unlocks. No subscription gating practice, no recurring paywall on any loop. | Commercial launch | **🔒 LOCKED — purchase shape.** |
 | **Email-gated free leaderboard** | Lead-gen / funnel | ✅ The board is free but **requires an email** to enter — try-free, compete-with-email. The email *is* the marketing list and the conversion channel to the paid plugin. Personal data → privacy surface ([server](server-database.md#privacy--legal)). | Post-pitch / launch | **🔄 ADD — the email funnel.** |
 | **Cosmetic unlocks — scope+HUD themes** | Cosmetic / identity (Dota 2, Valorant, Fortnite) | ✅ Sells self-expression/status, never power or training access. Also a future **Explorer** idea ([unlock paths](gameplay.md#meta-progression)); **earned, purchased, or both.** | Post-launch / future | **ADOPT — upside.** Earn/purchase split ❓ open. |
@@ -140,17 +144,18 @@ are **never v1** (v1 ships the game, not a store).
 
 ## The model in detail (revised)
 
-1. **Free, limited web build (the funnel).** A playable **browser** build of the **BOOST**
-   loop is free. Its limits are **structural, not nags**: the **pink-noise carrier only** (a
-   web page can't insert into a DAW), a **capped level range** (taster — exact cap ❓ Q below),
-   and an **email gate on leaderboard entry** (anonymous free play; email to compete). It is a
-   real trainer in its own right, not a time-limited demo. (See [web spec](web.md) — the site
-   now *hosts the playable free game*, not just marketing.)
+1. **Free web build (the funnel — the whole game).** A playable **browser** build of the
+   **BOOST** loop is free, and it's the **complete 20-level game** (no level cap). Its only
+   structural limit is **capability, not content**: the **pink-noise carrier only** (a web page
+   can't insert into a DAW), plus an **email gate on leaderboard entry** (anonymous free play;
+   email to compete). It is the real, full trainer, not a time-limited demo. (See
+   [web spec](web.md) — the site now *hosts the playable free game*, not just marketing.)
 2. **Paid plugin — one-time purchase (the product & revenue).** The downloadable
-   VST3/AU/AUv3/CLAP plugin is the paid SKU. A **single one-time purchase** unlocks, bundled:
-   - the **full 20-level** BOOST game (uncapped);
+   VST3/AU/AUv3/CLAP plugin is the paid SKU. The 20-level game is already free in the browser;
+   a **single one-time purchase** adds, bundled:
    - the **DAW insert source** — the player's own audio through the same hunt
-     ([audio source](dsp.md#audio-source--locked)), the capability the browser can't offer;
+     ([audio source](dsp.md#audio-source--locked)), the capability the browser can't offer (the
+     anchor reason to buy);
    - the **additional modes** — the **filter-type ladder** (one mode per EQ move, each a
      sellable chunk of content *and* a distinct ear skill, owned in
      [gameplay → game modes](gameplay.md#game-modes-the-filter-type-ladder)): **CUT** (notch,
@@ -193,11 +198,11 @@ player can buy is either content/capability they keep or something they could al
   Selling your way past a GAME OVER would be energy-gating by another name (and a pay-to-skip on
   the training) — rejected. A K.O. costs only run momentum, and a fresh coin is always free.
 - **A *crippled* free web tier (demo nag).** The free browser build must stay a **genuine
-  trainer** (real levels, real training on pink noise), not a teaser that nags to buy. The
-  paywall is on **full content + DAW integration + modes** — capability and content — never a
-  manipulation mechanic. (This replaces the old absolute "the whole 20-level core is free": the
-  *full* curve and your-own-audio now sit in the paid plugin, but a substantial free slice always
-  remains — see the [ethos tension](#the-ethos-filter-the-lens-this-whole-doc-is-judged-against).)
+  trainer** — and it now *is* the **whole 20-level game** on pink noise, not a teaser that nags
+  to buy. The paywall is on **DAW integration + extra modes + cosmetics** — capability, content,
+  and identity — never a locked level and never a manipulation mechanic. (The June 2026 de-cap
+  restored the original "the whole 20-level core is free" promise: only your-own-audio, modes,
+  and cosmetics are paid.)
 
 ## Cross-spec proposals & reconciliations
 
@@ -218,8 +223,8 @@ playtest's web-free / plugin-paid pivot re-opens two that the prior free-core mo
   flagship CUT) still holds; only the packaging (plugin-bundled) changed.
 - **Entitlement mechanism → owned by the [licensing spec](licensing.md)** (provider:
   IndieKey). **Applied (re-mapped):** the entitlement states now key off **plugin purchase** —
-  *unlicensed plugin* = a limited surface (or pushes to buy), *licensed plugin* = **full game +
-  insert + modes + cosmetics**; the free **web** build is unlicensed by construction (no install
+  *unlicensed plugin* = a limited demo surface (or pushes to buy), *licensed plugin* = **your
+  own audio (insert) + modes + cosmetics**; the free **web** build is unlicensed by construction (no install
   to license). The [app shell checks entitlement at load](app.md#licensing--entitlement) to
   select the surface, and the
   [licensing spec](licensing.md#where-entitlement-is-stored--separate-from-progression)
@@ -245,22 +250,24 @@ playtest's web-free / plugin-paid pivot re-opens two that the prior free-core mo
 
 **Resolved this pass (🔄 REVISED — second playtest, 2026-06):**
 
-1. **Overall model** — **web-free → plugin-paid funnel**: a free, limited browser BOOST build
-   is the funnel; the downloadable plugin is the paid product (full game + DAW insert + modes +
-   cosmetics); the competitive board is free but **email-gated**. (Not subscription; not a
-   crippled demo.) *Supersedes* the prior "free full plugin, sell modes on top" lock.
-2. **Free/paid boundary** — the boundary is now the **delivery + capability tier**: free =
-   **browser**, pink-noise, capped levels, email-to-compete; paid = **plugin**, full levels +
-   **DAW insert** (your own audio) + **modes**. The modes ladder is bundled *into* the paid
-   plugin rather than sold on top of a free plugin.
+1. **Overall model** — **web-free → plugin-paid funnel**: the free browser BOOST build is the
+   funnel (the **whole 20-level game**); the downloadable plugin is the paid product (**DAW
+   insert + modes + cosmetics** — capability/content/identity, not level count); the competitive
+   board is free but **email-gated**. (Not subscription; not a crippled demo.) *Supersedes* the
+   prior "free full plugin, sell modes on top" lock.
+2. **Free/paid boundary** — the boundary is the **delivery + capability tier**: free =
+   **browser**, pink-noise, the **whole 20-level game**, email-to-compete; paid = **plugin**,
+   **DAW insert** (your own audio) + **modes** + **cosmetics**. There is **no level gate** — the
+   modes ladder is bundled *into* the paid plugin, and level count is not a free/paid lever.
 3. **Purchase shape** — **one-time** purchase for the plugin (everything bundled), plus
    **optional** cosmetic purchases. No subscription gating any loop.
 
 **Still open (need a human decision — not resolved here):**
 
-4. **Web free cap:** exactly how limited is the free browser build? Levels (which / how many —
-   baseline ~first half of the 20), and is the email gate **only** for the leaderboard or also
-   for higher free levels? (Keep the free slice a *genuine trainer*, per the ethos tension.)
+4. ✅ **Web free cap — RESOLVED (de-capped, June 2026):** there is **no level cap**. The free
+   browser build is the **complete 20-level game**; the email gate is **only** for leaderboard
+   entry (anonymous free play stays fully open). The free/paid line is purely capability +
+   content + identity (your-own-audio, modes, cosmetics), never level count.
 5. **Email gate scope:** confirm email is required **only to enter the leaderboard** (anonymous
    free play stays open), and that it doubles as the marketing list under one consent
    ([privacy surface](server-database.md#privacy--legal)).

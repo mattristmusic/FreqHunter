@@ -49,24 +49,24 @@ backend so there's no self-run license server).
 
 The states the **paid plugin** can be in at load. Under the
 [revised model](monetization.md#the-model-web-free-plugin-paid-skill-honest), the
-**free tier is the browser build** (a real, limited trainer); the **plugin is the paid
-product**, so licensing gates the **full plugin** (full game + DAW insert + modes), not just
-"extra modes" bolted onto a free plugin:
+**free tier is the browser build** (the complete, free game); the **plugin is the paid
+product**, so licensing gates the **paid capabilities** (DAW insert + modes + cosmetics), **not
+the game's levels** — the full 20-level ladder is free everywhere:
 
 | State | Meaning | Source |
 | --- | --- | --- |
-| **Unlicensed (plugin demo)** | Plugin installed, not yet purchased. Runs a **limited demo** mirroring the free web build (pink-noise carrier, capped levels) — a try-in-your-DAW taster, not the full product. | Default on a fresh plugin install before purchase. |
-| **Trial** | Time-limited access to the **full plugin** — full levels + DAW insert + all modes; reverts to the demo limits on expiry (never a hard crash — the demo keeps working). | IndieKey trial; carries an expiry. |
-| **Licensed** | Paid; the **full plugin unlocked** — full 20-level game, host-insert source, all additional modes (CUT, …), cosmetics. One-time purchase. | Activated IndieKey license. |
+| **Unlicensed (plugin demo)** | Plugin installed, not yet purchased. Runs a **limited demo**: the full 20-level game on the **pink-noise carrier, BOOST only** (mirroring the free web build) — your own audio (DAW insert), the extra modes, and cosmetics stay locked. A try-in-your-DAW taster, not the full product. | Default on a fresh plugin install before purchase. |
+| **Trial** | Time-limited access to the **full plugin** — your own audio (DAW insert) + all modes + cosmetics; reverts to the demo limits on expiry (never a hard crash — the demo keeps working). | IndieKey trial; carries an expiry. |
+| **Licensed** | Paid; the **full plugin unlocked** — host-insert source (your own audio), all additional modes (CUT, …), and cosmetics, on top of the already-free 20-level game. One-time purchase. | Activated IndieKey license. |
 | **Lapsed / Invalid** | A license now failing validation (expired trial, deactivated seat, tamper). **Falls back to the plugin demo limits — never a hard wall.** | Re-check on load. |
 
-> **Resolved (🔄, second playtest 2026-06):** what's free vs. paid is the
+> **Resolved (🔄, June 2026):** what's free vs. paid is the
 > [monetization free/paid boundary](monetization.md#open-business-model-questions), now the
-> **web-free / plugin-paid** model: the free surface is the **limited browser build**; a
-> license unlocks the **full plugin** (full game + insert + modes). The **unlicensed plugin
-> demo** mirrors the free web limits (exact level cap tracks the same ❓ web-cap question). This
-> spec only **enforces** the split; it does not pick it. *(Supersedes the prior "unlicensed =
-> full free core, license = extra modes" mapping.)*
+> **web-free / plugin-paid** model — and, after the June 2026 de-cap, the **free browser build
+> is the whole 20-level game**. A license unlocks the **paid capabilities** (your own audio +
+> modes + cosmetics), **not levels**. The **unlicensed plugin demo** mirrors the free web build
+> (full game, pink-noise, BOOST only). This spec only **enforces** the split; it does not pick
+> it. *(Supersedes the prior "unlicensed = capped levels, license = full game" mapping.)*
 
 ## Activation flow
 
@@ -85,7 +85,7 @@ actual capabilities per the provider `TODO:` above before coding):
   **Lapsed → demo limits** (never a hard wall — the plugin demo always works). Generous on
   purpose: studio machines are legitimately offline; the worst-case abuse is a shared
   key working offline for a month, which the seat limit already bounds.
-- **Trial** — **14 days** of the full plugin (full levels + insert + all modes),
+- **Trial** — **14 days** of the full plugin (your own audio + all modes + cosmetics),
   server-anchored expiry (see clock tampering below), reverting to the demo limits.
 - **Deactivation / seat moves** — **self-service** from within the plugin (deactivate
   here → activate there), no support ticket required. Seat *count* is the ❓ below.
@@ -148,10 +148,10 @@ how the app shell **queries** entitlement at load (see
 
 ## Scope
 
-- **Not v1 build scope.** v1's free product is the **browser build**, which needs no
-  activation at all (no install to license) — the pitch runs on it directly. Licensing only
-  becomes necessary once the **paid plugin** ships, since the plugin is the product a license
-  unlocks (full game + insert + modes).
+- **Not v1 build scope.** v1's free product is the **browser build** (the whole game), which
+  needs no activation at all (no install to license) — the pitch runs on it directly. Licensing
+  only becomes necessary once the **paid plugin** ships, since the plugin is the product a
+  license unlocks (DAW insert + modes + cosmetics).
 - Licensing lands at/just before **commercial launch**, alongside the
   [monetization](monetization.md) decisions and the
   [app.md release & distribution](app.md#release--distribution) `TODO:`s.
