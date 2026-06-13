@@ -210,7 +210,8 @@
   @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
     30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
 
-  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+  .controls .btn{flex:1 1 160px}
   .btn{font-family:'Press Start 2P',monospace;font-size:.62rem;letter-spacing:.04em;
     padding:16px 8px;border:2px solid var(--line);border-radius:4px;cursor:pointer;
     background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));color:var(--paper);
@@ -218,17 +219,25 @@
   .btn:hover:not(:disabled){transform:translateY(-2px);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(25,240,212,.25)}
   .btn:active:not(:disabled){transform:translateY(0)}
   .btn:disabled{opacity:.35;cursor:not-allowed}
-  .btn.mute.on{border-color:var(--magenta);color:var(--magenta);box-shadow:0 0 18px rgba(255,46,136,.3)}
   .btn.bypass.on{border-color:var(--amber);color:var(--amber);box-shadow:0 0 18px rgba(255,182,39,.3)}
-  .btn.primary{border-color:var(--cyan);color:var(--cyan);grid-column:1 / -1}
+  .btn.primary{border-color:var(--cyan);color:var(--cyan);flex:1 1 100%}
+  /* A/B BYPASS = the hero of the transport row: leads it, runs wider + larger than the rest */
+  .btn.bypass.hero{flex:2 1 260px;font-size:.82rem;padding:20px 12px;letter-spacing:.06em;
+    text-shadow:0 0 8px currentColor}
+  .btn.bypass.hero.on{box-shadow:0 0 28px rgba(255,182,39,.5)}
   /* BYPASS attention pulse — cues the A/B (?) button when the boost is first introduced */
   @keyframes btnpulse{0%,100%{box-shadow:0 0 6px rgba(255,182,39,.35)}50%{box-shadow:0 0 24px rgba(255,182,39,.95)}}
   .btn.pulse{animation:btnpulse .5s ease-in-out 3}
-  /* VOLUME control (replaces the old AUDITION toggle): slider + % readout, arcade-styled */
-  .volwrap{display:flex;align-items:center;gap:10px;min-height:48px;
-    border:2px solid var(--line);border-radius:4px;padding:0 14px;
+  /* VOLUME control (replaces the old AUDITION toggle): speaker/mute icon + slider + % readout */
+  .volwrap{display:flex;align-items:center;gap:10px;min-height:48px;flex:1 1 200px;
+    border:2px solid var(--line);border-radius:4px;padding:0 12px;
     background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9))}
-  .volwrap .vollab{font-family:'Press Start 2P',monospace;font-size:.52rem;color:var(--cyan);letter-spacing:.06em}
+  /* speaker icon doubles as MUTE — click to toggle (consolidates the old separate MUTE button) */
+  .volmute{font-size:1.25rem;line-height:1;padding:2px 4px;background:none;border:none;cursor:pointer;
+    filter:drop-shadow(0 0 6px rgba(25,240,212,.5));transition:transform .1s,filter .12s}
+  .volmute:hover{transform:scale(1.14)}
+  .volmute.on{filter:drop-shadow(0 0 8px rgba(255,46,136,.8))}
+  .volmute:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:3px}
   .volwrap .volpct{font-family:'VT323',monospace;font-size:1.2rem;color:var(--dim);min-width:3.4ch;text-align:right}
   .volslider{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:6px;border-radius:3px;
     background:rgba(123,92,255,.25);outline:none;cursor:pointer}
@@ -310,7 +319,21 @@
 <div class="bg-grid" aria-hidden="true"></div>
 <main class="wrap" style="padding:18px 0">
   <div class="cabinet">
-      <!-- HUD -->
+      <!-- CONTROLS (swapped above the scope; the LEVEL/XP/HEALTH HUD moved to the bottom) -->
+      <div class="controls" id="controls">
+        <button class="btn primary" id="startBtn">▶ INSERT COIN / START</button>
+      </div>
+
+      <!-- SCOPE -->
+      <div class="scopewrap" id="scopeWrap">
+        <canvas id="scope" width="852" height="300"></canvas>
+        <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span></div>
+        <div class="scope-overlay"><div class="banner" id="banner"></div></div>
+      </div>
+
+      <div class="hint" id="hint">Press <b>START</b> to spin up the pink-noise bed and begin the hunt.</div>
+
+      <!-- HUD (Level / XP / Health / Score / Streak) -->
       <div class="game-hud">
         <div class="level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
         <div class="xpwrap"><span class="lab">XP</span>
@@ -323,20 +346,6 @@
         </div>
         <div class="score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
         <div class="streak"><span class="lab">STREAK</span><span class="val" id="hudStreak">—</span></div>
-      </div>
-
-      <!-- SCOPE -->
-      <div class="scopewrap" id="scopeWrap">
-        <canvas id="scope" width="852" height="300"></canvas>
-        <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span></div>
-        <div class="scope-overlay"><div class="banner" id="banner"></div></div>
-      </div>
-
-      <div class="hint" id="hint">Press <b>START</b> to spin up the pink-noise bed and begin the hunt.</div>
-
-      <!-- CONTROLS -->
-      <div class="controls" id="controls">
-        <button class="btn primary" id="startBtn">▶ INSERT COIN / START</button>
       </div>
     </div>
 </main>
@@ -445,7 +454,14 @@ function blip(freq,dur,type,vol){
 function sfxChime(){ duckBed(0.5); blip(880,0.12,'square',0.3); setTimeout(()=>blip(1320,0.16,'square',0.3),90); setTimeout(()=>blip(1760,0.2,'square',0.25),190); }
 function sfxGood(){ duckBed(0.35); blip(660,0.12,'triangle',0.32); setTimeout(()=>blip(990,0.16,'triangle',0.28),90); }
 function sfxClose(){ duckBed(0.25); blip(440,0.14,'sine',0.32); }
-function sfxBuzz(){ duckBed(0.4); blip(110,0.28,'sawtooth',0.38); }
+// MISS = a harsh "wrong answer" game-show buzzer: two descending low tones, each a
+// pair of detuned square/saw oscillators beating against each other for that nasty
+// error rasp (was a single soft saw blip — read as a thud, not an error).
+function sfxBuzz(){
+  duckBed(0.5);
+  blip(196,0.16,'square',0.30); blip(185,0.16,'sawtooth',0.26);
+  setTimeout(()=>{ blip(147,0.34,'square',0.32); blip(138,0.34,'sawtooth',0.28); },150);
+}
 function sfxLevel(){ duckBed(0.65); [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.18,'square',0.3),i*110)); }
 // pronounced game-start: coin-insert chirp then a power-up rise
 function sfxStart(){
@@ -694,6 +710,7 @@ function commitGuess(f){
 function gameOver(){
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   S.phase='gameover';
+  running=false; applyVolume();   // kill the pink-noise bed on game over (SFX bus is separate, so the buzzer still plays)
   banner.style.color='#ff2e88'; banner.style.textShadow='0 0 28px #ff2e88';
   banner.textContent='GAME OVER';
   banner.classList.add('show');
@@ -711,6 +728,7 @@ function gameOver(){
 function insertCoin(){
   banner.classList.remove('show');
   scopeWrap.style.boxShadow='inset 0 0 60px rgba(123,92,255,.12)';
+  running=true; applyVolume();   // bed back up after the game-over stop
   sfxStart();
   newRound();
 }
@@ -724,30 +742,37 @@ function renderControls(phase){
     mk('primary','▶ INSERT COIN',()=>{ insertCoin(); });
     return;
   }
-  // playing + revealed share one transport: VOLUME + MUTE + BYPASS(?)
+  // playing + revealed share one transport: the A/B BYPASS hero leads the row, then a
+  // consolidated VOLUME control (its speaker icon doubles as MUTE).
   // (no NEXT ROUND button — the SCORE beat auto-advances; click the scope to skip the dwell)
-  addAudioControls(mk);
-  bypassBtn=mk('bypass','',()=>{ setBypass(!bypassed); updateBypassBtn(); });
+  bypassBtn=mk('bypass hero','',()=>{ setBypass(!bypassed); updateBypassBtn(); });
   updateBypassBtn();
+  addAudioControls();
 }
 
-// VOLUME slider + MUTE button (replaces the old AUDITION toggle; 100% by default)
-function addAudioControls(mk){
-  const m=mk('mute'+(S.muted?' on':''), S.muted?'🔇 SOUND OFF':'🔊 MUTE', ()=>{
-    S.muted=!S.muted; m.classList.toggle('on',S.muted);
-    m.textContent=S.muted?'🔇 SOUND OFF':'🔊 MUTE'; applyVolume(); paintSlider(sl);
-  });
+// Consolidated VOLUME control (replaces the old AUDITION toggle + the separate MUTE button):
+// a speaker icon that doubles as MUTE, a level slider, and a % readout. 100% by default.
+function addAudioControls(){
   const w=document.createElement('div'); w.className='volwrap';
-  const lab=document.createElement('span'); lab.className='vollab'; lab.textContent='VOL'; w.appendChild(lab);
+  const spk=document.createElement('button'); spk.type='button';
+  spk.className='volmute'+(S.muted?' on':'');
+  const refreshSpk=()=>{
+    spk.classList.toggle('on',S.muted);
+    spk.textContent=S.muted?'🔇':'🔊';
+    spk.setAttribute('aria-label',S.muted?'Unmute':'Mute');
+    spk.title=S.muted?'Unmute':'Mute';
+  };
+  refreshSpk();
   const sl=document.createElement('input'); sl.type='range'; sl.min='0'; sl.max='100';
   sl.value=String(Math.round(S.volume*100)); sl.className='volslider'; sl.setAttribute('aria-label','Volume');
   const pc=document.createElement('span'); pc.className='volpct'; pc.textContent=Math.round(S.volume*100)+'%';
+  spk.onclick=()=>{ S.muted=!S.muted; refreshSpk(); applyVolume(); paintSlider(sl); };
   sl.oninput=()=>{
     S.volume=(+sl.value)/100; pc.textContent=sl.value+'%';
-    if(S.muted && S.volume>0){ S.muted=false; m.classList.remove('on'); m.textContent='🔊 MUTE'; } // nudging volume un-mutes
+    if(S.muted && S.volume>0){ S.muted=false; refreshSpk(); }   // nudging volume un-mutes
     applyVolume(); paintSlider(sl);
   };
-  w.appendChild(sl); w.appendChild(pc); controls.appendChild(w);
+  w.appendChild(spk); w.appendChild(sl); w.appendChild(pc); controls.appendChild(w);
   paintSlider(sl);
 }
 function paintSlider(sl){
