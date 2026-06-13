@@ -227,7 +227,8 @@ playtest's web-free / plugin-paid pivot re-opens two that the prior free-core mo
   [profile JSON](app.md#persistence--progression--locked) so it can't be spoofed by editing
   the save file. *Earned* cosmetics may live with progression; *purchased* entitlement does not.
   **Distribution channel** (direct vs. marketplace) drives revenue share and is still open (Q10);
-  the **Reflex licensing** terms it interacted with are ✅ resolved (June 2026 — see [app spec](app.md)).
+  the **UI stack carries no third-party runtime-distribution license** to clear (JUCE + OS-native
+  WebView — see [app spec](app.md)).
 - **`server-database.md` leaderboard role — elevated + email-gated.** **Applied:** the free
   competitive board is the **stickiness engine and conversion funnel**, and entry now **requires
   an email account** ([Identity](server-database.md#identity)) — the email is the marketing list
@@ -273,8 +274,8 @@ playtest's web-free / plugin-paid pivot re-opens two that the prior free-core mo
 9. **Ads:** confirm rejected even as a free-tier funding source? (Recommended: yes, reject —
    funded by the paid plugin instead.)
 10. **Distribution channel & pricing:** direct sale vs. marketplace (revenue share), and the
-    **plugin price** (and any cosmetic price points) — the **Reflex licensing terms** this once
-    waited on are ✅ resolved ([app spec](app.md)).
+    **plugin price** (and any cosmetic price points) — with **no third-party UI-runtime
+    license** in the way (JUCE + OS-native WebView — [app spec](app.md)).
 11. **Regulatory posture:** confirm we stay clear of randomized-reward regulation by
     rejecting gacha/loot boxes (the table already does — this is a sign-off, not a design).
 
@@ -285,7 +286,7 @@ playtest's web-free / plugin-paid pivot re-opens two that the prior free-core mo
   plugin-unlocked) ·
   [Gameplay → future systems](gameplay.md#future-systems-post-v1) (the engagement layer:
   modes, seasons, combos, achievements, unlocks) ·
-  [App spec](app.md) (shell, persistence, distribution, Reflex licensing) ·
+  [App spec](app.md) (shell, persistence, distribution, WebView UI) ·
   [DSP spec](dsp.md) (audio sources — pink-noise = free web, insert = paid plugin) ·
   [Web spec](web.md) (the site that hosts the free build) ·
   [Server & database](server-database.md) (free, email-gated leaderboard — the stickiness engine) ·

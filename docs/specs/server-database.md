@@ -21,7 +21,7 @@ usernames, submit scores, and see a ranked board.
 
 | Layer | Role |
 | --- | --- |
-| **Client — Reflex Async + System** | `System::HttpConnection` (`HttpConnection::Create` → `Request(method, …)`) issues submit/fetch calls, run inside an `Async::Worker` so the network I/O stays off the UI thread; responses parse via `Data::DecodePropertySet(Data::kJSON, …)`. `Async::AttachAwait(view, …)` ties the worker's completion callback to UI lifetime, so a closed view never fires a stale callback. (There is no `CreateHttpRequest` helper — HTTP lives in `System::HttpConnection`; Async provides the worker + `AttachAwait` plumbing.) |
+| **Client — WebView UI (JS)** | The WebView UI issues submit/fetch calls with the browser **`fetch()`** API (async, off the UI thread by nature); responses parse with `JSON.parse`. Because the same front-end runs in the [free browser build](web.md), the leaderboard client is **written once** and reused — in the plugin the WebView calls the same HTTPS endpoint directly (no native bridge needed for network I/O). Tie any pending request to view lifetime with an `AbortController` so a closed/navigated view never acts on a stale response. |
 | **API + Service** | Hosted endpoint for score submission and ranked reads. Owns username uniqueness and rate limiting. |
 | **Database** | Scores, usernames, timestamps. Ranked queries for the board. |
 
@@ -395,8 +395,8 @@ separate badge tables until badges ship.
 - **Database: managed PostgreSQL.** Relational, one ranked index per
   [window](#leaderboard-time-windows), and the versioning policy is just columns.
   Nothing here needs anything more exotic.
-- **API: REST + JSON** over HTTPS — matches the client's `System::HttpConnection` +
-  `Data::DecodePropertySet(kJSON)` plumbing exactly. Endpoints sketch:
+- **API: REST + JSON** over HTTPS — matches the client's `fetch()` + `JSON.parse`
+  plumbing exactly. Endpoints sketch:
   `POST /runs` (seed-claim + submission), `GET /board/{window}`, `GET /daily` (today's
   seed), `GET /me`.
 - **Hosting/runtime:** any small managed app platform (Fly.io / Railway-class) running

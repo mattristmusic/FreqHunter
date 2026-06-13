@@ -14,58 +14,53 @@ the game screen. This doc captures the tokens and rules; layouts live in the
 - **Figma** is the design tool for visual design, mockups, and UI exploration.
   `TODO:` add the Figma project link here once it exists.
 - These Markdown tokens (palette, type, motion) are the **canonical hand-off contract**
-  between Figma and the Reflex++ GLX implementation — keep the Figma styles/variables and
+  between Figma and the WebView/CSS implementation — keep the Figma styles/variables and
   this table in sync (when they diverge, this table wins, as it's what gets implemented).
 - The pitch deck HTML is the existing reference implementation of the look; Figma work
   should match it unless intentionally evolving it.
 
-### Token export format (Figma → Reflex GLX) — defined
+### Token export format (Figma → CSS) — defined
 
-The contract below was pinned against the Reflex++ API reference (`Reflex++.html`,
-stylesheet chapter, June 2026). It is what the
-[roadmap's day-4 "live-tune via stylesheet hot reload"](../roadmap.md#to-pitch--7-days)
-runs on.
+The UI is HTML/Canvas/CSS rendered in a WebView (plugin) and in the browser (free build)
+from **one shared front-end** ([app spec](../specs/app.md)), so tokens export to **CSS**.
+This is what the [roadmap's day-4 "live-tune via hot reload"](../roadmap.md#to-pitch--7-days)
+runs on — edit the CSS and reload the WebView, no recompile.
 
-- **The token file is a Reflex GLX stylesheet — [`tokens.txt`](tokens.txt), checked into
-  Git** as the implemented source of truth (committed beside this doc; it moves to the
-  `:res:FreqHunter/` resource tree at the day-1 spike, unchanged). Reflex stylesheets
-  compose via `include: ["tokens.txt", …];`, so the app sheet(s) include it and never
-  restate values.
-- **Tokens are *role styles*, not raw constants.** The reference documents **no named
-  colour-constant / variable mechanism** in stylesheets — colours are literal RGB tuples
-  (`colour: 25,240,212`), and reuse happens through **base styles + `inherit:`**,
-  **`@Alias`** (shared reference without copying), and **`@Font` / `@Bitmap` resources**.
-  So the export unit is a **semantic role style** (PascalCase), defined once in
-  `tokens.txt` and inherited by component styles:
+- **The token file is a CSS stylesheet — [`tokens.css`](tokens.css), checked into Git** as
+  the implemented source of truth (committed beside this doc; it moves to the shared UI
+  asset bundle, unchanged, when that tree is stood up). Both the app and the browser build
+  `@import` it and never restate values.
+- **Tokens are CSS custom properties + role classes.** Palette/type/motion are
+  `:root` custom properties (`--cyan: #19f0d4;`), and reuse happens by referencing them
+  (`var(--cyan)`) from **semantic role classes** named to match the Figma style 1:1:
 
-  ```
-  // tokens.txt — canonical implemented tokens (this file wins over Figma)
-  @Font display: { path: ":res:FreqHunter/fonts/PressStart2P.ttf"; size: 16; };
-  @Font readout: { path: ":res:FreqHunter/fonts/VT323.ttf";        size: 28; };
-  @Font body:    { path: ":res:FreqHunter/fonts/SpaceMono.ttf";    size: 13; };
-
-  TierPerfect: { fg: Text(font: display; colour: 57,255,20); };   // green  #39ff14
-  TierMiss:    { fg: Text(font: display; colour: 255,46,136); };  // magenta #ff2e88
-  PanelCard:   { bg: Fill(colour: 13,10,36),                      // bg2    #0d0a24
-                     Border(width: 1; colour: 123,92,255); };     // violet #7b5cff
+  ```css
+  /* tokens.css — canonical implemented tokens (this file wins over Figma) */
+  :root {
+    --green: #39ff14;  --magenta: #ff2e88;  --bg2: #0d0a24;  --violet: #7b5cff;
+    --font-display: "Press Start 2P", monospace;
+  }
+  .TierPerfect { font-family: var(--font-display); color: var(--green); }
+  .TierMiss    { font-family: var(--font-display); color: var(--magenta); }
+  .PanelCard   { background: var(--bg2); border: 1px solid var(--violet); }
   ```
 
-  Keep the hex value from the palette table as a comment beside each decimal tuple —
-  that comment is the join key back to this doc and to Figma.
-- **Naming convention:** one role style per semantic use (e.g. `HUDLabel`, `TierPerfect`
+  Keep the hex value as the custom-property value — it's the join key straight back to
+  this doc and to Figma (no decimal-tuple translation needed; CSS takes hex directly).
+- **Naming convention:** one role class per semantic use (e.g. `HUDLabel`, `TierPerfect`
   … `TierMiss`, `PanelCard`, `ScopeTrace`, `Crosshair`), named **identically to the
   Figma style** it mirrors. The palette tokens below (`bg`, `cyan`, …) are the
-  *vocabulary*; the role styles are the *export units* (a hue may serve several roles).
-- **Figma → file: manual transcription for v1.** The 1:1 role-style ↔ Figma-style naming
-  makes the diff reviewable by eye; an export script is a post-v1 nicety. Rule kept:
-  **when Figma and `tokens.txt` diverge, `tokens.txt` wins** — it's what ships.
-- **Hot-reload mechanics (verified):** load via `Bootstrap::SetStyleSheet(view,
-  L":res:FreqHunter/styles.txt")` — the Bootstrap path is the documented hot-reload
-  route. On every set/reload the framework calls **`OnSetStyle(const Style&)`**; style
-  sub-objects there (`style["Section"]["Name"]` lookup) so edits propagate live.
-  Anything **runtime-animated** (streak pulse, XP-bar charge) binds with **`&name`**
-  dynamic properties so it updates without re-applying styles; simple hover/selected
-  feedback uses `transition:` + `@State` blocks in the stylesheet itself.
+  *vocabulary* (the `--custom-properties`); the role classes are the *export units* (a
+  hue may serve several roles).
+- **Figma → file: manual transcription for v1.** The 1:1 role-class ↔ Figma-style naming
+  makes the diff reviewable by eye; an export script (e.g. Figma variables → CSS custom
+  properties) is a post-v1 nicety. Rule kept: **when Figma and `tokens.css` diverge,
+  `tokens.css` wins** — it's what ships.
+- **Hot-reload mechanics:** the WebView reloads the stylesheet on refresh; CSS custom
+  properties update everything that references them in one shot. **Static** feedback
+  (hover/selected) is pure CSS (`transition:` + `:hover` / state classes); anything
+  **runtime-animated** (streak pulse, XP-bar charge, scope bloom) is driven from JS in the
+  canvas/`requestAnimationFrame` loop, reading the motion tokens above.
 
 ## Palette
 
@@ -129,21 +124,23 @@ audit forbids.
 | **VT323** | Readouts, badges, large numeric values (XP, scores). |
 | **Space Mono** | Body copy and longer text. |
 
-(Loaded from Google Fonts in the pitch deck; for the plugin UI these become Reflex GLX
-font assets — `TODO:` bundle equivalents.)
+(Loaded from Google Fonts in the pitch deck; the shipping UI **bundles the web fonts**
+with the shared front-end and serves them from the local origin — `TODO:` add the
+`@font-face` declarations + font files to the asset bundle, so the look is identical
+offline in the plugin and online in the browser build.)
 
 ## Surface treatments
 
 - **CRT scanlines** — repeating horizontal dark lines over everything, `multiply` blend.
 - **Vignette** — radial darkening toward the edges.
 - **Neon grid** — faint cyan grid on the background field, with violet/magenta radial glows.
-- **Phosphor glow** — text and the scope trace carry a colored glow (`text-shadow` /
-  bloom). Accents glow in their own hue. ⚠️ **Implementation note:** Reflex GLX has **no
-  built-in `glow`/`bloom`/`blur` primitive** — only `Shadow(width; indent; colour)` and
-  `InnerShadow`, opacity, and gradients. The glow is built from a coloured `Shadow` (its
-  `width` acts as a blur radius), additive geometry in a `Canvas`/`ColourCanvas`, or a
-  `GraphicCanvas`. Budget the look around those, not a CSS-style `text-shadow` property.
-  See [app spec → why Reflex](../specs/app.md#why-reflex-for-the-ui).
+- **Phosphor glow** — text and the scope trace carry a colored glow. ✅ **Implementation
+  note:** on the web platform this is a **first-class one-liner** — `text-shadow` /
+  `box-shadow` / `filter: blur()` for CSS surfaces, and `ctx.shadowBlur` + `ctx.shadowColor`
+  (and/or additive `globalCompositeOperation = "lighter"`) for the canvas scope trace.
+  Accents glow in their own hue. No missing-primitive workaround — the glow maps directly
+  to the look the pitch deck already renders. See
+  [app spec → why a WebView](../specs/app.md#why-a-webview-for-the-ui).
 - **Cards/panels** — dark gradient fill, thin violet (`line`) borders, cyan border +
   glow on hover/focus.
 
@@ -153,12 +150,12 @@ Feedback is core to the feel (see [UX spec](../specs/ux.md) for when each fires)
 The numbers below are the **as-signed-off baseline mined from the June 2026 playtest
 harness** (`docs/playtests/freqhunter-ux.html`) — the feel players approved — promoted
 here as the canonical motion tokens. All are hot-reload tunables ([token
-contract](#token-export-format-figma--reflex-glx--defined)); tune live, then update
+contract](#token-export-format-figma--css--defined)); tune live, then update
 this table.
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| `motion.press` | 100–120 ms, linear | Button hover/press state changes (`transition:` + `@State`). |
+| `motion.press` | 100–120 ms, linear | Button hover/press state changes (CSS `transition:` + `:hover` / state class). |
 | `motion.pop` | 180 ms, scale 0.85 → 1.0, ease-out | Result banner / HUD element pop-in. |
 | `motion.shake` | 320 ms, ±2–4 px horizontal, ~3 decaying cycles, fires **once** | PERFECT screen-shake on the scope frame. |
 | `motion.bloomDecay` | 450 ms | Scope flash: inset glow at the tier color (~80 px spread, 0.35–0.4 α) decaying back to the ambient violet glow. PERFECT = green, MISS = magenta; GOOD/CLOSE get no frame flash (the banner + SFX carry them). |
@@ -176,10 +173,11 @@ Rules that ride the tokens:
 - **Vestibular safety (recommended):** expose a single `motion.juiceScale` (0–1) user
   setting multiplying shake amplitude and glitch intensity, so motion-sensitive players
   can zero it without losing the tier word/color feedback.
-- **Reflex mapping:** press/hover states are stylesheet-only (`transition:` + `@State`);
-  shake/bloom/XP-charge animate via `GLX::CreateAnimationClock` / `OnClock` driving
-  `&name`-bound properties + `Redraw()` (see the [app spec's canvas
-  note](../specs/app.md#integration-shape)) — never `Async` clocks in UI code.
+- **CSS/canvas mapping:** press/hover states are pure CSS (`transition:` + `:hover` /
+  state classes); shake/bloom/XP-charge animate from JS in the canvas
+  `requestAnimationFrame` loop (or CSS `@keyframes` where they're DOM elements), reading
+  the motion tokens above (see the [app spec's integration
+  shape](../specs/app.md#integration-shape)).
 
 The named beats (what fires when) stay as before: **Perfect hit** = shake + flash +
 bloom + chime · **Combo** = counter tick · **XP gain** = bar fill + charging hum ·
@@ -214,7 +212,8 @@ truth (re-render, don't re-design, unless a recipe is deliberately revised).
 - **Blip envelope (all cues):** 10 ms linear attack → exponential decay to silence over
   the note length — click-free by construction; no other fades needed.
 - **Asset spec:** mono WAV, **48 kHz / 24-bit**, peak ≈ **−6 dBFS**, each < 1 s.
-  Bundled as Reflex `:res:` resources.
+  Bundled with the shared UI assets (played via Web Audio in both the plugin's WebView and
+  the browser build).
 - **Tonal identity:** the tier ladder descends in *brightness and pitch* (square → 
   triangle → sine → sawtooth-low), so tiers are tellable apart by ear alone — the audio
   twin of the never-hue-only rule.

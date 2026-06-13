@@ -15,7 +15,7 @@
 **Early prototype + spec.** A working **JUCE prototype** lives under
 [`prototype/`](prototype/) (phase snapshots of the EQ game — see the
 [prototype README](prototype/README.md)). **Phase 4 builds via CMake** (VST3 / AU /
-Standalone); the **hybrid JUCE + Reflex++ target stack and most systems are still
+Standalone); the **hybrid JUCE + WebView target stack and most systems are still
 spec-only**. The docs below define the product the prototype is migrating toward.
 
 ## The loop
@@ -41,7 +41,7 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | [Roadmap](docs/roadmap.md) | 7-day workshop sprint to pitch + post-pitch milestones + future expansion. |
 | [Gameplay spec](docs/specs/gameplay.md) | Round state machine, scoring math, streak/XP economy, level progression. |
 | [DSP spec](docs/specs/dsp.md) | Filter, target RNG, level→(Q,gain) mapping, audio source, real-time safety. |
-| [App spec](docs/specs/app.md) | Plugin shell: JUCE host, parameters, formats, Reflex++ embed, persistence. |
+| [App spec](docs/specs/app.md) | Plugin shell: JUCE host, parameters, formats, WebView UI embed, persistence. |
 | [UX spec](docs/specs/ux.md) | Interaction model, HUD, feedback, player flows. |
 | [Web spec](docs/specs/web.md) | Marketing / landing site. |
 | [Server & database spec](docs/specs/server-database.md) | Online leaderboard (post-pitch milestone). |
@@ -60,11 +60,13 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 
 ## Tech stack (planned)
 
-- **JUCE** — plugin host shell (VST3 / AU / AUv3 / CLAP), parameter tree, DAW lifecycle.
+- **JUCE** — plugin host shell (VST3 / AU / AUv3 / CLAP), parameter tree, DAW lifecycle;
+  hosts the UI via `juce::WebBrowserComponent`.
 - **DSP Core (C++)** — peaking EQ, target RNG, difficulty mapping; real-time-safe, UI-decoupled.
-- **Reflex++** — GPU-native game UI (spectrum scope, HUD, arcade juice) embedded inside JUCE.
-  API docs: [reflexplusplus.dev/api-reference](https://reflexplusplus.dev/api-reference); a
-  vendored copy lives at [`Reflex++.html`](Reflex++.html).
+- **WebView UI (HTML / Canvas / JS)** — the game UI (spectrum scope, HUD, arcade juice),
+  rendered by the OS-native WebView (WKWebView / WebView2) from the **same front-end as the
+  free [browser build](docs/specs/web.md)** — one UI codebase for web and plugin, bundled and
+  served from a local origin so the plugin runs offline.
 
 See the [App spec](docs/specs/app.md) for the migration path from the JUCE prototype.
 

@@ -14,7 +14,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 > `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`. **Phase 4 (Spec Alignment) has
 > a committed CMake build** (fetches JUCE; VST3/AU/Standalone — see
 > [Development workflow](#development-workflow)); phases 0–3 are historical source-only
-> snapshots. The **hybrid JUCE + Reflex++ target stack and most documented systems are
+> snapshots. The **hybrid JUCE + WebView target stack and most documented systems are
 > still spec-only**; the prototype is the migration starting point, not the shipping
 > app. Before referencing a class as "present," check whether it actually exists in
 > `prototype/` or is still a spec name.
@@ -25,7 +25,6 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | --- | --- |
 | `README.md` | Entry point: pitch, status, and links into the docs. |
 | `CLAUDE.md` | This file. |
-| `Reflex++.html` | **Vendor API reference for Reflex++** (the target-stack UI framework — a saved copy of the [online API reference](https://reflexplusplus.dev/api-reference)). The authority for verifying any `Reflex::`/`GLX::`/`Data::`/`Async::`/`System::` symbol a spec cites. Open it in a browser, or `grep`/search the HTML directly. |
 | `prototype/` | **JUCE prototype.** Phase snapshots 0 → 4 of the EQ-game C++ (`GamifiedEQAudioProcessor`, `XPManager`, `SpectrumComponent`, `GamifiedEQAudioProcessorEditor`). **Phase 4 builds via CMake**; phases 0–3 are source-only history. Phase 4 also carries the frozen **rngVersion-1 seeded target draw** and the Speed Run scoring baselines in `Source/GameLogic.h` (mirrored by `server/`), plus the pink-noise source. See [`prototype/README.md`](prototype/README.md). |
 | `server/` | **Online-leaderboard backend (v1 reference implementation** of [`docs/specs/server-database.md`](docs/specs/server-database.md)**).** Node/TypeScript REST service + Postgres migrations: daily seed, run submission with server-side recompute, daily/all-time peak boards. Its recompute mirrors the prototype's `GameLogic.h`, pinned by the shared fixtures in `server/test/fixtures/rng-v1.json` — **never edit those fixtures; a draw change is an rngVersion bump.** See [`server/README.md`](server/README.md). |
 | `site/` | **Marketing landing site** (v1 of [`docs/specs/web.md`](docs/specs/web.md)): hand-written static HTML, inline CSS, no build step. Pre-release CTA (mailing-list signup, placeholder form action) + privacy page. Deploy = copy the directory to any static host. See [`site/README.md`](site/README.md). |
@@ -35,7 +34,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `docs/roadmap.md` | Build plan: 7-day workshop sprint to pitch + post-pitch milestones + future expansion. |
 | `docs/specs/gameplay.md` | **Authoritative mechanics:** round state machine, scoring math, streak/XP economy, level progression. |
 | `docs/specs/dsp.md` | DSP Core: filter, target RNG, level→(Q,gain), audio source, real-time safety. |
-| `docs/specs/app.md` | Plugin shell & architecture: JUCE host, formats, Reflex++ embed, persistence. |
+| `docs/specs/app.md` | Plugin shell & architecture: JUCE host, formats, WebView UI embed, persistence. |
 | `docs/specs/ux.md` | Interaction model, HUD, controls, feedback, player flows. |
 | `docs/specs/web.md` | Marketing / landing site **+ host of the free playable browser build** (web-free / plugin-paid model). |
 | `docs/specs/server-database.md` | Online leaderboard backend (post-pitch milestone). |
@@ -44,7 +43,7 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | `docs/specs/testing.md` | Verification strategy: unit tests (scoring/curve math), DSP correctness, real-time-safety checks, plugin validators, regression. |
 | `docs/specs/golden-tables.md` | Frozen curve reference data (ruleset v1): per-level XP/Q/gain values the unit tests pin against. |
 | `docs/specs/telemetry.md` | Curve-tuning metrics (guess-error/tier/time-to-commit/drop-off) to retune the fixed curve toward flow — explicitly **not** runtime DDA. Spec stage. |
-| `docs/design/design-system.md` | Palette, typography, motion, visual language. Design tooling is **Figma**; these tokens are the canonical Figma↔Reflex hand-off contract. |
+| `docs/design/design-system.md` | Palette, typography, motion, visual language. Design tooling is **Figma**; these tokens are the canonical Figma↔CSS hand-off contract (the implemented `tokens.css`). |
 | `docs/design/wireframes/README.md` | Screen layouts (ASCII sketch + TODO for images). |
 | `docs/pitch/freq_hunter_spec.html` | The self-contained styled HTML pitch deck (v0.3 — refreshed June 2026 to match the locked specs). The presentation artifact. |
 | `docs/playtests/` | **Interactive browser playtest harnesses** (Web Audio + canvas, no build) for the spec's "feel" questions — guess input, reveal verbosity, miss penalty, round timing, streak rule — **all five signed off June 2026** and locked into the specs; the toggle panel was removed after sign-off. A **second playtest pass (June 2026)** added three refinements the harness now also plays: a **health bar + GAME OVER** (distance-scaled damage, refill on level-up only — a survival layer *on top of* the unchanged scoring/XP math), **auto-advance** between rounds (no NEXT ROUND button), and a **sub-frequency roll-off** below the guessable range. Decision-driving probes, **not** the shipping app. The main rig (`freqhunter-ux.html`) moved here from `prototype/`. |
@@ -80,29 +79,31 @@ HUD font, vector-scope spectrum, juice (screen-shake/bloom on hits, buzzer on mi
 ## Planned architecture (target stack)
 
 The spec defines an incremental migration from an existing **JUCE prototype** to a hybrid
-**JUCE + Reflex++** stack. Nothing is thrown away — JUCE keeps owning the plugin shell and
-audio; Reflex++ takes over the GPU-native UI.
+**JUCE + WebView** stack. Nothing is thrown away — JUCE keeps owning the plugin shell and
+audio; an embedded WebView takes over the UI, rendering the **same HTML/Canvas/JS
+front-end as the free [browser build](docs/specs/web.md)** (one UI codebase for web and
+plugin).
 
 Layered design:
 
-- **JUCE — Plugin Host Shell**: VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle. Owns the window initially. Existing `PluginProcessor` DSP lives here.
-- **DSP Core (C++)**: peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping. Real-time-safe, decoupled from UI, portable between JUCE and a future pure-Reflex build.
-- **Reflex++ GLX — Game UI**: spectrum scope, HUD, arcade feedback. GPU-rendered (no webview), embedded via `Reflex::System::Window` inside the JUCE component. Reflex links as `ReflexTargetLibrary` since JUCE owns `main`.
-- **Reflex++ Data — Game State**: XP/level/streak/thresholds as introspectable `PropertySet`s, serialized to JSON for save/restore.
+- **JUCE — Plugin Host Shell**: VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle. Owns the window and audio. Existing `PluginProcessor` DSP lives here; hosts the WebView via `juce::WebBrowserComponent`.
+- **DSP Core (C++)**: peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping. Real-time-safe, decoupled from UI, portable between the JUCE/C++ plugin and the browser build's JS/WASM engine.
+- **WebView — Game UI**: spectrum scope, HUD, arcade feedback. HTML5 `<canvas>` + JS, rendered by the OS-native WebView (WKWebView / WebView2). Assets bundled and served from a **local origin** (offline). C++↔JS via JUCE's WebView bridge.
+- **Game State (JS)**: XP/level/streak/thresholds as a plain JS state object, serialized to JSON (`JSON.stringify`) for save/restore; the C++ shell does the file I/O.
 
 Prototype → target component mapping:
 
 | Prototype (JUCE) | Target stack | Role |
 | --- | --- | --- |
 | `PluginProcessor` | Keep in JUCE + DSP Core | Filter, audio I/O, parameter tree |
-| `SpectrumComponent` | Reflex GLX canvas widget | Log-scale scope, click/drag guessing, glow trace |
-| `XPManager` | Reflex Data `PropertySet` | XP/level/streak, thresholds, difficulty scaling |
-| `PluginEditor` | Reflex GLX root view | HUD layout, feedback, game-state coordination |
+| `SpectrumComponent` | HTML5 `<canvas>` scope (JS) | Log-scale scope, click/drag guessing, glow trace |
+| `XPManager` | JS game-state object → JSON | XP/level/streak, thresholds, difficulty scaling |
+| `PluginEditor` | WebView root document (HTML/JS) | HUD layout, feedback, game-state coordination |
 
 Other locked design decisions:
 
 - **Audio source** — the player's own insert signal is primary; an internal **pink-noise generator** is a selectable source that **replaces** the host signal (same filter path, click-free switching, own trim). Detection logic is source-agnostic.
-- **Persistence** — progression is **global across instances**, not per-session: a single user-level JSON profile read/written by every instance, with **max-XP merge on save** so two open instances can't lose progress. An online leaderboard (API + DB, via Reflex Async) is a **post-pitch** milestone, not v1.
+- **Persistence** — progression is **global across instances**, not per-session: a single user-level JSON profile read/written by every instance, with **max-XP merge on save** so two open instances can't lose progress. An online leaderboard (API + DB, called from the WebView UI via `fetch()`) is a **post-pitch** milestone, not v1.
 
 Open questions: **none at the headline level** — but don't resolve per-spec tuning
 TODOs unilaterally. The June 2026 playtest locked the five former feel questions:
@@ -111,8 +112,9 @@ format like Speed Run); the streak rule (any non-MISS tier counts, so **CLOSE ke
 streak alive**); **keep the −5** miss penalty; and a **vague** reveal for the casual
 core loop (target marker, no ±cents readout — hidden-target is a recorded direction for
 the competitive format). The **Q direction** is locked **ascending** (0.5 → 5.0 with
-level, per the prototype — owner decision, June 2026), and **Reflex licensing** terms
-for plugin distribution were confirmed directly with the Reflex team (June 2026). See
+level, per the prototype — owner decision, June 2026), and the **UI stack** is locked to
+**JUCE + an embedded WebView** running the same HTML/Canvas/JS front-end as the free
+browser build (June 2026 — no third-party UI-runtime license, offline-capable). See
 `docs/overview.md` → "Decisions at a glance" for the maintained locked/open list.
 
 ## Development workflow
@@ -144,7 +146,7 @@ are source-only historical snapshots — don't add build files to them.
 
 - Keep the **DSP Core real-time-safe**: no allocations, locks, logging, or blocking calls
   on the audio thread. Move spectrum analysis and any I/O to async workers off the audio thread.
-- Keep DSP **decoupled from the UI** so it stays portable between JUCE and Reflex.
+- Keep DSP **decoupled from the UI** so it stays portable between the JUCE/C++ plugin and the browser build's JS/WASM engine.
 - Persisted state goes through the JSON profile contract (global, max-XP merge) — don't bake
   progression into per-instance plugin state.
 
@@ -162,7 +164,7 @@ are source-only historical snapshots — don't add build files to them.
   **fixed, hand-tuned 20-level difficulty curve** — runtime adaptive difficulty (DDA) was
   considered and dropped. Don't reintroduce it or pull future systems into v1 without asking.
 - **Don't invent project structure.** A JUCE prototype exists under `prototype/` (phase
-  snapshots; Phase 4 builds), but the hybrid JUCE + Reflex++ target tree does **not** exist yet. Verify
+  snapshots; Phase 4 builds), but the hybrid JUCE + WebView target tree does **not** exist yet. Verify
   what's actually in `prototype/` before referencing a class — the prototype's real names are
   `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor` / `XPManager` / `SpectrumComponent`
   (the spec's `PluginProcessor` / `PluginEditor` are the conceptual roles, and the file names).

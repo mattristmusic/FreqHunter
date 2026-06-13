@@ -3,7 +3,9 @@
 The "app" is the audio plugin itself: the host shell that DAWs load, the parameter
 tree, the embedded game UI, and the persistence layer. This doc covers the overall
 architecture and the **migration path** from an existing JUCE prototype to a hybrid
-**JUCE + Reflex++** stack.
+**JUCE + WebView** stack — JUCE owns the plugin shell and audio; an embedded
+WebView renders the game UI from the **same HTML/Canvas/JS front-end as the free
+[browser build](web.md)**.
 
 > Status: spec stage. The names below (`PluginProcessor`, `SpectrumComponent`, etc.)
 > are **spec names for future code** — no source tree exists yet.
@@ -12,12 +14,11 @@ architecture and the **migration path** from an existing JUCE prototype to a hyb
 
 Ships as **VST3 / AU / AUv3 / CLAP**. A single C++ stack.
 
-> ⚠️ **Reflex format coverage — verify.** The Reflex++ API reference documents native
-> plugin support for **VST and AU only** ("Native real-time audio and plugin support
-> including VST and AU"). **AUv3 and CLAP are not mentioned in the reference** — confirm
-> Reflex's plugin layer actually targets them before promising all four. (In the hybrid
-> stack JUCE owns the plugin wrapper, so JUCE's format support may cover the gap
-> regardless — but don't assume Reflex contributes AUv3/CLAP.)
+> ✅ **Format coverage — clean under the WebView stack.** **JUCE owns every plugin
+> wrapper**, and the UI layer is an **OS-native WebView** (WKWebView on macOS, WebView2
+> on Windows) embedded in the JUCE editor — it renders HTML and contributes nothing to
+> plugin-format support, so there is no third-party format-coverage gap to verify. All
+> four formats are exactly as well-supported as JUCE supports them.
 
 **Format tiers (defined):**
 
@@ -28,8 +29,8 @@ Ships as **VST3 / AU / AUv3 / CLAP**. A single C++ stack.
   constraint in [platform-specific details](#platform-specific-details)) and **CLAP**.
   A tier-2 bug never blocks a release of tier-1.
 - **Who provides what:** all four wrappers come from **JUCE** (CLAP via the
-  `clap-juce-extensions` shim) — per the warning above, **Reflex is not assumed to
-  contribute any plugin-format support**; it only renders the UI inside the JUCE editor.
+  `clap-juce-extensions` shim); the **WebView only renders the UI** inside the JUCE
+  editor and contributes no plugin-format support.
 - **Not shipped:** **AAX** is not in the format list, which means **no Pro Tools** —
   an accepted gap for v1 (AAX requires an Avid signing relationship); revisit if demand
   shows up post-launch.
@@ -40,121 +41,106 @@ sandbox behavior on older macOS — and record findings in
 
 ## Migration philosophy
 
-There is already a working **JUCE prototype**. Reflex++ is modular and ships a JUCE
-integration path, so **nothing is thrown away** — Reflex is adopted incrementally.
-JUCE keeps owning the plugin shell and audio lifecycle; Reflex takes over the UI with
-a GPU-native, hot-reloadable stack.
+There is already a working **JUCE prototype**. JUCE ships a first-class
+`WebBrowserComponent` with a native C++↔JS bridge, so **nothing is thrown away** — the
+WebView UI is adopted incrementally. JUCE keeps owning the plugin shell and audio
+lifecycle; the WebView takes over the UI by hosting the **same HTML/Canvas/JS front-end
+the free [browser build](web.md) already runs** — one UI codebase, rendered both in the
+browser and inside the plugin.
 
 ## Layered architecture
 
 | Layer | Owns | Notes |
 | --- | --- | --- |
-| **JUCE — Plugin Host Shell** | VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle | Owns the window initially. Existing `PluginProcessor` DSP lives here. |
+| **JUCE — Plugin Host Shell** | VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle | Owns the window and the audio. Existing `PluginProcessor` DSP lives here. Hosts the WebView via `juce::WebBrowserComponent`. |
 | **DSP Core (C++)** | Peaking EQ filter, target RNG, level→(Q,gain) mapping | Real-time-safe, UI-decoupled, portable. See [DSP spec](dsp.md). |
-| **Reflex++ GLX — Game UI** | Spectrum scope, HUD, arcade feedback | GPU-rendered, no webview. Embedded via `Reflex::System::Window` in the JUCE component. |
-| **Reflex++ Data — Game State** | XP, level, streak, thresholds | Introspectable `PropertySet`s, serialized to JSON for save/restore. |
+| **WebView — Game UI** | Spectrum scope, HUD, arcade feedback | HTML5 `<canvas>` + JS, rendered by the OS WebView (WKWebView / WebView2). The **same front-end as the [browser build](web.md)**; assets bundled and served from a local origin (offline). |
+| **Game State (JS)** | XP, level, streak, thresholds | Plain JS state object, serialized to JSON for save/restore. The C++ shell owns the file I/O ([persistence](#persistence--progression--locked)). |
 
 ## Prototype → target component mapping
 
 | Prototype (JUCE) | Target stack | Role |
 | --- | --- | --- |
 | `PluginProcessor` | Keep in JUCE + DSP Core | Filter, audio I/O, parameter tree |
-| `SpectrumComponent` | Reflex GLX canvas widget | Log-scale scope, click/drag guessing, glow trace |
-| `XPManager` | Reflex Data `PropertySet` | XP/level/streak, thresholds, difficulty scaling |
-| `PluginEditor` | Reflex GLX root view | HUD layout, feedback, game-state coordination |
+| `SpectrumComponent` | HTML5 `<canvas>` scope (JS) | Log-scale scope, click/drag guessing, glow trace |
+| `XPManager` | JS game-state object → JSON | XP/level/streak, thresholds, difficulty scaling |
+| `PluginEditor` | WebView root document (HTML/JS) | HUD layout, feedback, game-state coordination |
 
-## Why Reflex++ for the UI
+## Why a WebView for the UI
 
-- **Hot reload** — live stylesheet editing, no recompile; iterate the arcade look in
-  real time (huge during workshop / pitch week).
-- **GPU UI, no webview** — glow, scanlines, and the scope are cheap on GPU; one set of
-  state, not two. (Footprint: the API reference promises only "small binaries, low memory
-  usage" — the **~2.5 MB** figure used in [system requirements](#system-requirements--performance-budget)
-  is our own estimate and still needs a real measurement.)
-  - 🔧 **No built-in glow/bloom primitive.** Styling provides `Shadow(width; indent;
-    colour)` and `InnerShadow` (coloured, blurred), opacity, and gradients — there is **no
-    named `glow`/`bloom`/`blur` filter**. The phosphor glow must be *built* from a coloured
-    `Shadow`, additive geometry in a `Canvas`/`ColourCanvas`, or a `GraphicCanvas` — cheap
-    on GPU, but not a one-line toggle. Plan the look around the primitives that exist.
-- **Data-driven state** — `PropertySet` → JSON serialization is built in
-  (`Data::EncodePropertySet`/`DecodePropertySet` with `Data::kJSON`) and maps cleanly to
-  `XPManager` fields; save/restore for free. Note PropertySet keys are integer IDs, so
-  JSON encoding needs a key map (`Data::AcquireKeyMap` + `RegisterKey`) to emit string keys.
-- **Async workers** — spectrum analysis off the audio thread; `AttachAwait` ties tasks
-  to UI lifetime, so no stalls and no leaks on view destroy.
+- **One UI codebase, two surfaces** — the [free browser build](web.md) and the plugin
+  render the **identical HTML/Canvas/JS front-end**. The pivot to a free web build makes
+  the game UI a web app anyway; hosting that same app in the plugin's WebView means we
+  build and tune the scope + HUD **once**, not twice. This is the headline reason.
+- **Hot reload, trivially** — edit HTML/CSS/JS and reload the WebView; no recompile to
+  iterate the arcade look (huge during workshop / pitch week). The same edit-refresh loop
+  the browser build already enjoys.
+- **The arcade look is cheap and native to the web** — phosphor glow, CRT scanlines, and
+  bloom are one-liners on the web platform (`box-shadow`, `filter: blur()`, `canvas`
+  `shadowBlur`, additive `globalCompositeOperation`), so the [design system](../design/design-system.md)
+  maps directly to CSS/canvas with **no missing-primitive workarounds**. WebView
+  compositing is GPU-accelerated by the OS.
+- **Plain-JSON state** — the JS game state serializes to JSON with `JSON.stringify`; no
+  key-map or property-set marshalling. It maps cleanly to `XPManager` fields and to the
+  [profile schema](#profile-schema-defined--v1-field-set); the C++ shell handles the
+  atomic file write.
+- **Off-thread work stays simple** — spectrum analysis and any network I/O run as plain
+  async JS (or a Web Worker) in the WebView, and the C++ side keeps FFT/analysis off the
+  audio thread as today; nothing on the audio path touches the WebView.
 
 ## Integration shape
 
-From the Reflex JUCE tutorial — JUCE owns `main`, so Reflex links as
-`ReflexTargetLibrary` (the path for apps that supply their own entry point):
+JUCE owns `main` and the editor; the WebView is embedded as a `juce::WebBrowserComponent`
+in the plugin editor and loads the bundled UI from a **local resource origin** (no remote
+URL — works offline). The C++↔JS contract uses JUCE's built-in WebView bridge:
 
 ```cpp
-// Main.cpp — JUCEApplication boots Reflex's hot-reload machinery
-Bootstrap::Global global;   // REFLEX_BOOTSTRAP_TYPE_APP defined
-
-// MainComponent.cpp — embed a Reflex window in the editor, keep sizes synced
-auto window = New<Reflex::System::Window>();
-embedAndTrackSize(window);
-
-// reflex_view_demo.cpp — return your root game view
-GLX::Object& CreateReflexView() {
-    return BuildFreqHunterHUD();   // scope + HUD + controls
-}
+// PluginEditor.cpp — embed the WebView, wire the native bridge, load bundled UI
+webView = std::make_unique<juce::WebBrowserComponent>(
+    juce::WebBrowserComponent::Options{}
+        .withNativeIntegrationEnabled()
+        // C++ -> JS: push spectrum frames / round events up to the UI
+        .withResourceProvider(serveBundledUiAssets)         // local origin, offline
+        // JS -> C++: guesses, parameter changes, source/bypass down to the DSP
+        .withNativeFunction("commitGuess", [this](auto args, auto complete) {
+            processor.onGuessCommitted(args);                 // -> game/DSP control path
+            complete({});
+        }));
+addAndMakeVisible(*webView);
+webView->goToURL(juce::WebBrowserComponent::getResourceProviderRoot()); // index.html
 ```
 
-The DSP pushes spectrum data to the GLX scope via a property; the scope's draw lambda
-re-runs and reads it **on `Redraw()`**.
+- **C++ → JS (spectrum & round events):** the editor pushes each analysed magnitude
+  frame and round-state event into the WebView via
+  `emitEventIfBrowserIsVisible(...)` (or `evaluateJavascript`); the canvas scope reads
+  the latest frame in its `requestAnimationFrame` draw loop. The WebView, not the audio
+  thread, drives its own redraws.
+- **JS → C++ (control path):** UI actions (commit a guess, switch source, change trim,
+  A/B bypass) call registered native functions, which hand the change to the
+  [game ↔ DSP control contract](#game--dsp-control-contract) below.
+- **Same front-end as the browser build:** the JS talks to a thin **transport** seam — in
+  the browser it drives [Web Audio](web.md) directly (pink-noise + filter in an
+  `AudioWorklet`); in the plugin the same seam calls the native bridge so the C++ DSP does
+  the audio. The scope, HUD, scoring display, and arcade juice above that seam are
+  byte-for-byte identical.
 
-> ⚠️ **Checked against the API reference (`Reflex++.html`, June 2026) — tutorial symbols
-> confirmed absent.** `ReflexTargetLibrary`, `Bootstrap::Global global;`,
-> `REFLEX_BOOTSTRAP_TYPE_APP`, `CreateReflexView()`, and `embedAndTrackSize()` appear
-> **nowhere in the reference** — they exist only in the *Reflex JUCE integration
-> tutorial*. What the reference *does* confirm:
->
-> - The **library-mode path is real**: "lower-level modules can be embedded into existing
->   host architectures and initialised independently, allowing integration into other
->   frameworks such as JUCE" (Framework vs library).
-> - `System::Window` and `GLX::WindowClient` are documented types — but **no
->   native-parent (HWND/`NSView`) embed call is documented**, so the actual editor-embed
->   API must come from the tutorial/headers.
-> - The documented bootstrap global is the lowercase **instance** `Bootstrap::global`
->   (`AcquireProperty<T>(Bootstrap::global, "id")`); the capitalised
->   `Bootstrap::Global global;` declaration above is unconfirmed.
-> - For init without owning `main` (our case), the reference recommends
->   `Reflex::Detail::Module` for explicit module-init order and "prefer explicit
->   initialisation over global construction"; it also warns **multi-instance plugin**
->   environments need once-only setup care.
->
-> So the snippet stays **illustrative**; pin the real symbols against the tutorial ZIP /
-> headers during the [day-1 spike](../roadmap.md).
-
-> 🔧 **Canvas is not immediate-mode — the scope must drive its own redraws.** GLX canvas
-> callbacks (`SetCanvas` / `SetColourCanvas` / `SetGraphicCanvas`) are **not invoked every
-> frame**; they build cached VBO geometry that is reused until something changes. Pushing a
-> new spectrum property into the scope **does not** refresh the display on its own — the
-> game must call `Redraw()` on the scope object to re-run the draw lambda (typically from
-> `OnClock()` for a continuously-animating trace). This is the concrete shape of the
-> DSP→UI spectrum contract. Note also: **for UI completion/animation timing use GLX clocks**
-> (`GLX::CreateAnimationClock` / `GLX::Object::OnClock`), **not** `Async::CreateClock`/
-> `CreatePeriodic`, which the reference explicitly warns against in UI code.
-
-> ✅ **RESOLVED — Reflex licensing (June 2026):** terms for plugin distribution were
-> confirmed directly with the Reflex team; the stack is cleared to commit. `TODO:` file
-> the written terms with the release records when the paperwork lands. (This is the
-> *runtime-distribution* right for Reflex — distinct from the *end-user product*
-> license, which is the [licensing spec](licensing.md).)
+> ✅ **No third-party runtime license needed.** The WebView is OS-native (WKWebView /
+> WebView2) and the host framework is JUCE (already licensed for distribution). There is
+> **no separate UI-framework distribution license** to clear — the *end-user product*
+> license is still owned by the [licensing spec](licensing.md) (IndieKey), and is a
+> distinct concern.
 
 ## Game ↔ DSP control contract
 
 The [integration shape](#integration-shape) above only specifies **one direction** of the
-layer crossing — the DSP pushes spectrum frames *up* to the GLX scope. The **control
+layer crossing — the DSP pushes spectrum frames *up* to the WebView scope. The **control
 direction** (game logic *down* into the audio-thread DSP) is the other half of the
 contract and is specified here.
 
 - **Round state machine ownership.** The round SM
   ([gameplay → round state machine](gameplay.md#round-state-machine)) is **game-state
-  logic**, not audio. It lives on the UI/message thread alongside the Reflex Data
-  `PropertySet`, **not** on the audio thread. The DSP Core is a dumb executor: it filters,
+  logic**, not audio. It lives in the **WebView UI (JS) on the message thread**, **not**
+  on the audio thread. The DSP Core is a dumb executor: it filters,
   generates pink noise, and produces spectrum frames; it does not own game flow.
 - **What crosses down.** On **HIDE**, the game logic must hand the DSP: the new **target
   frequency** (drawn by the [target RNG](dsp.md#target-frequency-rng)) and the level's
@@ -180,10 +166,11 @@ flipped by atomic index). The game writes a complete snapshot; the DSP picks it 
 the next block boundary and **smooths** toward it. One mechanism for every control
 change keeps the RT audit surface tiny.
 
-**Round-advance trigger (defined):** **commit** is the only edge — handled on the UI
-thread: commit → score/tier computed (pure math, game-side) → SCORE beat (reveal,
-XP/streak update on the Reflex `PropertySet`) → auto-advance to the next HIDE (new draw,
-new snapshot down). The audio thread never drives game flow.
+**Round-advance trigger (defined):** **commit** is the only edge — handled in the
+WebView UI (JS) on the message thread: commit (native call down) → score/tier computed
+(pure math, game-side) → SCORE beat (reveal, XP/streak update on the JS game state) →
+auto-advance to the next HIDE (new draw, new snapshot down). The audio thread never
+drives game flow.
 
 ## Parameter tree & host-facing state
 
@@ -234,16 +221,19 @@ measurements once the tree exists):**
 - **Minimum OS versions:** macOS **10.15** (Catalina — keeps notarization/hardened-runtime
   tooling simple), Windows **10 Build 1909+**. 64-bit only; macOS universal (arm64 + x86_64).
 - **CPU budget:** DSP < **1%** of one core at 48 kHz/512 (a biquad + pink noise + ring-buffer
-  copy is trivially cheap — treat anything more as a bug); UI (Reflex GLX + FFT worker)
+  copy is trivially cheap — treat anything more as a bug); UI (WebView canvas + FFT worker)
   < **5%** of one core while animating.
-- **GPU:** whatever Reflex GLX minimally requires — `TODO:` (verify against Reflex docs;
-  assume OpenGL 3.2 / Metal / D3D11-class until confirmed). Must run on integrated GPUs.
-- **Memory:** < **100 MB** resident per instance (the spectrum buffers and GPU atlases
-  dominate; the DSP state is negligible).
-- **Load time:** < **500 ms** from host instantiation to first editor paint.
-- **Binary size:** **measure before quoting** — the **~2.5 MB** Reflex figure used in this
-  spec is an unverified estimate (the API reference only states "small binaries, low memory
-  usage"). Record the real linked `.vst3`/`.component`/`.clap` sizes once the first build links.
+- **GPU:** whatever the OS WebView compositor needs (WKWebView / WebView2 — GPU-accelerated
+  by the OS). Must run on integrated GPUs. `TODO:` measure idle vs. animating WebView GPU
+  cost once the first build embeds the scope.
+- **Memory:** < **100 MB** resident per instance (the WebView process + spectrum buffers
+  dominate; the DSP state is negligible). `TODO:` measure the WebView's resident footprint —
+  it carries an OS webview process, heavier than a pure-native UI; confirm it fits.
+- **Load time:** < **500 ms** from host instantiation to first editor paint (includes
+  WebView init + loading bundled assets from the local origin).
+- **Binary size:** **measure before quoting.** The bundle is the JUCE wrapper plus the
+  HTML/JS/CSS UI assets (small, no shipped browser engine — the WebView is the OS's).
+  Record the real linked `.vst3`/`.component`/`.clap` sizes once the first build links.
 
 ## Persistence & progression 🔒 LOCKED
 
@@ -251,8 +241,9 @@ Progression is **global across instances**, not per-session. XP, level, and stre
 in a single user-level profile rather than baked into each plugin instance's state.
 
 - **v1 — Local global profile:** one JSON profile in an app-support directory,
-  read/written by every instance via Reflex Data `PropertySet` → JSON. "Your XP
-  follows you everywhere." (**First implementation:** the prototype's Phase 4
+  read/written by every instance — the WebView UI serializes its JS game state to JSON
+  and the C++ shell does the atomic file I/O. "Your XP follows you everywhere."
+  (**First implementation:** the prototype's Phase 4
   `ProfileStore` realises this contract — JUCE JSON for now, same schema/merge/paths.)
 - **Max-XP merge on save:** reconcile on save so two open instances can't lose
   progress.
@@ -365,7 +356,16 @@ grace, and storage — is owned by the [licensing spec](licensing.md). The shell
   undistributable on modern macOS). Ship universal binaries (arm64 + x86_64).
 - **Windows:** **Authenticode-sign** the binaries and installer — budget for an **OV/EV
   certificate** early, since unsigned installers hit SmartScreen walls that kill
-  conversions on a free product. Distribution = signed installer (below).
+  conversions on a free product. Distribution = signed installer (below). **WebView2
+  runtime:** the UI uses the **Evergreen WebView2 Runtime**, preinstalled on current
+  Win10/11; the installer **bootstraps it offline** (bundled Evergreen Standalone
+  Installer) if absent, so the plugin's UI never depends on a network fetch. Once present,
+  the plugin runs **fully offline**.
+- **macOS WebView:** the UI uses **WKWebView**, part of the OS — nothing to install, and
+  no network dependency. UI assets are bundled and served from a local origin, so the
+  game loop runs **fully offline**; the only network touchpoints are the optional
+  [online leaderboard](server-database.md) and [license activation](licensing.md) (which
+  has offline grace), neither of which gates play.
 - **DAW compatibility matrix (tier-1 targets):** **Reaper, Ableton Live, Logic Pro,
   Cubase, FL Studio, Studio One** — smoke-tested per release (the *how* is the
   [testing spec](testing.md#plugin-validation--host-matrix)). **Pro Tools is excluded**
@@ -385,8 +385,8 @@ anticipates future modes (campaign, challenge, endless, ranked, …) and meta-pr
 (skill trees, unlocks, achievements). The architecture should keep these **optional and
 modular** so they can be added without reworking the core:
 
-- Drive modes/challenges from **data** (Reflex Data `PropertySet`s) rather than
-  hard-coded flow, so new modes are largely content + config.
+- Drive modes/challenges from **data** (JSON config consumed by the WebView UI) rather
+  than hard-coded flow, so new modes are largely content + config.
 - Keep the **DSP Core mode-agnostic** — it filters and scores; it shouldn't know which
   mode is running.
 - Gate future systems behind the **global profile** (unlocks, achievements) rather than
@@ -404,7 +404,7 @@ backlog stays cheap.
   free **web build** is the acquisition engine and the paid plugin is the direct download;
   no storefront required. Marketplace listings are a post-launch question, decided with
   monetization [Q10 (channel & pricing)](monetization.md#open-business-model-questions) —
-  within the Reflex licensing terms already confirmed ([above](#integration-shape)).
+  with no third-party UI-runtime license to clear ([above](#integration-shape)).
 - **Update mechanism (baseline):** v1 = **manual** (site download). Post-v1: a passive
   in-app **update-available notice** (a version check against the site — no
   auto-download, no installer privileges from inside a host). Folds into the same

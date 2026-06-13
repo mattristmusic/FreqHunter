@@ -5,10 +5,13 @@
 > calls that no amount of written spec can settle. They run on Web Audio + canvas in any
 > browser, with **no build step**: open the `.html` file directly.
 >
-> They are **not** the target stack. The shipping UI is **JUCE + Reflex++** (see
-> [`../specs/app.md`](../specs/app.md) and [`../../prototype/`](../../prototype/)); a
-> browser harness must never be mistaken for it. Treat these the way the repo treats the
-> JUCE `prototype/` — an experiment to prove a decision, expected to be thrown away.
+> They are **feel-probes, not the shipping build.** They *are* now close kin to the target
+> stack, though: the shipping UI is **JUCE + an embedded WebView** running the same
+> HTML/Canvas/JS as the [free browser build](../specs/web.md) (see
+> [`../specs/app.md`](../specs/app.md) and [`../../prototype/`](../../prototype/)) — so
+> unlike before, these harnesses share the web platform with the real UI. Still, treat each
+> one the way the repo treats the JUCE `prototype/` — an experiment to prove a decision, not
+> the hardened, shippable game.
 
 ## Why this exists
 
@@ -53,9 +56,10 @@ spec's open-questions. The same pass also reframed the **business model** (web-f
 plugin-paid, email-gated board) — a business call, not a feel test, so it lives in
 [monetization.md](../specs/monetization.md), not here.
 
-> The **Reflex licensing** question was a business/legal call, not a feel question —
-> nothing to playtest, so it was never here. (Since ✅ resolved directly with the Reflex
-> team, June 2026 — see the [app spec](../specs/app.md).)
+> The **UI stack** choice (JUCE + an embedded WebView running the same HTML/Canvas/JS
+> front-end as the free browser build) was an architecture call, not a feel question —
+> nothing to playtest, so it was never here. (Locked June 2026 — see the
+> [app spec](../specs/app.md).)
 
 The rest of the harness has always followed the **LOCKED** decisions: octave-distance
 scoring and tiers, the pink-noise bed, and the fixed 20-level Q/gain curve
