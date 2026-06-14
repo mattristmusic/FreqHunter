@@ -209,11 +209,29 @@
   .readout{position:absolute;left:14px;top:12px;font-family:'VT323',monospace;font-size:1.25rem;
     color:var(--cyan);text-shadow:0 0 10px rgba(25,240,212,.5);pointer-events:none}
   .readout .src{color:var(--dim);font-size:1.05rem}
+  /* START / GAME-OVER prompt overlaid on the scope — click the spectrum to play
+     (replaces the separate INSERT COIN button row above the scope). It's a real
+     keyboard-focusable <button> covering the playfield, shown only when idle or after
+     a game over; hidden (so the canvas takes clicks again) while a round is live. */
+  .start-overlay{
+    position:absolute;inset:0;z-index:2;border:0;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:radial-gradient(ellipse at center,rgba(7,6,18,.30),rgba(4,3,12,.80));
+    font-family:'Press Start 2P',monospace;color:var(--cyan);text-align:center;
+    transition:opacity .2s linear,color .12s linear}
+  .start-overlay[hidden]{display:none}
+  .start-overlay:hover,.start-overlay:focus-visible{outline:none;color:#fff}
+  .start-overlay:focus-visible{box-shadow:inset 0 0 0 2px var(--cyan)}
+  .start-overlay .so-head{font-size:clamp(1rem,3.6vw,1.7rem);letter-spacing:.04em;
+    text-shadow:0 0 18px currentColor}
+  .start-overlay .so-sub{font-size:clamp(.55rem,1.8vw,.78rem);color:var(--dim);letter-spacing:.1em}
+  .start-overlay.gameover .so-head{color:var(--magenta)}
   .shake{animation:shake .32s}
   @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
     30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
 
   .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+  .controls:empty{display:none}   /* no transport while idle / game-over — keep the cabinet tight */
   .controls .btn{flex:1 1 160px}
   .btn{font-family:'Press Start 2P',monospace;font-size:.62rem;letter-spacing:.04em;
     padding:16px 8px;border:2px solid var(--line);border-radius:4px;cursor:pointer;
@@ -319,16 +337,20 @@
 <div class="bg-grid" aria-hidden="true"></div>
 <main class="wrap" style="padding:18px 0">
   <div class="cabinet">
-      <!-- CONTROLS (swapped above the scope; the LEVEL/XP/HEALTH HUD moved to the bottom) -->
-      <div class="controls" id="controls">
-        <button class="btn primary" id="startBtn">▶ INSERT COIN / START</button>
-      </div>
+      <!-- CONTROLS (transport: BYPASS + VOLUME, rendered only while a round is live;
+           collapses to nothing when empty — the start prompt now lives on the scope) -->
+      <div class="controls" id="controls"></div>
 
-      <!-- SCOPE -->
+      <!-- SCOPE — the start / game-over prompt is overlaid here (click the spectrum to play) -->
       <div class="scopewrap" id="scopeWrap">
         <canvas id="scope" width="852" height="300"></canvas>
         <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span></div>
         <div class="scope-overlay"><div class="banner" id="banner"></div></div>
+        <button class="start-overlay" id="startOverlay" type="button"
+          aria-label="Insert coin — click the spectrum to start">
+          <span class="so-head">▶ INSERT COIN</span>
+          <span class="so-sub blink">CLICK THE SCOPE TO START</span>
+        </button>
       </div>
 
 
@@ -572,7 +594,19 @@ const $=id=>document.getElementById(id);
 const hudLevel=$('hudLevel'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
   xpFill=$('xpFill'),xpText=$('xpText'),hpFill=$('hpFill'),hpText=$('hpText'),
   banner=$('banner'),
-  controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap');
+  controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap'),
+  startOverlay=$('startOverlay'),
+  soHead=startOverlay.querySelector('.so-head'),soSub=startOverlay.querySelector('.so-sub');
+
+// the INSERT COIN / GAME OVER prompt that sits over the scope — click it (the spectrum) to play
+function showStartOverlay(mode){
+  const over = mode==='gameover';
+  startOverlay.classList.toggle('gameover',over);
+  soHead.textContent = over ? 'GAME OVER' : '▶ INSERT COIN';
+  soSub.textContent  = over ? '▶ INSERT COIN · CLICK TO PLAY AGAIN' : 'CLICK THE SCOPE TO START';
+  startOverlay.hidden=false;
+}
+function hideStartOverlay(){ startOverlay.hidden=true; }
 
 function syncHud(){
   hudLevel.textContent=S.level;
@@ -701,24 +735,27 @@ function gameOver(){
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   S.phase='gameover';
   running=false; applyVolume();   // kill the pink-noise bed on game over (SFX bus is separate, so the buzzer still plays)
-  banner.style.color='#ff2e88'; banner.style.textShadow='0 0 28px #ff2e88';
-  banner.innerHTML='<span class="brow1">GAME OVER</span>';
-  banner.classList.add('show');
+  banner.classList.remove('show');  // the GAME OVER headline now lives in the scope's start overlay
   sfxGameOver();
   scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
   scopeWrap.style.boxShadow='inset 0 0 90px rgba(255,46,136,.5)';
   // reset the RUN (volatile), keep the CLIMB (level + XP persist)
   S.health=HEALTH_MAX; S.streak=0; S.score=0;
   syncHud();
-  freqRead.textContent='INSERT COIN';
-  renderControls('gameover');
+  freqRead.textContent='—';
+  controls.innerHTML='';            // hide the transport until the next coin
+  showStartOverlay('gameover');     // click the scope to play again
 }
 
-function insertCoin(){
+// INSERT COIN — fired by clicking the scope overlay (first start OR restart after a game over)
+function startGame(){
+  hideStartOverlay();
   banner.classList.remove('show');
   scopeWrap.style.boxShadow='inset 0 0 60px rgba(123,92,255,.12)';
-  running=true; applyVolume();   // bed back up after the game-over stop
-  sfxStart();
+  if(!S.started){ buildAudio(); S.started=true; }   // build the audio graph on first coin
+  if(actx.state==='suspended') actx.resume();        // browsers gate audio on a user gesture
+  running=true; applyVolume();   // bed at the current VOLUME (100% by default)
+  sfxStart();                    // pronounced coin-insert / power-up
   newRound();
 }
 
@@ -727,10 +764,7 @@ function renderControls(phase){
   controls.innerHTML='';
   const mk=(cls,txt,fn,dis)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=txt;
     if(dis)b.disabled=true;b.onclick=fn;controls.appendChild(b);return b;};
-  if(phase==='gameover'){
-    mk('primary','▶ INSERT COIN',()=>{ insertCoin(); });
-    return;
-  }
+  // (idle + game-over render no transport at all — the INSERT COIN prompt lives on the scope)
   // playing + revealed share one transport: the A/B BYPASS hero leads the row, then a
   // consolidated VOLUME control (its speaker icon doubles as MUTE).
   // (no NEXT ROUND button — the SCORE beat auto-advances; click the scope to skip the dwell)
@@ -803,13 +837,8 @@ cv.addEventListener('touchend',e=>{
 });
 
 // ---------- start ----------
-$('startBtn').onclick=()=>{
-  if(!S.started){ buildAudio(); S.started=true; }
-  if(actx.state==='suspended') actx.resume();
-  running=true; applyVolume();   // bed plays at the current VOLUME (100% by default)
-  sfxStart();                    // pronounced coin-insert / power-up
-  newRound();
-};
+// click the scope's INSERT COIN overlay (the spectrum itself) to play — first start or restart
+startOverlay.addEventListener('click',startGame);
 
 syncHud();
 </script>
