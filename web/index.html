@@ -237,9 +237,12 @@
   @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
     30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
 
-  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
-  .controls:empty{display:none}   /* no transport while idle / game-over — keep the cabinet tight */
-  .controls .btn{flex:1 1 160px}
+  /* TRANSPORT OVERLAY — compact BYPASS + volume docked in the scope's top-right corner,
+     shown only while a round is live (collapses to nothing when idle / game-over). The
+     container is shrink-wrapped so it absorbs only its own clicks; guesses land elsewhere. */
+  .controls{position:absolute;top:10px;right:10px;z-index:3;
+    display:flex;flex-wrap:nowrap;gap:8px;align-items:center}
+  .controls:empty{display:none}   /* no transport while idle / game-over — keep the screen clean */
   .btn{font-family:'Press Start 2P',monospace;font-size:.62rem;letter-spacing:.04em;
     padding:16px 8px;border:2px solid var(--line);border-radius:4px;cursor:pointer;
     background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));color:var(--paper);
@@ -248,11 +251,11 @@
   .btn:active:not(:disabled){transform:translateY(0)}
   .btn:disabled{opacity:.35;cursor:not-allowed}
   .btn.bypass.on{border-color:var(--amber);color:var(--amber);box-shadow:0 0 18px rgba(255,182,39,.3)}
-  .btn.primary{border-color:var(--cyan);color:var(--cyan);flex:1 1 100%}
-  /* A/B BYPASS = the hero of the transport row: leads it, runs wider + larger than the rest */
-  .btn.bypass.hero{flex:2 1 260px;font-size:.82rem;padding:20px 12px;letter-spacing:.06em;
-    text-shadow:0 0 8px currentColor}
-  .btn.bypass.hero.on{box-shadow:0 0 28px rgba(255,182,39,.5)}
+  /* A/B BYPASS = compact corner pill ON the scope; keeps the BOOSTED(amber)/CLEAN state +
+     the round-1 teaching pulse, just sized down from the old full-width hero button. */
+  .btn.bypass.corner{flex:0 0 auto;font-size:.58rem;padding:9px 12px;letter-spacing:.05em;
+    line-height:1.4;text-shadow:0 0 8px currentColor}
+  .btn.bypass.corner.on{box-shadow:0 0 16px rgba(255,182,39,.45)}
   /* BYPASS attention pulse — cues the A/B (?) button when the boost is first introduced */
   @keyframes btnpulse{0%,100%{box-shadow:0 0 6px rgba(255,182,39,.35)}50%{box-shadow:0 0 24px rgba(255,182,39,.95)}}
   .btn.pulse{animation:btnpulse .5s ease-in-out 3}
@@ -274,6 +277,11 @@
   .volslider::-moz-range-thumb{width:14px;height:14px;border-radius:2px;background:var(--cyan);
     border:2px solid var(--bg);box-shadow:0 0 10px rgba(25,240,212,.7);cursor:pointer}
   .volslider:focus-visible{box-shadow:0 0 0 2px var(--cyan)}
+  /* compact corner variant of the volume cluster (mini speaker + short slider + %) */
+  .volwrap.corner{flex:0 0 auto;min-height:0;gap:8px;padding:5px 10px}
+  .volwrap.corner .volmute{font-size:1.05rem}
+  .volwrap.corner .volpct{font-size:1rem;min-width:2.6ch}
+  .volwrap.corner .volslider{flex:0 0 78px;width:78px}
 
 
   /* ===== SIGNUP / EMAIL-TO-COMPETE FORM ===== */
@@ -337,6 +345,11 @@
   @media(max-width:560px){
     .game-hud{grid-template-columns:auto 1fr;gap:12px}
     .game-hud .score,.game-hud .streak{grid-column:span 1}
+    /* keep the scope overlay from crowding a narrow screen */
+    .controls{top:8px;right:8px;gap:6px}
+    .volwrap.corner{padding:4px 8px}
+    .volwrap.corner .volslider{flex:0 0 52px;width:52px}
+    .volwrap.corner .volpct{display:none}
   }
 </style>
 </head>
@@ -344,7 +357,7 @@
 <div class="bg-grid" aria-hidden="true"></div>
 <main class="wrap" style="padding:18px 0">
   <div class="cabinet">
-      <!-- SCOPE — the start / game-over prompt is overlaid here (click the spectrum to play) -->
+      <!-- SCOPE — the start / game-over prompt AND the transport are overlaid here -->
       <div class="scopewrap" id="scopeWrap">
         <canvas id="scope" width="852" height="300"></canvas>
         <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span></div>
@@ -354,12 +367,10 @@
           <span class="so-head">▶ INSERT COIN</span>
           <span class="so-sub blink">CLICK THE SCOPE TO START</span>
         </button>
+        <!-- TRANSPORT overlay: compact BYPASS + volume docked top-right, ON the scope.
+             Populated only while a round is live; empty (and hidden) when idle / game-over. -->
+        <div class="controls" id="controls"></div>
       </div>
-
-      <!-- CONTROLS (transport: BYPASS + VOLUME, rendered only while a round is live;
-           collapses to nothing when empty — sits BELOW the scope so the screen stays
-           anchored and doesn't reflow when the transport appears/clears each round) -->
-      <div class="controls" id="controls"></div>
 
       <!-- HUD (Level / XP / Health / Score / Streak) -->
       <div class="game-hud">
@@ -772,10 +783,10 @@ function renderControls(phase){
   const mk=(cls,txt,fn,dis)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=txt;
     if(dis)b.disabled=true;b.onclick=fn;controls.appendChild(b);return b;};
   // (idle + game-over render no transport at all — the INSERT COIN prompt lives on the scope)
-  // playing + revealed share one transport: the A/B BYPASS hero leads the row, then a
-  // consolidated VOLUME control (its speaker icon doubles as MUTE).
+  // playing + revealed share one transport, docked top-right ON the scope: the compact
+  // A/B BYPASS pill + a mini VOLUME cluster (its speaker icon doubles as MUTE).
   // (no NEXT ROUND button — the SCORE beat auto-advances; click the scope to skip the dwell)
-  bypassBtn=mk('bypass hero','',()=>{ setBypass(!bypassed); updateBypassBtn(); });
+  bypassBtn=mk('bypass corner','',()=>{ setBypass(!bypassed); updateBypassBtn(); });
   updateBypassBtn();
   addAudioControls();
 }
@@ -783,7 +794,7 @@ function renderControls(phase){
 // Consolidated VOLUME control (replaces the old AUDITION toggle + the separate MUTE button):
 // a speaker icon that doubles as MUTE, a level slider, and a % readout. 100% by default.
 function addAudioControls(){
-  const w=document.createElement('div'); w.className='volwrap';
+  const w=document.createElement('div'); w.className='volwrap corner';
   const spk=document.createElement('button'); spk.type='button';
   spk.className='volmute'+(S.muted?' on':'');
   const refreshSpk=()=>{
