@@ -259,29 +259,6 @@
   /* BYPASS attention pulse — cues the A/B (?) button when the boost is first introduced */
   @keyframes btnpulse{0%,100%{box-shadow:0 0 6px rgba(255,182,39,.35)}50%{box-shadow:0 0 24px rgba(255,182,39,.95)}}
   .btn.pulse{animation:btnpulse .5s ease-in-out 3}
-  /* VOLUME control (replaces the old AUDITION toggle): speaker/mute icon + slider + % readout */
-  .volwrap{display:flex;align-items:center;gap:10px;min-height:48px;flex:1 1 200px;
-    border:2px solid var(--line);border-radius:4px;padding:0 12px;
-    background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9))}
-  /* speaker icon doubles as MUTE — click to toggle (consolidates the old separate MUTE button) */
-  .volmute{font-size:1.25rem;line-height:1;padding:2px 4px;background:none;border:none;cursor:pointer;
-    filter:drop-shadow(0 0 6px rgba(25,240,212,.5));transition:transform .1s,filter .12s}
-  .volmute:hover{transform:scale(1.14)}
-  .volmute.on{filter:drop-shadow(0 0 8px rgba(255,46,136,.8))}
-  .volmute:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:3px}
-  .volwrap .volpct{font-family:'VT323',monospace;font-size:1.2rem;color:var(--dim);min-width:3.4ch;text-align:right}
-  .volslider{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:6px;border-radius:3px;
-    background:rgba(123,92,255,.25);outline:none;cursor:pointer}
-  .volslider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:2px;
-    background:var(--cyan);border:2px solid var(--bg);box-shadow:0 0 10px rgba(25,240,212,.7);cursor:pointer}
-  .volslider::-moz-range-thumb{width:14px;height:14px;border-radius:2px;background:var(--cyan);
-    border:2px solid var(--bg);box-shadow:0 0 10px rgba(25,240,212,.7);cursor:pointer}
-  .volslider:focus-visible{box-shadow:0 0 0 2px var(--cyan)}
-  /* compact corner variant of the volume cluster (mini speaker + short slider + %) */
-  .volwrap.corner{flex:0 0 auto;min-height:0;gap:8px;padding:5px 10px}
-  .volwrap.corner .volmute{font-size:1.05rem}
-  .volwrap.corner .volpct{font-size:1rem;min-width:2.6ch}
-  .volwrap.corner .volslider{flex:0 0 78px;width:78px}
 
 
   /* ===== SIGNUP / EMAIL-TO-COMPETE FORM ===== */
@@ -345,11 +322,8 @@
   @media(max-width:560px){
     .game-hud{grid-template-columns:auto 1fr;gap:12px}
     .game-hud .score,.game-hud .streak{grid-column:span 1}
-    /* keep the scope overlay from crowding a narrow screen */
+    /* keep the BYPASS pill from crowding a narrow screen */
     .controls{top:8px;right:8px;gap:6px}
-    .volwrap.corner{padding:4px 8px}
-    .volwrap.corner .volslider{flex:0 0 52px;width:52px}
-    .volwrap.corner .volpct{display:none}
   }
 </style>
 </head>
@@ -414,8 +388,7 @@ function xpToAdvance(l){ return Math.round(150 * Math.pow(2500/150,(l-1)/19)); }
 const S = {
   started:false, level:1, xp:0, score:0, streak:0, health:HEALTH_MAX,
   target:null, guess:null, phase:'idle', // idle|playing|revealed|gameover
-  prevTarget:null, mastered:false, firstRound:true,
-  volume:1, muted:false   // bed volume (100% default) + mute — driven by the VOLUME control
+  prevTarget:null, mastered:false, firstRound:true
 };
 let advanceTimer=null;   // auto-advance / game-over timer (cancellable on a skip-click)
 let introTimer=null;     // first-round clean→boost intro timer
@@ -445,24 +418,23 @@ function buildAudio(){
   // range-gate high-pass: roll off the carrier below the lowest guessable target so the
   // out-of-guess-range subs are gone from BOTH the audio and the displayed trace (dsp.md)
   hp = actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=FMIN_TGT; hp.Q.value=0.707;
-  master = actx.createGain(); master.gain.value=0; // bed gain — ramps up on START, scaled by VOLUME
-  // dedicated SFX bus so result/level/start sounds ride OVER the (ducked) noise bed,
-  // while still honoring the VOLUME slider + MUTE
-  sfxBus = actx.createGain(); sfxBus.gain.value = S.muted?0:S.volume; sfxBus.connect(actx.destination);
+  master = actx.createGain(); master.gain.value=0; // bed gain — ramps up on START, down on game-over
+  // dedicated SFX bus so result/level/start sounds ride OVER the (ducked) noise bed at full level
+  sfxBus = actx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(actx.destination);
   // tap analyser POST-highpass, PRE-peaking so the trace is the (gated) carrier, never the boost
   noiseSrc.connect(hp);
   hp.connect(analyser);
   hp.connect(peaking); peaking.connect(master); master.connect(actx.destination);
   noiseSrc.start();
 }
-// VOLUME/MUTE → bed + sfx gains (replaces the old AUDITION on/off toggle)
-function bedTarget(){ return (running && !S.muted) ? 0.5*S.volume : 0.0001; }
-function applyVolume(){
+// Bed gain — fixed level now that the volume control is gone (SFX ride over it on the
+// dedicated, ducked sfxBus). Ramps up on START, down to ~silence on game-over.
+function bedTarget(){ return running ? 0.5 : 0.0001; }
+function applyBed(){
   if(!actx) return;
   const t=actx.currentTime;
   master.gain.cancelScheduledValues(t);
   master.gain.setTargetAtTime(bedTarget(), t, 0.02);          // click-free
-  sfxBus.gain.setTargetAtTime(S.muted?0:S.volume, t, 0.02);
 }
 function setBypass(on){
   bypassed = on;
@@ -473,8 +445,8 @@ function setBypass(on){
 // quick synth sfx — run hot AND duck the noise bed underneath, or they drown
 // (June 2026 playtest: result SFX were liked but inaudible over the pink noise)
 function duckBed(dur){
-  if(!actx || !running || S.muted) return;
-  const t=actx.currentTime, bed=0.5*S.volume;
+  if(!actx || !running) return;
+  const t=actx.currentTime, bed=0.5;
   master.gain.cancelScheduledValues(t);
   master.gain.setValueAtTime(master.gain.value,t);
   master.gain.linearRampToValueAtTime(bed*0.2,t+0.03);  // drop the bed fast (keep ~20%)
@@ -752,7 +724,7 @@ function commitGuess(f){
 function gameOver(){
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   S.phase='gameover';
-  running=false; applyVolume();   // kill the pink-noise bed on game over (SFX bus is separate, so the buzzer still plays)
+  running=false; applyBed();   // kill the pink-noise bed on game over (SFX bus is separate, so the buzzer still plays)
   banner.classList.remove('show');  // the GAME OVER headline now lives in the scope's start overlay
   sfxGameOver();
   scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
@@ -772,7 +744,7 @@ function startGame(){
   scopeWrap.style.boxShadow='inset 0 0 60px rgba(123,92,255,.12)';
   if(!S.started){ buildAudio(); S.started=true; }   // build the audio graph on first coin
   if(actx.state==='suspended') actx.resume();        // browsers gate audio on a user gesture
-  running=true; applyVolume();   // bed at the current VOLUME (100% by default)
+  running=true; applyBed();   // ramp the pink-noise bed up
   sfxStart();                    // pronounced coin-insert / power-up
   newRound();
 }
@@ -783,45 +755,13 @@ function renderControls(phase){
   const mk=(cls,txt,fn,dis)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=txt;
     if(dis)b.disabled=true;b.onclick=fn;controls.appendChild(b);return b;};
   // (idle + game-over render no transport at all — the INSERT COIN prompt lives on the scope)
-  // playing + revealed share one transport, docked top-right ON the scope: the compact
-  // A/B BYPASS pill + a mini VOLUME cluster (its speaker icon doubles as MUTE).
-  // (no NEXT ROUND button — the SCORE beat auto-advances; click the scope to skip the dwell)
+  // playing + revealed share one transport: just the compact A/B BYPASS pill, docked
+  // top-right ON the scope. (no NEXT ROUND button — the SCORE beat auto-advances; click
+  // the scope to skip the dwell)
   bypassBtn=mk('bypass corner','',()=>{ setBypass(!bypassed); updateBypassBtn(); });
   updateBypassBtn();
-  addAudioControls();
 }
 
-// Consolidated VOLUME control (replaces the old AUDITION toggle + the separate MUTE button):
-// a speaker icon that doubles as MUTE, a level slider, and a % readout. 100% by default.
-function addAudioControls(){
-  const w=document.createElement('div'); w.className='volwrap corner';
-  const spk=document.createElement('button'); spk.type='button';
-  spk.className='volmute'+(S.muted?' on':'');
-  const refreshSpk=()=>{
-    spk.classList.toggle('on',S.muted);
-    spk.textContent=S.muted?'🔇':'🔊';
-    spk.setAttribute('aria-label',S.muted?'Unmute':'Mute');
-    spk.title=S.muted?'Unmute':'Mute';
-  };
-  refreshSpk();
-  const sl=document.createElement('input'); sl.type='range'; sl.min='0'; sl.max='100';
-  sl.value=String(Math.round(S.volume*100)); sl.className='volslider'; sl.setAttribute('aria-label','Volume');
-  const pc=document.createElement('span'); pc.className='volpct'; pc.textContent=Math.round(S.volume*100)+'%';
-  spk.onclick=()=>{ S.muted=!S.muted; refreshSpk(); applyVolume(); paintSlider(sl); };
-  sl.oninput=()=>{
-    S.volume=(+sl.value)/100; pc.textContent=sl.value+'%';
-    if(S.muted && S.volume>0){ S.muted=false; refreshSpk(); }   // nudging volume un-mutes
-    applyVolume(); paintSlider(sl);
-  };
-  w.appendChild(spk); w.appendChild(sl); w.appendChild(pc); controls.appendChild(w);
-  paintSlider(sl);
-}
-function paintSlider(sl){
-  if(!sl) return;
-  const v=S.muted?0:(+sl.value);
-  sl.style.background='linear-gradient(90deg,var(--cyan) '+v+'%,rgba(123,92,255,.25) '+v+'%)';
-  sl.style.opacity=S.muted?'.5':'1';
-}
 // BYPASS(?) button: "?" while the mystery boost is IN, "CLEAN" when bypassed
 function updateBypassBtn(){
   if(!bypassBtn) return;
