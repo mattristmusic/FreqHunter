@@ -200,9 +200,12 @@
   canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}
   .scope-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     pointer-events:none;text-align:center;padding:20px}
-  .banner{font-family:'Press Start 2P',monospace;font-size:clamp(1rem,3.6vw,1.6rem);letter-spacing:.04em;
-    opacity:0;transform:scale(.85);transition:.18s}
+  .banner{font-family:'Press Start 2P',monospace;letter-spacing:.04em;
+    opacity:0;transform:scale(.85);transition:.18s;
+    display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
   .banner.show{opacity:1;transform:scale(1)}
+  .brow1{font-size:clamp(1rem,3.6vw,1.6rem)}
+  .brow2{font-size:clamp(.55rem,1.8vw,.8rem);opacity:.85;letter-spacing:.08em}
   .readout{position:absolute;left:14px;top:12px;font-family:'VT323',monospace;font-size:1.25rem;
     color:var(--cyan);text-shadow:0 0 10px rgba(25,240,212,.5);pointer-events:none}
   .readout .src{color:var(--dim);font-size:1.05rem}
@@ -247,9 +250,6 @@
     border:2px solid var(--bg);box-shadow:0 0 10px rgba(25,240,212,.7);cursor:pointer}
   .volslider:focus-visible{box-shadow:0 0 0 2px var(--cyan)}
 
-  .hint{font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);text-align:center;min-height:1.4em}
-  .hint b{color:var(--paper)}
-  .hint a{color:var(--green)}
 
   /* ===== SIGNUP / EMAIL-TO-COMPETE FORM ===== */
   .cta{
@@ -331,7 +331,6 @@
         <div class="scope-overlay"><div class="banner" id="banner"></div></div>
       </div>
 
-      <div class="hint" id="hint">Press <b>START</b> to spin up the pink-noise bed and begin the hunt.</div>
 
       <!-- HUD (Level / XP / Health / Score / Streak) -->
       <div class="game-hud">
@@ -572,7 +571,7 @@ draw();
 const $=id=>document.getElementById(id);
 const hudLevel=$('hudLevel'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
   xpFill=$('xpFill'),xpText=$('xpText'),hpFill=$('hpFill'),hpText=$('hpText'),
-  banner=$('banner'),hint=$('hint'),
+  banner=$('banner'),
   controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap');
 
 function syncHud(){
@@ -615,16 +614,13 @@ function newRound(){
     // carrier either way — the boost is HEARD, never drawn; this is an audible reveal.)
     S.firstRound=false;
     setBypass(true); updateBypassBtn();
-    hint.innerHTML='🎧 This is the <b>clean</b> signal — no boost yet. Listen…';
     introTimer=setTimeout(()=>{
       introTimer=null;
       if(S.phase!=='playing') return;
       setBypass(false); updateBypassBtn(); pulseBypass();
-      hint.innerHTML='🔊 Boost is <b>IN</b> — tap <b>BYPASS (?)</b> to A/B, then <b>click the spectrum</b> to guess.';
     }, 1900);
   } else {
     setBypass(false); updateBypassBtn();
-    hint.innerHTML='Hunt it: A/B with <b>BYPASS (?)</b>, then <b>click the spectrum</b> to guess.';
   }
 }
 
@@ -653,7 +649,9 @@ function commitGuess(f){
   // feedback banner (locked vague reveal: tier + XP, no ±cents readout) + the damage taken
   banner.style.color=tier.col;
   banner.style.textShadow='0 0 24px '+tier.col;
-  banner.textContent = tier.name + (gained>=0?' +':' ')+gained+(mult>1?' x1.5':'')+(tier.dmg?'  −'+tier.dmg+'HP':'');
+  const xpPart=(gained>=0?'+':'')+gained+' XP'+(mult>1?' ×1.5':'');
+  const hpPart=tier.dmg?' &nbsp;&nbsp;−'+tier.dmg+' HP':'';
+  banner.innerHTML='<span class="brow1">'+tier.name+'</span><span class="brow2">'+xpPart+hpPart+'</span>';
   banner.classList.add('show');
 
   if(tier.name==='PERFECT'){ sfxChime(); scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
@@ -670,7 +668,7 @@ function commitGuess(f){
       S.xp -= xpToAdvance(S.level); // surplus carries (prototype choice)
       S.level++;
       S.health=HEALTH_MAX;          // refill on level-up only
-      setTimeout(()=>{ banner.style.color='#39ff14'; banner.textContent='LEVEL '+S.level+'!'; banner.classList.add('show'); sfxLevel(); }, 700);
+      setTimeout(()=>{ banner.style.color='#39ff14'; banner.style.textShadow='0 0 24px #39ff14'; banner.innerHTML='<span class="brow1">LEVEL '+S.level+'!</span>'; banner.classList.add('show'); sfxLevel(); }, 700);
     } else {
       // TOP OF THE LADDER — cleared level 20, the whole game. Park XP at the wall and keep
       // level 20 playable as endless max-difficulty practice; celebrate the clear once.
@@ -679,7 +677,7 @@ function commitGuess(f){
       if(!S.mastered){
         S.mastered=true;
         setTimeout(()=>{ banner.style.color='#39ff14'; banner.style.textShadow='0 0 24px #39ff14';
-          banner.textContent='★ ALL 20 CLEARED ★'; banner.classList.add('show'); sfxVictory(); flagPlugin(); }, 700);
+          banner.innerHTML='<span class="brow1">★ ALL 20 CLEARED ★</span>'; banner.classList.add('show'); sfxVictory(); flagPlugin(); }, 700);
       }
     }
   }
@@ -690,19 +688,11 @@ function commitGuess(f){
   if(S.health<=0){
     S.phase='gameover';            // lock out skip-clicks during the pre-K.O. dwell
     renderControls('revealed');    // keep the volume/bypass transport visible for the brief beat
-    hint.innerHTML='💀 health depleted…';
     advanceTimer=setTimeout(gameOver, 1000);
     return;
   }
 
   renderControls('revealed');
-  if(S.mastered && S.level>=MAX_LEVEL){
-    hint.innerHTML='You cleared all <b>20 levels</b> — the whole ladder. Take the hunt into your own tracks with the <a href="#get-the-plugin">plugin</a>, or keep sharpening at level 20.';
-  } else if(armed && S.streak===3){
-    hint.innerHTML='🔥 <b>STREAK ARMED</b> — 1.5× XP until you miss.';
-  } else {
-    hint.innerHTML='Next round loading… <span class="dim">(click to skip)</span>';
-  }
   // auto-advance after the reveal dwell (no NEXT ROUND button)
   advanceTimer=setTimeout(()=>{ if(S.phase==='revealed') newRound(); }, REVEAL_MS);
 }
@@ -712,7 +702,7 @@ function gameOver(){
   S.phase='gameover';
   running=false; applyVolume();   // kill the pink-noise bed on game over (SFX bus is separate, so the buzzer still plays)
   banner.style.color='#ff2e88'; banner.style.textShadow='0 0 28px #ff2e88';
-  banner.textContent='GAME OVER';
+  banner.innerHTML='<span class="brow1">GAME OVER</span>';
   banner.classList.add('show');
   sfxGameOver();
   scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
@@ -721,7 +711,6 @@ function gameOver(){
   S.health=HEALTH_MAX; S.streak=0; S.score=0;
   syncHud();
   freqRead.textContent='INSERT COIN';
-  hint.innerHTML='💀 <b>GAME OVER</b> — your <b>LEVEL '+S.level+'</b> &amp; XP are safe. <b>INSERT COIN</b> to run it back, or <a href="#compete">put it on the board</a>.';
   renderControls('gameover');
 }
 
