@@ -171,10 +171,17 @@
   .t4{border-color:var(--magenta)} .t4 .lab,.t4 .xp{color:var(--magenta)}
 
   /* ===== EMBEDDED GAME (free browser build — promoted from the UX harness) ===== */
-  .cabinet{margin-top:24px;display:flex;flex-direction:column;gap:14px}
+  /* The whole game reads as ONE coin-op cabinet: an outer bezel frames the screen
+     (scope), the transport row, and the stat deck (HUD) as a single machine — instead
+     of three separately-bordered widgets stacked up. */
+  .cabinet{margin-top:24px;display:flex;flex-direction:column;gap:14px;
+    border:2px solid var(--line);border-radius:8px;padding:16px;
+    background:linear-gradient(160deg,rgba(13,10,36,.55),rgba(7,6,18,.6));
+    box-shadow:0 0 42px rgba(123,92,255,.14),inset 0 0 0 1px rgba(123,92,255,.05)}
+  /* stat deck — sits inside the cabinet bezel, parted from the transport by a divider
+     (no own card border/background; it's one face of the machine, not a separate panel) */
   .game-hud{display:grid;grid-template-columns:auto 1fr 1fr auto auto;gap:18px;align-items:center;
-    border:2px solid var(--line);border-radius:5px;padding:12px 16px;
-    background:linear-gradient(160deg,rgba(13,10,36,.92),rgba(7,6,18,.92))}
+    border-top:1px solid var(--line);padding:14px 4px 2px}
   .game-hud .lab{font-family:'Press Start 2P',monospace;font-size:.5rem;color:var(--dim);display:block;margin-bottom:6px;letter-spacing:.08em}
   .game-hud .val{font-family:'VT323',monospace;font-size:1.7rem;line-height:1}
   .game-hud .level .val{color:var(--cyan);text-shadow:0 0 12px rgba(25,240,212,.5)}
@@ -337,10 +344,6 @@
 <div class="bg-grid" aria-hidden="true"></div>
 <main class="wrap" style="padding:18px 0">
   <div class="cabinet">
-      <!-- CONTROLS (transport: BYPASS + VOLUME, rendered only while a round is live;
-           collapses to nothing when empty — the start prompt now lives on the scope) -->
-      <div class="controls" id="controls"></div>
-
       <!-- SCOPE — the start / game-over prompt is overlaid here (click the spectrum to play) -->
       <div class="scopewrap" id="scopeWrap">
         <canvas id="scope" width="852" height="300"></canvas>
@@ -353,6 +356,10 @@
         </button>
       </div>
 
+      <!-- CONTROLS (transport: BYPASS + VOLUME, rendered only while a round is live;
+           collapses to nothing when empty — sits BELOW the scope so the screen stays
+           anchored and doesn't reflow when the transport appears/clears each round) -->
+      <div class="controls" id="controls"></div>
 
       <!-- HUD (Level / XP / Health / Score / Streak) -->
       <div class="game-hud">
