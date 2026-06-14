@@ -765,8 +765,8 @@ function renderControls(phase){
 // BYPASS(?) button: "?" while the mystery boost is IN, "CLEAN" when bypassed
 function updateBypassBtn(){
   if(!bypassBtn) return;
-  if(bypassed){ bypassBtn.classList.remove('on'); bypassBtn.textContent='A/B  CLEAN'; }
-  else        { bypassBtn.classList.add('on');    bypassBtn.textContent='?  BOOSTED'; }
+  if(bypassed){ bypassBtn.classList.remove('on'); bypassBtn.textContent='CLEAN'; }
+  else        { bypassBtn.classList.add('on');    bypassBtn.textContent='?'; }
 }
 function pulseBypass(){
   if(!bypassBtn) return;
