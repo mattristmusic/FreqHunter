@@ -45,6 +45,52 @@ backend so there's no self-run license server).
 > be validated offline without trusting the client clock alone). Several details below are
 > stated as *intended* behavior and must be validated against the provider.
 
+### Provider alternatives considered (build-vs-buy)
+
+IndieKey is a **deliberate build-vs-buy choice**, not the only option — recorded here so
+the decision is legible. The landscape (validate vendor specifics against current docs —
+this shifts):
+
+| Option | Shape | Trade-off for a solo, one-time-purchase plugin |
+| --- | --- | --- |
+| **IndieKey** 🔒 *(selected)* | Hosted backend + C++/JUCE SDK + storefront hooks (Paddle/FastSpring) | Lowest-effort end-to-end; auto-issues a key on purchase; zero license server to run. The "buy" we picked. |
+| **JUCE `juce_product_unlocking`** (native) | In-framework: RSA key-file generation + **offline signature verification**, an unlock UI form (`OnlineUnlockForm`), and a Tracktion Marketplace path | **Free and native**, but a *toolkit, not a service* — you still run/secure the server that issues & signs keys (or use Tracktion Marketplace). The "build" fallback if we want no vendor dependency. |
+| **Cryptlex (LexActivator)** | Mature hosted licensing, C++ SDK, offline activation, analytics | The closest like-for-like alternative to IndieKey; more established, not audio-specific. |
+| **Keygen.sh** | API-first/REST licensing; you build the integration | Flexible, developer-friendly; more glue code, no JUCE-specific SDK. |
+| **Storefront-native keys** (Paddle / FastSpring / Gumroad license APIs) | The store both **sells and issues/verifies** keys — no dedicated licensing vendor | Fewest moving parts (the storefront is already in the loop); verification is a REST call, with a weaker offline-activation story than IndieKey/Cryptlex. |
+| **PACE / iLok** | Industry-standard heavyweight DRM (Pro Tools world) | Robust but costly, integration-heavy, and iLok account/dongle friction — overkill for an indie arcade trainer. |
+
+> **Why IndieKey for now:** it matches the product profile (solo dev, one-time purchase,
+> wants global tax handled by a [merchant of record](#do-we-need-stripe-to-take-payments)).
+> The strongest reconsider-later candidates are **Cryptlex** (similar hosted model, more
+> established) or going **storefront-native** (let Paddle/Gumroad issue & verify keys
+> directly — fewer parts, at the cost of IndieKey's nicer offline activation). JUCE's own
+> `juce_product_unlocking` is the no-vendor fallback if we accept running a small signing
+> server.
+
+### Do we need Stripe to take payments?
+
+**No — no direct Stripe integration is required, and the current design deliberately
+avoids one.** Payment is taken by a **merchant-of-record storefront** (Paddle or
+FastSpring, which IndieKey integrates with). The storefront runs the actual checkout and
+card processing *and* — crucially — **remits global sales tax / VAT on our behalf**. We
+integrate with the storefront, not with a card processor.
+
+- **A raw Stripe integration would mean handling tax ourselves** (VAT registration,
+  per-jurisdiction rates, remittance) — a real burden for a solo dev selling worldwide.
+  That's the main reason to route through a merchant of record instead.
+- **Stripe is still in the stack, just not ours to integrate** — Paddle/FastSpring use
+  card processors (often Stripe) *under the hood*; that's their concern, behind the MoR
+  boundary. We never touch card data, write webhooks, or store payment records.
+- **The leaderboard backend takes no payments and stores no transactions** — it's free for
+  everyone; entitlement lives in the IndieKey artifact, separate from the account store
+  ([data-minimized schema](server-database.md#v1-schema-defined--the-data-minimized-cut)).
+- **You'd only need direct Stripe** if you chose to sell direct *without* a merchant of
+  record — i.e. accept handling tax yourself. Not the current plan.
+
+See the [purchase → unlock flow](#purchase--entitlement--unlock-end-to-end-flow) below for
+where the storefront sits in the sequence.
+
 ## Entitlement model
 
 The states the **paid plugin** can be in at load. Under the
