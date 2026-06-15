@@ -61,8 +61,8 @@ go public without them.
 
 | # | Item | Size | Notes |
 | --- | --- | --- | --- |
-| 1.1 | **GDPR: account deletion** | M | `DELETE /v1/me` (auth) — erase the account and its runs (or anonymize runs if a board needs the row to survive — ❓ **NEEDS A CALL:** hard-delete vs. anonymize). The spec's [privacy/legal](../docs/specs/server-database.md#privacy--legal) section lists this as required pre-launch. |
-| 1.2 | **GDPR: data export** | S | `GET /v1/me/export` (auth) — the account row + its runs as JSON. Same privacy requirement. |
+| 1.1 | **GDPR: account deletion** | M | `DELETE /v1/me` (auth) — erase the account and its runs (or anonymize runs if a board needs the row to survive — ❓ **NEEDS A CALL:** hard-delete vs. anonymize). The spec's [privacy/legal](../docs/specs/server-database.md#privacy--legal) section lists this as required pre-launch. *(When [Phase 4](#phase-4--licensing-signing-module-commercial-launch) lands, deletion also clears the account's `serials` rows — see 4.8.)* |
+| 1.2 | **GDPR: data export** | S | `GET /v1/me/export` (auth) — the account row + its runs as JSON. Same privacy requirement. *(Phase 4 extends this to licence/`serials` data — see 4.8.)* |
 | 1.3 | **Real profanity filter** | M | `src/auth/username.ts` ships a **5-word placeholder**. Replace with a maintained deny-list + normalization (leetspeak/substring/homoglyph) and a review path. The [Identity](../docs/specs/server-database.md#identity) section requires a real filter. |
 | 1.4 | **Email verification + the email gate** | M | The [revised model](../docs/specs/server-database.md#identity) makes **leaderboard entry require a verified email** (anonymous *play* stays open; *ranking* needs the email). Today `register` stores an unverified email and immediately issues tokens. Add a verify step (magic-link or code) and **gate `POST /v1/runs` on a verified account**. Doubles as the launch/marketing-list opt-in — one [consent surface](../docs/specs/server-database.md#privacy--legal). |
 | 1.5 | **Password reset** | M | No reset flow exists. Token-to-email reset (reuses 1.4's mail path). |
@@ -108,6 +108,33 @@ leaderboard ready." Depends on **2.1 (CORS)**.
 
 ---
 
+## Phase 4 — Licensing signing module (commercial launch)
+
+> 🔌 **Later milestone, not a board blocker.** The free leaderboard is **post-pitch**;
+> licensing lands **at/just before commercial launch** (when the paid plugin ships). It's
+> phased here because the [licensing spec](../docs/specs/licensing.md) **folds the signing
+> endpoint into this service** (June 2026 decision) as an **isolated, key-secured module** —
+> the ops win of one service for a solo dev. It depends on Phase 1's account/auth (activation
+> is login-bound to the unified account). Build it after the board is live, not before.
+
+| # | Item | Size | Notes |
+| --- | --- | --- | --- |
+| 4.1 | **RSA keypair + secret storage** | S | Generate the licence keypair. **Private key in a managed secret store / KMS** (new env, e.g. `LICENSE_SIGNING_KEY` read only by the signing route) — never in the repo or a plain env dump. Public key is embedded in the plugin build. ⚠️ Compromise needs a new plugin build to rotate — protect accordingly. |
+| 4.2 | **`serials` table** | S | Separate from `accounts`/`runs`: `serial → { account_id, machine_ids, expiry, status }`. Purchase-adjacent data kept out of the board tables. |
+| 4.3 | **Activation route** | M | Auth-gated (login-bound): `POST /v1/license/activate` takes `{ serial, machineId }`, validates the serial, enforces the **3-seat** limit, binds it to the account, and returns a JUCE `juce_product_unlocking` **machine-bound, RSA-signed key file**. Dedicated route, ideally a separate process from the public board paths. |
+| 4.4 | **Offline activation** | M | Request/response file exchange for air-gapped studio machines (key files are offline-verifiable by design — no live connection needed on the audio machine). |
+| 4.5 | **Seat self-service + trial** | M | `POST /v1/license/deactivate` frees a machine slot; trial issuance = an **expiry-dated** key file (14-day, email-gated, rate-limited). |
+| 4.6 | **Storefront serial intake** | M | The chosen storefront (❓ **NEEDS A CALL:** Paddle / FastSpring / Gumroad — store-agnostic mechanism) marks serials valid on purchase (webhook or import). |
+| 4.7 | **`owns_plugin` display flag** | S | Set on the account at first activation so the board can show a "verified owner" badge. **Display/convenience only — never the enforcement path** (enforcement is the local key file). |
+| 4.8 | **GDPR coverage for licence data** | S | Extend `DELETE /v1/me` (1.1) and `GET /v1/me/export` (1.2) to include the `serials` rows for the account. Fold into the same [data-protection surface](../docs/specs/server-database.md#privacy--legal). |
+
+> **Isolation discipline (from the licensing decision):** the signing module shares the
+> deployment but not the trust boundary — KMS-held key, dedicated auth-gated route, separate
+> table. If licensing ever grows, the module boundary keeps **extracting it into its own
+> service** cheap.
+
+---
+
 ## Explicitly OUT of scope (don't pull these in)
 
 Per the spec's scope discipline — flagged here so they're not mistaken for gaps:
@@ -120,8 +147,16 @@ Per the spec's scope discipline — flagged here so they're not mistaken for gap
   (the seed-determinism constraint).
 - **Account-linked telemetry / usage analytics.** Stays [anonymous and separate](../docs/specs/telemetry.md);
   do not build a second usage pipeline in the account store.
-- **Heavy PII** (real name, address, gender/age), purchase/entitlement history. Excluded
-  by the data-minimized v1 schema; entitlement stays with [licensing](../docs/specs/licensing.md).
+- **Heavy PII** (real name, address, gender/age) and **payment/transaction records.** Excluded
+  by the data-minimized v1 schema; payments run through the storefront (merchant of record),
+  never this backend.
+- **Authoritative entitlement / licence enforcement.** Stays the locally cached, RSA-signed
+  key file ([licensing](../docs/specs/licensing.md)) — the board never gates on a licence. ⚠️
+  **But note (changed June 2026):** the **licence *signing endpoint* now folds into this
+  service** as an isolated module, and the account may carry an `owns_plugin` *display* flag —
+  see [Phase 4](#phase-4--licensing-signing-module-commercial-launch). That's a *later
+  commercial-launch* phase, not a board-launch blocker; it's listed so it isn't mistaken for a
+  separate service.
 
 ---
 
@@ -136,6 +171,10 @@ Phase 1 (GDPR, profanity, email-gate, reset)  ──►  public-launch-legal
         ├──► Phase 2 (ops hardening) ── 2.1 CORS unblocks ──┐
         │                                                   ▼
         └─────────────────────────────────►  Phase 3 (client wiring) ──► board visible
+                                                            │
+                                                            ▼
+                          Phase 4 (licensing signing module) ──► paid plugin / COMMERCIAL launch
+                          (later milestone — needs Phase 1 auth; build after the board is live)
 ```
 
 - **Phase 0** can land in parallel with anything; do it first so every later change is
@@ -145,6 +184,8 @@ Phase 1 (GDPR, profanity, email-gate, reset)  ──►  public-launch-legal
 - **Phase 2.1 (CORS)** is the one ops item that blocks Phase 3 — pull it forward if client
   work starts early.
 - **Phase 3** turns the green backend into a feature players can see.
+- **Phase 4** is the **commercial-launch** addition (the paid plugin's licence signing),
+  sequenced *after* the board is live and gated on Phase 1's account/auth — not a board blocker.
 
 ## Open calls to make (collected)
 
@@ -152,3 +193,6 @@ Phase 1 (GDPR, profanity, email-gate, reset)  ──►  public-launch-legal
 2. **Mail provider** — for email verification + password reset (1.4/1.5).
 3. **Deletion semantics** — hard-delete account+runs vs. anonymize runs to preserve board
    history (1.1).
+4. **Storefront / merchant of record** — Paddle vs. FastSpring vs. Gumroad, for the plugin
+   sale + serial intake (4.6). Store-agnostic mechanism; decide at commercial launch.
+5. **Signing-key secret store** — which KMS / secret manager holds the RSA private key (4.1).
