@@ -129,8 +129,9 @@ hosted backend used to do. It is **small and isolated**:
 **What it does**
 
 - Holds the **RSA private key** (never shipped in the plugin).
-- Keeps a tiny store of **serial → { bound machine IDs, expiry, status }** so it can enforce
-  the **seat limit** and self-service deactivation.
+- Keeps a tiny store of **serial → { account, bound machine IDs, expiry, status }** so it can
+  enforce the **seat limit**, bind the serial to the buyer's
+  [account](server-database.md#identity), and offer self-service deactivation.
 - On activation, validates the storefront-issued **serial**, then calls `KeyFileGeneration` to
   produce a **machine-bound signed key file** (perpetual for a paid serial; short-expiry for a
   trial) and returns it. The plugin applies + caches it; **all later verification is offline**.
@@ -140,17 +141,24 @@ hosted backend used to do. It is **small and isolated**:
 server-side. But it only runs **at activation / seat-move**, not per launch; a perpetual key
 file is then valid offline indefinitely.
 
-> ❓ **NEEDS A CALL — where the signing endpoint runs.** Two options:
-> 1. **Dedicated minimal serverless function** (Cloudflare Worker / Netlify-class) holding
->    the private key + serial store — *recommended:* keeps the secret signing key **isolated**
->    from the free, public-traffic [leaderboard backend](server-database.md), minimizing blast
->    radius and keeping the board's "takes no payments, stores no transactions" property clean.
-> 2. **Fold into the existing [`server/`](../../server/) backend** (already a stateless Node
->    service with a `SERVER_SECRET`) — fewer things to operate, but it co-locates the private
->    key + purchase-linked data with the free board. Heavier coupling.
+> ✅ **DECIDED (June 2026) — fold the signing endpoint into the existing
+> [`server/`](../../server/) backend**, as a **separate, auth-gated module** rather than its
+> own service. The ops win (one service, one Postgres, one deploy — it matters for a solo dev)
+> outweighs the coupling at this scale. **Required guardrails, because the private key is the
+> master secret** (a leak lets anyone forge licences, and since the public key is embedded in
+> every shipped plugin it can't be silently rotated — only a new build can):
+> - the **RSA private key lives in a managed secret store / KMS**, never in the repo or a
+>   plain env dump, and is readable only by the signing route;
+> - signing runs on a **dedicated, authenticated route** (ideally a separate process), not the
+>   public board paths;
+> - the serial→machine store is a separate table from the board's `accounts`/`runs`.
 >
-> Lean: **option 1** (isolation). Decide at licensing build time, with the
-> [storefront](#do-we-need-stripe-to-take-payments) choice.
+> **Disadvantage accepted:** co-locating the master key with the most internet-exposed service
+> raises blast radius, and licensing now shares the board's deploys. If licensing grows, the
+> stricter posture is to **extract it into its own minimal service** — the module boundary
+> above keeps that cheap. ❓ **[Storefront](#do-we-need-stripe-to-take-payments) (Paddle /
+> FastSpring / Gumroad) stays a documented TBD** — decided at licensing build time; the
+> mechanism is store-agnostic.
 
 **Simpler model rejected:** non-machine-bound key files the store delivers directly (no
 runtime signing) would drop the server — but also drop **seat binding**, making a single key
@@ -193,26 +201,44 @@ Key contrasts with the generic SaaS template:
   home**; the [leaderboard server](server-database.md) never checks entitlement.
 - **Merchant of record, not raw Stripe** — the storefront remits global tax; we write no
   payment code (see [above](#do-we-need-stripe-to-take-payments)).
-- **Two identities stay decoupled (today)** — the serial/key file is keyed to the **purchase
-  email**; the [leaderboard account](server-database.md#identity) is a separate email+password
-  signup. Whether to link them is **not yet decided** (open question below).
+- **One identity — the [user account](server-database.md#identity) is the purchase identity
+  too** (🔄 decided June 2026, below). The same account a free player makes to compete on the
+  leaderboard is the account a purchase is bound to; there is no separate "licence login."
 
-> ❓ **Open — unify purchase identity with the leaderboard account?** A plugin buyer (serial +
-> key file, purchase email) and a leaderboard ranker (server account, signup email) are
-> currently **two separate identities** with no link. Options: keep them decoupled (simplest,
-> current design), or link them so a purchase grants/marks a board account (e.g. a "verified
-> owner" badge, or single sign-on). Not resolved — flagged so the decoupling is a **choice**,
-> not an oversight.
+> ✅ **DECIDED (June 2026) — collapse the two identities into ONE user account.** A plugin
+> buyer and a leaderboard ranker are the **same account** (the email-gated
+> [leaderboard signup](server-database.md#identity)). Rationale: it's **another conversion
+> lever** — a free player already has the account, so buying is one logged-in step, and an
+> owner already has a board identity. The funnel runs both ways (play free → rank → buy; buy →
+> rank as a verified owner).
+>
+> **The hard rule survives intact.** Unifying the *identity* does **not** move *entitlement*
+> into the board database:
+> - the **authoritative entitlement stays the locally cached, RSA-signed key file**
+>   ([where entitlement is stored](#where-entitlement-is-stored--separate-from-progression)) —
+>   the plugin still verifies offline against the embedded public key, never a board call;
+> - the account may carry a lightweight **`owns_plugin` flag** for display (a "verified owner"
+>   badge) and to bind serials at issuance — a *convenience/marketing* record, **not** the
+>   enforcement mechanism and **not** progression;
+> - the [signing endpoint](#license-issuance--the-signing-endpoint) maps **serial → account**
+>   so activation can require login, but it still issues the same machine-bound key file.
+>
+> One account = **one consent / [privacy surface](server-database.md#privacy--legal)** (the
+> email is already the leaderboard auth + marketing list). Reconciled in the
+> [server spec](server-database.md#identity).
 
 ## Activation flow
 
 Intended behavior (numbers are our **policy targets** — validate the mechanics against the
 `juce_product_unlocking` API per the `TODO:` above before coding):
 
-- **Online activation** — user enters email + serial in the activation panel (a panel off the
-  ATTRACT screen, never a blocking dialog at load). The plugin posts the serial + this
-  machine's ID to the [signing endpoint](#license-issuance--the-signing-endpoint), which
-  returns a machine-bound signed key file; the plugin applies it and caches the unlocked state.
+- **Online activation** — user signs in to their **[account](server-database.md#identity)**
+  (the same one used for the leaderboard) and enters the serial in the activation panel (off
+  the ATTRACT screen, never a blocking dialog at load). The plugin posts the serial + this
+  machine's ID to the [signing endpoint](#license-issuance--the-signing-endpoint), which binds
+  the serial to the account and returns a machine-bound signed key file; the plugin applies it
+  and caches the unlocked state. (No account yet? The panel creates one — the same lightweight
+  signup as the board.)
 - **Offline activation** — for studios with no internet on the audio machine: a
   **request/response file exchange**. The plugin exports a request (machine ID + serial); the
   user submits it from any connected machine to the endpoint and gets back a signed key file to
