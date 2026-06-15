@@ -68,6 +68,60 @@ the game's levels** — the full 20-level ladder is free everywhere:
 > (full game, pink-noise, BOOST only). This spec only **enforces** the split; it does not pick
 > it. *(Supersedes the prior "unlicensed = capped levels, license = full game" mapping.)*
 
+## Purchase → entitlement → unlock (end-to-end flow)
+
+The single trace of how money becomes an unlocked plugin — FreqHunter's analog of the
+classic SaaS "checkout → webhook → DB → access" flow, **adapted to a one-time-purchase
+downloadable plugin** (no subscription, no server-side access gate; the unlock happens
+**locally in the plugin**). The pieces below are owned by the specs linked at each step;
+this section only connects them:
+
+```
+Player (free web game, no account)
+   │  decides to buy — "Get the plugin" CTA (web spec)
+   ▼
+Storefront  ── Paddle / FastSpring (merchant of record: handles VAT/sales-tax)
+   │  payment captured → IndieKey auto-issues a license key on purchase
+   ▼
+License key delivered (email / post-purchase screen)
+   │  player installs the downloaded plugin, opens the activation panel
+   ▼
+IndieKey SDK  ── activates against the hosted backend, binds a seat (3/license)
+   │  writes a signed, locally-verifiable entitlement artifact
+   ▼
+Entitlement artifact (on disk, SEPARATE from the profile JSON — never progression)
+   │  app shell queries it at load (app.md → licensing & entitlement)
+   ▼
+Plugin surface selected:  Licensed → DAW insert + modes + cosmetics unlocked
+                          (offline: signed artifact verified locally, 30-day grace)
+                          Lapsed/invalid → demo limits (full game, pink-noise, BOOST only)
+```
+
+Key contrasts with the generic SaaS template:
+
+- **One-time purchase, not a subscription** — there is no recurring billing webhook and no
+  "subscription status" column anywhere. The storefront issues a key **once**; the unlock is
+  permanent.
+- **Access control is client-side, in the plugin** — entitlement is verified by the SDK
+  against a **locally signed artifact** (offline-capable, 30-day grace), *not* by a backend
+  call gating each request. The [leaderboard server](server-database.md) never checks
+  entitlement; the board is free for everyone.
+- **Merchant of record, not raw Stripe** — Paddle/FastSpring (via IndieKey) remit global
+  sales tax / VAT on our behalf, which a direct Stripe integration would leave to us. This is
+  why the [monetization spec](monetization.md) routes purchase through a storefront rather
+  than a bare payment processor.
+- **Two identities stay decoupled (today)** — the storefront/license is keyed to the
+  **purchase email**; the [leaderboard account](server-database.md#identity) is a separate
+  email+password signup. Whether to link them is **not yet decided** (see the open question
+  below).
+
+> ❓ **Open — unify purchase identity with the leaderboard account?** A plugin buyer
+> (IndieKey, purchase email) and a leaderboard ranker (server account, signup email) are
+> currently **two separate identities** with no link. Options: keep them decoupled (simplest,
+> current design), or link them so a purchase grants/marks a board account (e.g. a "verified
+> owner" badge, or single sign-on). Not resolved — flagged so the decoupling is a **choice**,
+> not an oversight.
+
 ## Activation flow
 
 Intended behavior (numbers are our **policy targets** — validate each against IndieKey's
