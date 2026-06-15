@@ -10,8 +10,12 @@
 > `SpectrumComponent`/`XPManager` UI was removed.
 >
 > ⚠️ **The WebView swap is a first cut, not yet verified by a real plugin build** (needs
-> JUCE + WebKitGTK/WebView2; can't compile in this environment — CI is the first compile).
-> The C++↔JS bridge follows the JUCE 8 `juce_gui_extra` API and may need pinning there.
+> JUCE + WebKitGTK/WebView2; can't compile in this environment — the first build is the
+> first compile). A **JUCE 8 audit** ([`JUCE8_AUDIT.md`](JUCE8_AUDIT.md), June 2026)
+> cross-checked the C++ against the JUCE 8.0.6 source: the C++↔JS bridge **and** the DSP
+> coefficient math are correct against 8.0.6, but the audit flags open build-config and doc
+> todos (Windows `NEEDS_WEBVIEW2`, Linux WebKitGTK deps, WebView2 user-data folder, the JUCE
+> pin trailing latest, and the dormant bridge). See it before treating this tree as done.
 
 ## Building
 
@@ -25,14 +29,19 @@ cmake --build build
 
 Artifacts land in `build/FreqHunter_artefacts/Release/` — **VST3** (all platforms),
 **AU** (macOS), and a **Standalone** app for hostless play-testing. On Linux install the
-usual JUCE deps first (`libasound2-dev libx11-dev libxext-dev libxrandr-dev
-libxinerama-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev`). Verified: Linux
-x64, GCC 13, JUCE 8.0.6 — VST3 + Standalone link clean.
+usual JUCE deps first, **including WebKitGTK/GTK3** (required by `JUCE_WEB_BROWSER=1`):
+`libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev
+libfreetype6-dev libfontconfig1-dev libwebkit2gtk-4.1-dev libgtk-3-dev`. On **Windows** the
+native-integration WebView needs WebView2 — see [`JUCE8_AUDIT.md`](JUCE8_AUDIT.md) (the
+`NEEDS_WEBVIEW2` todo). ⚠️ **Not yet compiled** — this tree has never been built; the API
+usage is verified against the JUCE 8.0.6 source ([audit](JUCE8_AUDIT.md)) but the first real
+build is still pending.
 
 **Tests:** `ctest --test-dir build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp`
 pins the JUCE-free `Source/GameLogic.h` against the
-[golden tables](../docs/specs/golden-tables.md)). CI
-(`.github/workflows/build.yml`) builds + tests `app/` on every push/PR.
+[golden tables](../docs/specs/golden-tables.md)). ⚠️ **There is no CI yet** — run the build +
+`ctest` locally before merging. Standing up `.github/workflows/build.yml` (which would be the
+plugin's first real compile) is an open todo in the [audit](JUCE8_AUDIT.md).
 
 ## The classes (as built)
 
@@ -117,10 +126,13 @@ What the spec contract requires and where this tree stands:
   them). Re-integrating (point the game's audio/scope at the C++ DSP via the bridge, or give
   the plugin its own thin UI over the shared rules) is the open follow-up.
 - **WebView swap unverified by a real build** — the C++↔JS bridge follows the JUCE 8
-  `juce_gui_extra` API but hasn't been compiled here; pin any drift on the first CI build
-  (esp. `WebBrowserComponent::Options` method names and the `initialisationData`/event API).
+  `juce_gui_extra` API. The [audit](JUCE8_AUDIT.md) confirmed the `WebBrowserComponent::Options`
+  method names and the `initialisationData`/event API **do** match the JUCE 8.0.6 source, so the
+  remaining risk is link/runtime (WebView2 backend, WebKitGTK), not API drift.
 - **WebView2 user-data folder** (Windows) may need configuring on some hosts; defaults are
-  assumed for now.
+  assumed for now (audit todo — point WebView2 at a writable per-user dir).
 
-When the first real plugin build lands, update this file and the per-spec status banners to match
-what's actually present.
+**Full todo list:** [`JUCE8_AUDIT.md`](JUCE8_AUDIT.md) tracks the open JUCE-8 build-config and
+doc items with file:line references and a suggested order of work. When the first real plugin
+build lands, work that list and update this file + the per-spec status banners to match what's
+actually present.
