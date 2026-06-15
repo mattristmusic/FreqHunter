@@ -139,8 +139,6 @@
 
   /* ===== THE GAME — the hero of the page: sits flush right under the logo ===== */
   section.play{border-top:none;padding:6px 0 52px}
-  .play-foot{text-align:center;font-size:.85rem;color:var(--dim);margin-top:16px}
-  .play-foot a{color:var(--cyan)}
 
   /* ===== EMBEDDED GAME (free browser build — promoted from the UX harness) ===== */
   .cabinet{margin-top:6px;display:flex;flex-direction:column;gap:14px}
@@ -207,10 +205,6 @@
   .hint{font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);text-align:center;min-height:1.4em}
   .hint b{color:var(--paper)}
   .hint a{color:var(--green)}
-
-  /* work-in-progress caveat (e.g. leaderboard backend not built yet) */
-  .wip{font-family:'VT323',monospace;font-size:1.1rem;line-height:1.4;color:var(--amber);
-    border:1px dashed rgba(255,182,39,.45);border-radius:4px;padding:9px 13px;margin:0 0 18px}
 
   /* ===== SIGNUP / EMAIL-TO-COMPETE FORM ===== */
   .cta{
@@ -299,7 +293,6 @@
               title="FreqHunter — play the free browser build"
               loading="lazy" allow="autoplay"></iframe>
     </div>
-    <p class="play-foot">New here? <a href="manual.html">Read the manual</a> — how it works, scoring &amp; why ear-training plays like a game.</p>
   </div>
 </section>
 
@@ -319,11 +312,8 @@
      TODO(mailing list): the form posts to a PLACEHOLDER action (.../REPLACE-ME). Pick a
        provider (Buttondown / Mailchimp-class), set the real action, and document it in
        privacy.html. -->
-<section id="compete" aria-labelledby="h-compete">
+<section id="compete" aria-label="Leaderboard">
   <div class="wrap">
-    <span class="sec-num">01 / LEADERBOARD</span>
-    <h2 id="h-compete">Put a Score on the Board</h2>
-    <p class="wip">⚠ Leaderboard coming soon — the ranking backend isn't live yet. The board below is a <strong>PREVIEW</strong> with sample data; no real score is posted, stored, or ranked, and the email form only adds you to the launch list.</p>
     <!-- Read-only board view = the shared web/ leaderboard client, embedded like the game
          (one codebase; web/ is canonical). Flush-fit via the same fh:height handshake at the
          foot of this file. PREVIEW (sample data) until the backend exists — point it at the
@@ -356,10 +346,10 @@
   </div>
 </section>
 
-<!-- ===== 02 / GET THE PLUGIN — the conversion section ===== -->
+<!-- ===== 01 / GET THE PLUGIN — the conversion section ===== -->
 <section id="get-the-plugin" aria-labelledby="h-plugin">
   <div class="wrap">
-    <span class="sec-num">02 / GET THE PLUGIN</span>
+    <span class="sec-num">01 / GET THE PLUGIN</span>
     <h2 id="h-plugin">Take It Into Your DAW</h2>
     <p>The whole game's already free in your browser. The <strong>plugin</strong> adds the one thing a web page can't: it hunts frequencies in <em>your own mixes</em>, as an insert on the tracks you're actually working on — plus extra modes and cosmetics.</p>
     <div class="grid two">
