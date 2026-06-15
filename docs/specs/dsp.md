@@ -75,8 +75,8 @@ well-understood, and already proven in the prototype.
   *display/range* filter, not part of the hunted coloration — it never moves and is never the
   target.
 - **Corner = the low edge of the target range.** The roll-off corner is pinned to the
-  **bottom of the [target draw range](#target-frequency-rng)** (the locked soft lower bound,
-  ~30 Hz; the harness uses 60 Hz), so there is **no audible or visible content below the
+  **bottom of the [target draw range](#target-frequency-rng)** (the locked lower bound,
+  **60 Hz**), so there is **no audible or visible content below the
   lowest frequency a target can occupy** — what you can see/hear maps to what you can be
   asked to guess. The guessable scope axis should be clamped/shaded to the same low edge
   (UX detail — see [ux.md → guess visualization](ux.md#guess-visualization-defined--as-built)).
@@ -84,7 +84,7 @@ well-understood, and already proven in the prototype.
   rumble without a hard cliff at the edge; steepen only if playtest wants a cleaner floor.
   Standard RBJ high-pass biquad — cheap, same cookbook family as the peaking band.
 - **Top end (optional, parallel):** the playtest finding was specifically about **sub** lows,
-  but the same logic applies to the extreme top above the target range's upper bound (~18 kHz);
+  but the same logic applies to the extreme top above the target range's upper bound (14 kHz);
   a matching gentle **low-pass** there is an optional symmetric tidy-up, not required by this
   finding. Decide by ear alongside the [target-range bounds](#perceptual-weighting--playtest-decision-content-blind-ranked-safe).
 
@@ -136,8 +136,9 @@ Each paid mode hides a different filter. All are standard biquads except the COM
   prototype's `rand²` low-bias is **dropped** (see baseline note below).
 - **Bounded to a tighter, less-extreme musical range** — the deep sub-bass and
   extreme "air" extremes are removed (they feel unfair to hunt) rather than drawing the
-  full 20 Hz–20 kHz. Generous soft bounds (e.g. ~30 Hz–18 kHz) with the exact taper a
-  **playtest** decision; see the weighting note below.
+  full 20 Hz–20 kHz. Bounds are **60 Hz–14 kHz** (🔒 locked to the shipped browser build,
+  June 2026); whether to layer a fixed perceptual taper on top of the octave-uniform base is
+  still a **playtest** decision — see the weighting note below.
 - **Consecutive-target de-duplication 🔒 LOCKED:** reject a redraw landing within
   **1/3 octave** of the previous round's target, so back-to-back rounds never feel like
   a repeat.
@@ -165,7 +166,7 @@ curve, and lock the exact range bounds / taper shape from playtest feedback.
 > **Prototype baseline:** an earlier prototype drew **content-blind** over
 > 20 Hz–20 kHz with a `rand²` **low-frequency bias** and a 50 % rejection of 20–50 Hz
 > draws, and no consecutive-target de-duplication. **The current build implements
-> the locked draw above** — octave-uniform over 30 Hz–18 kHz with the 1/3-octave de-dup —
+> the locked draw above** — octave-uniform over 60 Hz–14 kHz with the 1/3-octave de-dup —
 > dropping both old hacks. Being content-blind, the draw satisfies the
 > seed-determinism / anti-cheat constraint below (it never inspects the signal) — a
 > concrete instance of **Approach A**, not the content-aware strategies. The draw is now
@@ -530,8 +531,10 @@ suspend) — it's about *whether there's anything to play*, not how a block is p
   [level mapping](#level--q-gain-mapping). The dev A/B toggle is dropped.
 - ❓ Interpolation easing for Q/gain (linear baseline vs. eased) — A/B-test.
 - ❓ Q/gain endpoint rebalance so the hardest level stays hard-but-doable — A/B-test.
+- 🔒 Target-range bounds — **locked (June 2026): 60 Hz–14 kHz**, matching the shipped browser
+  build (see [target RNG](#target-frequency-rng)).
 - ❓ Perceptual weighting curve for the target draw (plain octave-uniform vs. a fixed
-  content-blind curve) and the exact tighter range bounds — **playtest**.
+  content-blind curve, layered on top of the locked bounds) — **playtest**.
 - 🔄 Sub-frequency roll-off — **added (second playtest, June 2026):** a range-gate high-pass
   on the carrier at the low edge of the guess range, so nothing below the lowest
   guessable target is shown or heard (see

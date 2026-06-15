@@ -265,9 +265,9 @@ the level counter only ever increases.
 
 > **Prototype baseline (as built):** the roll-over and no-de-leveling above *are* the
 > prototype implementation. The **curve endpoints** were revised down from the as-built
-> 300 → 4000 per the pacing note above; the latest prototype (`XPManager`) and the browser
-> build (`site/index.html`, formerly the playtest harness) have been updated to the new
-> 150 → 2500 endpoints to match. Early prototype builds also exposed a **manual Easy /
+> 300 → 4000 per the pacing note above; the canonical logic (`app/Source/GameLogic.h`, which
+> replaced the prototype's `XPManager`) and the browser build (`web/`, formerly the playtest
+> harness) use the new 150 → 2500 endpoints to match. Early prototype builds also exposed a **manual Easy /
 > Medium / Hard difficulty selector**; this was dropped in favor of the automatic
 > XP-driven 20-level progression.
 

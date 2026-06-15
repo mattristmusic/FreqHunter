@@ -1,9 +1,9 @@
 {
-  "comment": "Frozen rngVersion-1 + Speed Run scoring fixtures, generated from the prototype's GameLogic.h (the canonical implementation, as merged to main in PR #24). The server recompute must reproduce these exactly (targets within 1e-9 relative; splitmix64 outputs bit-exact; scores within 1e-9 absolute). If GameLogic.h's draw ever changes, that is an rngVersion bump: add a NEW fixture file, never edit this one (docs/specs/server-database.md -> versioning).",
+  "comment": "Frozen rngVersion-1 + Speed Run scoring fixtures, generated from the prototype's GameLogic.h (the canonical implementation). The server recompute must reproduce these exactly (targets within 1e-9 relative; splitmix64 outputs bit-exact; scores within 1e-9 absolute). NOTE: the target draw BOUNDS were changed 30 Hz-18 kHz -> 60 Hz-14 kHz pre-launch (2026-06, owner decision; the ranked board has never shipped, so there were no deployed consumers to break), and these target sequences were regenerated from GameLogic.h to match; rngVersion stays 1. From here on (once the board ships), any draw change is an rngVersion bump: add a NEW fixture file, never edit this one (docs/specs/server-database.md -> versioning).",
   "rngVersion": 1,
   "rulesetVersion": 1,
-  "bounds": { "minTargetHz": 30.0, "maxTargetHz": 18000.0, "deDupOctaves": 0.3333333333333333 },
-  "algorithm": "sequential splitmix64 stream per seed (state advances per call); uniform01 = top 53 bits / 2^53; draw = octave-uniform 2^(log2(30) + u*(log2(18000)-log2(30))), redrawn (max 64 attempts) while < 1/3 octave from the previous emitted target; seed 0 remaps to 0x9E3779B97F4A7C15",
+  "bounds": { "minTargetHz": 60.0, "maxTargetHz": 14000.0, "deDupOctaves": 0.3333333333333333 },
+  "algorithm": "sequential splitmix64 stream per seed (state advances per call); uniform01 = top 53 bits / 2^53; draw = octave-uniform 2^(log2(60) + u*(log2(14000)-log2(60))), redrawn (max 64 attempts) while < 1/3 octave from the previous emitted target; seed 0 remaps to 0x9E3779B97F4A7C15",
   "splitmix64Streams": [
     { "initialState": "0x0000000000000001", "outputs": ["10451216379200822465", "13757245211066428519", "17911839290282890590"] },
     { "initialState": "0x00000000DEADBEEF", "outputs": ["5395234354446855067", "16021672434157553954"] }
@@ -12,47 +12,47 @@
     {
       "seed": "0x4672657148756E74",
       "targetsHz": [
-        943.52582476029409,
-        37.232509913139737,
-        60.509990458165937,
-        5006.5222197568482,
-        8257.9931286812989,
-        326.16305887132086,
-        2235.0448079814464,
-        206.51964871417292,
-        15625.599671274058,
-        3228.8884161343531
+        1134.1458062481722,
+        72.127892666380859,
+        109.1112196720775,
+        4703.728405616177,
+        7205.9646495543511,
+        458.62779903297479,
+        2365.3981711409392,
+        310.66346382911564,
+        12409.74303918714,
+        3236.5522029367407
       ]
     },
     {
       "seed": "0x0123456789ABCDEF",
       "targetsHz": [
-        51.309464467936628,
-        6216.108436020997,
-        98.470723836089121,
-        1754.5316435805846,
-        30.952745868212578,
-        50.367260140496946,
-        3052.2150798575876,
-        924.60747686422803,
-        15308.737944145625,
-        78.516994345990184
+        94.801544775062709,
+        5656.5134871165601,
+        165.24408287693996,
+        1924.4214891297015,
+        61.620397050130677,
+        93.315687545811244,
+        3084.983157125791,
+        1114.7339443135143,
+        12194.92429677906,
+        136.2392276313
       ]
     },
     {
       "seed": "0x0000000000000000",
       "comment": "zero seed remaps to 0x9E3779B97F4A7C15 (never a degenerate stream)",
       "targetsHz": [
-        474.21064562805088,
-        35.526978267507047,
-        14940.950822947985,
-        59.233643728072678,
-        243.49033986061801,
-        91.233110918623026,
-        4174.402145045161,
-        144.43828233655327,
-        13243.613880540766,
-        378.93895833379969
+        630.95666106675424,
+        69.302006331961024,
+        11944.754713706281,
+        107.14644031223727,
+        357.47943370337345,
+        154.83399541337747,
+        4028.6133220645784,
+        229.0535239127301,
+        10777.99124374416,
+        521.16856502988003
       ]
     }
   ],

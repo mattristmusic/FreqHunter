@@ -64,7 +64,7 @@ From [gameplay → scoring](gameplay.md#scoring) — boundaries **inclusive, tig
 | MISS | −5 | `d > 1` |
 
 Streak: 3 consecutive non-MISS arms flat **1.5×** from the arming round; MISS resets.
-RNG bounds: **30 Hz – 18 kHz**, octave-uniform, consecutive-target de-dup at **1/3
+RNG bounds: **60 Hz – 14 kHz**, octave-uniform, consecutive-target de-dup at **1/3
 octave** (exactly 1/3 away is allowed) — [dsp → target RNG](dsp.md#target-frequency-rng).
 
 ## Related

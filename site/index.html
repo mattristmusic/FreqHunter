@@ -150,59 +150,9 @@
      just the pre-JS fallback. */
   .game-frame{width:100%;height:600px;min-height:420px;border:2px solid var(--line);
     border-radius:5px;background:var(--bg);display:block}
-  .game-hud{display:grid;grid-template-columns:auto 1fr 1fr auto auto;gap:18px;align-items:center;
-    border:2px solid var(--line);border-radius:5px;padding:12px 16px;
-    background:linear-gradient(160deg,rgba(13,10,36,.92),rgba(7,6,18,.92))}
-  .game-hud .lab{font-family:'Press Start 2P',monospace;font-size:.5rem;color:var(--dim);display:block;margin-bottom:6px;letter-spacing:.08em}
-  .game-hud .val{font-family:'VT323',monospace;font-size:1.7rem;line-height:1}
-  .game-hud .level .val{color:var(--cyan);text-shadow:0 0 12px rgba(25,240,212,.5)}
-  .game-hud .score .val{color:var(--amber)}
-  .game-hud .streak .val{color:var(--magenta)}
-  .xpwrap,.hpwrap{min-width:120px}
-  .xpbar{height:16px;border:2px solid var(--line);border-radius:3px;background:#05040f;overflow:hidden;position:relative}
-  .xpfill{height:100%;width:0%;background:linear-gradient(90deg,var(--violet),var(--cyan));
-    box-shadow:0 0 14px rgba(25,240,212,.6);transition:width .5s cubic-bezier(.2,.8,.2,1)}
-  .xptext{font-family:'VT323',monospace;font-size:1rem;color:var(--dim);margin-top:3px}
-  /* HEALTH — Street-Fighter-style bar: drains right-to-left, color shifts green→amber→red */
-  .hpbar{height:16px;border:2px solid var(--line);border-radius:3px;background:#05040f;overflow:hidden;position:relative;
-    direction:rtl}
-  .hpfill{height:100%;width:100%;border-radius:1px;
-    background:linear-gradient(90deg,var(--green),var(--cyan));
-    box-shadow:0 0 14px rgba(57,255,20,.5);transition:width .35s cubic-bezier(.2,.8,.2,1),background .35s}
-  .hpfill.low{animation:hppulse .6s ease-in-out infinite}
-  @keyframes hppulse{50%{box-shadow:0 0 22px rgba(255,46,136,.9);filter:brightness(1.5)}}
-  .hptext{font-family:'VT323',monospace;font-size:1rem;color:var(--dim);margin-top:3px}
-
-  .scopewrap{position:relative;border:2px solid var(--line);border-radius:5px;overflow:hidden;
-    background:#04030c;box-shadow:inset 0 0 60px rgba(123,92,255,.12)}
-  canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}
-  .scope-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    pointer-events:none;text-align:center;padding:20px}
-  .banner{font-family:'Press Start 2P',monospace;font-size:clamp(1rem,3.6vw,1.6rem);letter-spacing:.04em;
-    opacity:0;transform:scale(.85);transition:.18s}
-  .banner.show{opacity:1;transform:scale(1)}
-  .readout{position:absolute;left:14px;top:12px;font-family:'VT323',monospace;font-size:1.25rem;
-    color:var(--cyan);text-shadow:0 0 10px rgba(25,240,212,.5);pointer-events:none}
-  .readout .src{color:var(--dim);font-size:1.05rem}
-  .shake{animation:shake .32s}
-  @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
-    30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
-
-  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
-  .btn{font-family:'Press Start 2P',monospace;font-size:.62rem;letter-spacing:.04em;
-    padding:16px 8px;border:2px solid var(--line);border-radius:4px;cursor:pointer;
-    background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));color:var(--paper);
-    transition:transform .1s,border-color .12s,box-shadow .12s,color .12s;line-height:1.5;text-align:center}
-  .btn:hover:not(:disabled){transform:translateY(-2px);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(25,240,212,.25)}
-  .btn:active:not(:disabled){transform:translateY(0)}
-  .btn:disabled{opacity:.35;cursor:not-allowed}
-  .btn.audition.on{border-color:var(--green);color:var(--green);box-shadow:0 0 18px rgba(57,255,20,.3)}
-  .btn.bypass.on{border-color:var(--amber);color:var(--amber);box-shadow:0 0 18px rgba(255,182,39,.3)}
-  .btn.primary{border-color:var(--cyan);color:var(--cyan);grid-column:1 / -1}
-
-  .hint{font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);text-align:center;min-height:1.4em}
-  .hint b{color:var(--paper)}
-  .hint a{color:var(--green)}
+  /* (The scope / HUD / transport styles live in web/index.html — the embedded build owns its
+     own chrome; this page only frames the <iframe>. They were removed here in the June 2026
+     consolidation when the inline game became an embed.) */
 
   /* work-in-progress caveat (e.g. leaderboard backend not built yet) */
   .wip{font-family:'VT323',monospace;font-size:1.1rem;line-height:1.4;color:var(--amber);
@@ -260,14 +210,9 @@
     html{scroll-behavior:auto}
     .card,.bigbtn,.cta button{transition:none}
     .card:hover,.bigbtn:hover{transform:none}
-    .hpfill.low{animation:none}
     #get-the-plugin.flash{animation:none}
   }
 
-  @media(max-width:560px){
-    .game-hud{grid-template-columns:auto 1fr;gap:12px}
-    .game-hud .score,.game-hud .streak{grid-column:span 1}
-  }
 </style>
 </head>
 <body>
