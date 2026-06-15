@@ -285,8 +285,8 @@ Grouped as the worksheet had them:
 
 ### Product ownership & entitlement
 
-The **entitlement mechanism** (how a copy is licensed, via IndieKey) is owned by the
-[licensing spec](licensing.md) — license state is **not progression** and is stored
+The **entitlement mechanism** (how a copy is licensed — JUCE-native product unlocking) is
+owned by the [licensing spec](licensing.md) — license state is **not progression** and is stored
 separately from the global JSON profile
 ([app spec → persistence](app.md#persistence--progression--locked),
 [licensing → where entitlement is stored](licensing.md#where-entitlement-is-stored--separate-from-progression)).
@@ -295,7 +295,7 @@ local license artifact.
 
 | Field | Note |
 | --- | --- |
-| Serial no. | Ties to the activation/key scheme owned by the [licensing spec](licensing.md) (IndieKey). |
+| Serial no. | Ties to the activation/key scheme owned by the [licensing spec](licensing.md) (JUCE-native product unlocking). |
 | Date purchased (per product) | Implies a **multi-product** catalog — only meaningful if FreqHunter becomes one SKU among several. |
 | Date upgraded | Free→paid / version upgrade timestamp. |
 | Time before first use | Activation-funnel metric (purchase → first launch). |

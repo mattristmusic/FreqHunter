@@ -221,8 +221,9 @@ playtest's web-free / plugin-paid pivot re-opens two that the prior free-core mo
   paid content, now **bundled into the paid plugin** rather than sold on top of a free plugin.
   The [gameplay → unlock paths](gameplay.md#meta-progression) cross-reference (additional modes,
   flagship CUT) still holds; only the packaging (plugin-bundled) changed.
-- **Entitlement mechanism → owned by the [licensing spec](licensing.md)** (provider:
-  IndieKey). **Applied (re-mapped):** the entitlement states now key off **plugin purchase** —
+- **Entitlement mechanism → owned by the [licensing spec](licensing.md)** (JUCE-native
+  product unlocking — RSA key files + a storefront/signing endpoint; IndieKey dropped June
+  2026). **Applied (re-mapped):** the entitlement states now key off **plugin purchase** —
   *unlicensed plugin* = a limited demo surface (or pushes to buy), *licensed plugin* = **your
   own audio (insert) + modes + cosmetics**; the free **web** build is unlicensed by construction (no install
   to license). The [app shell checks entitlement at load](app.md#licensing--entitlement) to
@@ -289,7 +290,7 @@ playtest's web-free / plugin-paid pivot re-opens two that the prior free-core mo
 ## Related
 
 - [Design principles](../design-principles.md) (the lens) ·
-  [Licensing spec](licensing.md) (the entitlement mechanism — IndieKey; unlicensed vs.
+  [Licensing spec](licensing.md) (the entitlement mechanism — JUCE-native product unlocking; unlicensed vs.
   plugin-unlocked) ·
   [Gameplay → future systems](gameplay.md#future-systems-post-v1) (the engagement layer:
   modes, seasons, combos, achievements, unlocks) ·

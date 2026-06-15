@@ -47,7 +47,7 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | [Web spec](docs/specs/web.md) | Marketing / landing site. |
 | [Server & database spec](docs/specs/server-database.md) | Online leaderboard (post-pitch milestone). |
 | [Monetization spec](docs/specs/monetization.md) | Business model (🔄 revised June 2026 — web-free → plugin-paid, free tier de-capped): the free browser BOOST build is the whole 20-level game; the paid plugin adds DAW insert + additional modes (flagship CUT) + cosmetics (capability/content/identity, not level count); free, email-gated leaderboard for stickiness. Not v1. |
-| [Licensing spec](docs/specs/licensing.md) | Entitlement mechanism (plugin demo / trial / licensed via IndieKey); license state kept separate from progression. |
+| [Licensing spec](docs/specs/licensing.md) | Entitlement mechanism (plugin demo / trial / licensed via JUCE-native product unlocking); license state kept separate from progression. |
 | [Testing spec](docs/specs/testing.md) | Verification strategy: scoring/curve unit tests, DSP correctness, real-time-safety checks, plugin validators. |
 | [Telemetry spec](docs/specs/telemetry.md) | Curve-tuning metrics to retune the fixed difficulty curve — explicitly not runtime DDA. |
 | [Design system](docs/design/design-system.md) | Palette, type, motion, visual language. |
