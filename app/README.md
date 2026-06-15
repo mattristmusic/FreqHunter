@@ -78,7 +78,7 @@ What the spec contract requires and where this tree stands:
   for newer-schema profiles). Save points: level-up, every 10 rounds, editor close.
   `get/setStateInformation` stay empty by design — progression is global, not per-instance
   (the four spec'd per-instance parameters aren't built yet).
-- ✅ **Target RNG** — the spec-locked octave-uniform draw over 30 Hz–18 kHz with 1/3-octave
+- ✅ **Target RNG** — the spec-locked octave-uniform draw over 60 Hz–14 kHz with 1/3-octave
   de-dup, in its **seeded pure-function form** (`freqhunter::SeededTargetSequence` /
   `targetForRound(seed, roundIndex, bounds)` in `GameLogic.h`): a deterministic function of
   `(seed, roundIndex)`, so a ranked run is reproducible from its seed alone

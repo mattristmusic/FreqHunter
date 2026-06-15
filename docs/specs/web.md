@@ -61,8 +61,11 @@ immediately. Order, as implemented in [`site/index.html`](../../site/index.html)
   the pink-noise carrier; the player is hunting within seconds, no install. The iframe is
   **auto-sized to the build's reported content height** (a `postMessage` handshake — see
   [Tech & hosting](#tech--hosting-built--baseline)) so it sits flush with **no inner scrollbar**.
-  In-game nudges still point at conversion: clearing all 20 levels flashes *Get the plugin*; a
-  GAME OVER offers *put it on the board*. A small link under the game points to the **manual**.
+  The embedded game stays focused on play — it shows **no in-game conversion pop-ups**; the
+  conversion CTAs (**email-to-compete** and **Get the plugin**) live in the site's own sections
+  below the game, not as in-game nudges. A small link under the game points to the **manual**.
+  Progress is **session-only** for now (a page reload restarts the climb); a persisted free-tier
+  profile rides with the [leaderboard / account work](server-database.md), post-pitch.
 - **Leaderboard** — the single **email-to-compete** capture; doubles as the launch list (one
   consent, one [privacy surface](server-database.md#privacy--legal)). **⚠️ The
   [leaderboard backend](server-database.md) is not built** (post-pitch milestone), so this is a

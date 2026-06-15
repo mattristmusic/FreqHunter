@@ -71,11 +71,11 @@ as a sanity check on it before it's frozen into C++.
 
 > **The in-round loop rig graduated.** `freqhunter-ux.html` — the hide / listen / guess /
 > score harness that settled the feel questions — was **promoted into the shipping free
-> browser build** at [`site/index.html`](../../site/index.html) (June 2026 web
-> consolidation): it's now the landing page's playable centerpiece, so the throwaway copy
+> browser build** in [`web/`](../../web/), embedded by [`site/index.html`](../../site/index.html)
+> via `<iframe>` (June 2026 web consolidation): it's now the landing page's playable centerpiece, so the throwaway copy
 > here was retired rather than left to diverge. The standalone harness lives in git history
 > if a feel question is ever reopened; to probe a *new* one, branch a fresh rig from
-> `site/index.html` per the conventions below. This directory remains the **record of the
+> `web/` per the conventions below. This directory remains the **record of the
 > playtest decisions** (the tables above).
 >
 > **Canonical home:** the locked loop is the shared browser+plugin front-end in

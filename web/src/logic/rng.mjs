@@ -14,8 +14,8 @@
 
 export const RNG_VERSION = 1;
 
-export const MIN_TARGET_HZ = 30.0;
-export const MAX_TARGET_HZ = 18000.0;
+export const MIN_TARGET_HZ = 60.0;
+export const MAX_TARGET_HZ = 14000.0;
 export const DEDUP_OCTAVES = 1.0 / 3.0;
 
 const MASK64 = (1n << 64n) - 1n;

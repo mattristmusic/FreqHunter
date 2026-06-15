@@ -617,9 +617,15 @@ function flagPlugin(){
 // ---------- round flow ----------
 function newRound(){
   if(introTimer){clearTimeout(introTimer);introTimer=null;}
-  // log-uniform target, de-dup within 1/6 octave of previous
-  let f; do{ f=FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT,Math.random()); }
-  while(S.prevTarget && Math.abs(Math.log2(f/S.prevTarget))<1/6);
+  // log-uniform target, de-dup within 1/3 octave of previous — matches the locked spec
+  // (dsp.md) and the frozen rng (GameLogic.h / rng.mjs); was 1/6 here, which let
+  // near-repeats through. Bounded redraw (max 64) so it can never spin, mirroring the
+  // canonical SeededTargetSequence.
+  let f=FMIN_TGT;
+  for(let attempt=0;attempt<64;attempt++){
+    f=FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT,Math.random());
+    if(!S.prevTarget || Math.abs(Math.log2(f/S.prevTarget))>=1/3) break;
+  }
   S.target=f; S.prevTarget=f; S.guess=null; S.phase='playing';
   peaking.frequency.setTargetAtTime(f, actx.currentTime, 0.02);
   banner.classList.remove('show');

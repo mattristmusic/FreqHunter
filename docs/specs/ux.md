@@ -113,14 +113,29 @@ a state in *this* machine, not the round machine.
 
 ## HUD layout
 
-Three zones, cabinet-style:
+The whole game reads as **one coin-op cabinet** — a single bezel framing the scope and a stat
+deck, not separately-boxed widgets. Two zones:
 
-- **Top bar:** LEVEL · XP BAR · **HEALTH BAR** · SCORE · STREAK.
-- **Center:** the spectrum scope — the playfield. Log-frequency axis, glowing trace,
-  click/drag crosshair.
-- **Bottom:** AUDITION / BYPASS controls + the last-round result readout. (No COMMIT button —
-  guessing is [one-click](#open-questions) on the scope — and no NEXT ROUND button — the SCORE
-  beat [auto-advances](#reveal--auto-advance-defined).)
+- **The scope (the playfield + its chrome).** Log-frequency axis, glowing carrier trace,
+  click/drag crosshair — and everything transient is **overlaid on it**: the **INSERT COIN /
+  GAME OVER** prompt (click the scope to start / restart — there is no separate start button),
+  the **result banner** (two rows: tier + XP/HP), and the **transport** — a single compact
+  **BYPASS A/B** pill docked **top-right**, shown only while a round is live (it collapses to
+  nothing when idle / game-over). Out-of-guess-range regions are shown by **shading**, not text.
+- **The stat deck (HUD), below the scope:** LEVEL · XP BAR · **HEALTH BAR** · SCORE · STREAK.
+
+There is **no COMMIT button** (guessing is [one-click](#open-questions) on the scope), **no
+NEXT ROUND button** (the SCORE beat [auto-advances](#reveal--auto-advance-defined)), and **no
+volume or audition controls** (audio plays continuously; the BYPASS pill is the only transport).
+
+> **As built — embedded web build (June 2026 HUD pass).** The shared front-end settled the
+> chrome above: the transport was reduced to the single **BYPASS A/B** pill and **docked
+> top-right on the scope** (labels **ACTIVE / BYPASSED**), the **volume control was removed**,
+> the **INSERT COIN / GAME OVER** prompt moved **onto the scope**, the result moved to a
+> **two-row banner on the scope** (the separate hint/readout strip was removed), and the
+> standalone **FREQ / SRC / OUT-OF-RANGE** scope labels were dropped (range is shown by
+> shading). The plugin runs this same front-end; the source/input drawer below is the
+> insert-only path the browser build doesn't show.
 
 **Health bar (🔄 added — second playtest, June 2026).** A **Street-Fighter-style health bar**
 sits in the top bar beside the XP bar. It is the [survival/fail-state
@@ -137,12 +152,16 @@ See [wireframes](../design/wireframes/README.md) for the layout sketch.
 
 | Control | Action |
 | --- | --- |
-| **Audition** | Play the colored (filtered) signal. |
-| **Bypass (A/B)** | Toggle the EQ boost off to hear the **unfiltered version of the active source** (colored vs. clean). This compares filtered vs. unfiltered audio — it does **not** switch sources, so in pink-noise mode it A/Bs clean vs. boosted pink noise, not the host signal (see [DSP spec → audio source](dsp.md#audio-source--locked)). |
+| **Bypass (A/B)** | The single transport control — a compact pill labelled **ACTIVE / BYPASSED**, docked top-right on the scope (visible only while a round is live). Toggles the EQ boost off to hear the **unfiltered version of the active source** (colored vs. clean); it does **not** switch sources, so in pink-noise mode it A/Bs clean vs. boosted pink noise, not the host signal (see [DSP spec → audio source](dsp.md#audio-source--locked)). |
 | **Spectrum hover / drag** | Preview the guess: a bell curve tracks the cursor (desktop hover; touch drag). |
 | **Commit** | Lock in the current frequency — a **click** (desktop) or **lift / drop** (touch). |
 | **Source select** | Choose host insert signal vs. internal pink noise (see [DSP spec](dsp.md)). Lives in the source/input drawer below. |
 | **Input trim** | Set the insert level into the safe **green zone** so the worst-case boost has headroom (see [DSP spec → gain staging](dsp.md#input-gain-staging--headroom)). Lives in the drawer. |
+
+There is **no separate Audition control** — audio plays continuously the moment a round is
+live, so "audition" is just listening (the BYPASS A/B above is the only transport). **Source
+select** and **input trim** are the **insert/plugin path** (the source drawer); the free
+browser build is pink-noise-only and doesn't show them.
 
 ### Keyboard map (defined — baseline)
 

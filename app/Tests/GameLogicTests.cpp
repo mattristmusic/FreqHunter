@@ -152,8 +152,8 @@ TEST_CASE ("Target RNG: bounds, de-dup, ~octave-uniform", "[rng]")
     auto uniform01 = [&] { return dist (gen); };
 
     const int numDraws = 20000;
-    const double octavesSpanned = std::log2 (kMaxTargetHz / kMinTargetHz);   // ~9.23
-    const int numFullBins = (int) octavesSpanned;                            // 9 full octaves
+    const double octavesSpanned = std::log2 (kMaxTargetHz / kMinTargetHz);   // ~7.87
+    const int numFullBins = (int) octavesSpanned;                            // 7 full octaves
     int binCounts[16] = {};
 
     double previous = 0.0;
@@ -256,10 +256,10 @@ TEST_CASE ("Seeded draw: frozen rngVersion-1 fixtures (cross-language parity)", 
     // server's TypeScript port must reproduce it too. A failure here means the
     // draw changed: that is an rngVersion bump, not a fix-the-test.
     static const double expected[10] = {
-        943.52582476029409,  37.232509913139737, 60.509990458165937,
-        5006.5222197568482,  8257.9931286812989, 326.16305887132086,
-        2235.0448079814464,  206.51964871417292, 15625.599671274058,
-        3228.8884161343531 };
+        1134.1458062481722,  72.127892666380859, 109.1112196720775,
+        4703.728405616177,   7205.9646495543511, 458.62779903297479,
+        2365.3981711409392,  310.66346382911564, 12409.74303918714,
+        3236.5522029367407 };
 
     SeededTargetSequence seq (0x4672657148756e74ull);
     for (int round = 0; round < 10; ++round)

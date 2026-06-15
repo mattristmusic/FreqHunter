@@ -145,13 +145,13 @@ struct XpBank
 };
 
 //==============================================================================
-// Target RNG (dsp.md, locked: octave-uniform over 30 Hz-18 kHz; redraw
+// Target RNG (dsp.md, locked: octave-uniform over 60 Hz-14 kHz; redraw
 // anything closer than 1/3 octave to the previous target — exactly 1/3
 // octave away is allowed). `uniform01` supplies the randoms so tests can
 // drive the draw deterministically.
 
-constexpr double kMinTargetHz  = 30.0;
-constexpr double kMaxTargetHz  = 18000.0;
+constexpr double kMinTargetHz  = 60.0;
+constexpr double kMaxTargetHz  = 14000.0;
 constexpr double kDeDupOctaves = 1.0 / 3.0;
 
 template <typename UniformFn>

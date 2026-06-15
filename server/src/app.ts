@@ -43,7 +43,7 @@ const DAILY_RUN_SHAPE = 'timeattack-10';
 const BOARD_LIMIT_DEFAULT = 100;
 
 // Guess bounds: the scope's display range, wider than the draw bounds — a
-// player may legitimately guess outside 30 Hz–18 kHz (it just scores a MISS).
+// player may legitimately guess outside 60 Hz–14 kHz (it just scores a MISS).
 const HZ_MIN = 20.0;
 const HZ_MAX = 20000.0;
 
