@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreqHunter — Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!--
+  FreqHunter — leaderboard client (the read-only board view).
+
+  Self-contained, inline CSS + classic JS (no modules, so it runs over file:// and
+  from any static host) — the same house style as the game (web/index.html). The
+  board view the server-database spec defines:
+
+      docs/specs/server-database.md -> "Board view (defined - daily + all-time, one screen)"
+
+  Two columns, DAILY on the left (today's race + reset countdown in LOCAL time) and
+  ALL-TIME on the right (the permanent hall of fame), ~10 rows each, ranked by peak
+  score, with the signed-in player's own row highlighted.
+
+  ---- Wiring it to the live backend ----
+  The board is read-only JSON over the reference API (server/, see server/README.md):
+      GET <base>/v1/board/daily     -> { entries:[{username,score,rank,achievedAt}], you, resetsAtUtc }
+      GET <base>/v1/board/alltime   -> { entries:[...], you }
+  Point it at a running server by ANY of (first one wins):
+      1. ?api=https://api.host           (query string)
+      2. <meta name="fh-api-base" content="https://api.host">
+      3. window.FH_API_BASE = 'https://api.host'  (set before this script runs)
+  An access token (optional, lights up the "you" row) can be passed the same way:
+      ?token=...  /  <meta name="fh-api-token">  /  window.FH_API_TOKEN
+
+  ---- Preview / demo mode ----
+  With NO api base configured (the state today — the leaderboard backend is a
+  post-pitch milestone and isn't live), the board renders clearly-labelled SAMPLE
+  data behind a "PREVIEW" banner so the UI can be seen and styled. It reads/writes
+  no real board until a base is set.
+
+  ---- Embedding (step 2: into site/) ----
+  Reuses the game's `fh:height` postMessage handshake (see the bottom of this file
+  and web/index.html), so a host iframe can size the frame flush with no inner
+  scrollbar — exactly like site/index.html does for the game.
+-->
+<style>
+  /* Tokens — canonical palette (docs/design/design-system.md, web/styles/tokens.css) */
+  :root{
+    --bg:#070612;
+    --bg2:#0d0a24;
+    --grid:rgba(0,255,200,.06);
+    --cyan:#19f0d4;
+    --magenta:#ff2e88;
+    --amber:#ffb627;
+    --violet:#7b5cff;
+    --green:#39ff14;
+    --paper:#e9e6ff;
+    --dim:#8a86b8;
+    --line:rgba(123,92,255,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--paper);
+    font-family:'Space Mono',monospace;
+    line-height:1.6;
+    overflow-x:hidden;
+    position:relative;
+    min-height:100vh;
+  }
+  /* CRT scanlines + vignette (matches the game) */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0,rgba(0,0,0,.18) 1px,transparent 1px,transparent 3px);
+    mix-blend-mode:multiply;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);
+  }
+  .bg-grid{
+    position:fixed;inset:0;z-index:-1;
+    background-color:var(--bg);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+      radial-gradient(circle at 20% 10%,rgba(123,92,255,.25),transparent 45%),
+      radial-gradient(circle at 85% 80%,rgba(255,46,136,.18),transparent 45%);
+    background-size:42px 42px,42px 42px,100% 100%,100% 100%;
+  }
+
+  .wrap{max-width:920px;margin:0 auto;padding:34px 22px 48px}
+
+  /* ===== HEADER ===== */
+  .lb-head{text-align:center;margin-bottom:26px}
+  .lb-head .kicker{
+    font-family:'VT323',monospace;font-size:1.25rem;letter-spacing:.34em;
+    color:var(--cyan);text-transform:uppercase;text-shadow:0 0 12px var(--cyan);
+    margin-bottom:12px;
+  }
+  .lb-head h1{
+    font-family:'Press Start 2P',monospace;
+    font-size:clamp(1.3rem,5vw,2.3rem);line-height:1.2;color:var(--paper);
+    text-shadow:3px 3px 0 var(--magenta),6px 6px 0 var(--violet),0 0 36px rgba(255,46,136,.45);
+  }
+  .lb-head .sub{font-family:'VT323',monospace;font-size:1.3rem;color:var(--amber);margin-top:16px}
+
+  /* PREVIEW banner — shown only in demo mode (no API base configured) */
+  .preview-banner{
+    display:none;max-width:760px;margin:0 auto 22px;padding:12px 16px;border-radius:4px;
+    border:2px dashed var(--amber);background:rgba(255,182,39,.07);
+    font-family:'VT323',monospace;font-size:1.2rem;color:var(--amber);text-align:center;
+  }
+  body.demo .preview-banner{display:block}
+  .preview-banner b{font-family:'Press Start 2P',monospace;font-size:.7rem;letter-spacing:.04em;margin-right:8px}
+
+  /* ===== TOOLBAR ===== */
+  .lb-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .lb-bar .status{font-family:'VT323',monospace;font-size:1.1rem;color:var(--dim)}
+  .lb-bar .status .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;
+    background:var(--dim);vertical-align:middle;box-shadow:0 0 8px currentColor}
+  body.live .lb-bar .status .dot{background:var(--green);color:var(--green)}
+  body.demo .lb-bar .status .dot{background:var(--amber);color:var(--amber)}
+  body.error .lb-bar .status .dot{background:var(--magenta);color:var(--magenta)}
+  .refresh{
+    font-family:'Press Start 2P',monospace;font-size:.58rem;letter-spacing:.04em;
+    padding:11px 14px;border:2px solid var(--line);border-radius:4px;cursor:pointer;
+    background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));color:var(--paper);
+    transition:transform .1s,border-color .12s,box-shadow .12s,color .12s;
+  }
+  .refresh:hover{transform:translateY(-2px);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(25,240,212,.25)}
+  .refresh:active{transform:translateY(0)}
+  .refresh[aria-busy="true"]{opacity:.5;pointer-events:none}
+
+  /* ===== BOARD COLUMNS ===== */
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:680px){.boards{grid-template-columns:1fr}}
+
+  .col{
+    border:2px solid var(--line);border-radius:6px;overflow:hidden;
+    background:linear-gradient(160deg,rgba(13,10,36,.92),rgba(7,6,18,.92));
+    display:flex;flex-direction:column;
+  }
+  .col-head{
+    padding:14px 16px;border-bottom:1px solid var(--line);
+    display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  }
+  .col-head .name{font-family:'Press Start 2P',monospace;font-size:.82rem;letter-spacing:.02em}
+  .col.daily .col-head .name{color:var(--cyan);text-shadow:0 0 14px rgba(25,240,212,.45)}
+  .col.alltime .col-head .name{color:var(--amber);text-shadow:0 0 14px rgba(255,182,39,.4)}
+  .col-head .tag{font-family:'VT323',monospace;font-size:1.05rem;color:var(--dim);letter-spacing:.05em}
+
+  /* daily reset countdown */
+  .countdown{
+    padding:8px 16px;border-bottom:1px solid var(--line);
+    font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);
+    display:flex;align-items:center;gap:8px;
+  }
+  .countdown .lab{color:var(--magenta);letter-spacing:.08em}
+  .countdown .clk{color:var(--cyan);font-size:1.35rem;text-shadow:0 0 10px rgba(25,240,212,.5);font-variant-numeric:tabular-nums}
+  .countdown .at{margin-left:auto;color:var(--dim)}
+
+  /* rows */
+  .rows{list-style:none;padding:6px 0;flex:1}
+  .row{
+    display:grid;grid-template-columns:2.4rem 1fr auto;align-items:center;gap:10px;
+    padding:9px 16px;border-bottom:1px solid rgba(123,92,255,.10);
+  }
+  .row:last-child{border-bottom:0}
+  .row .rk{font-family:'Press Start 2P',monospace;font-size:.62rem;color:var(--dim);text-align:right}
+  .row .nm{font-family:'VT323',monospace;font-size:1.45rem;color:var(--paper);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.02em}
+  .row .sc{font-family:'VT323',monospace;font-size:1.5rem;color:var(--amber);
+    font-variant-numeric:tabular-nums;text-shadow:0 0 8px rgba(255,182,39,.35)}
+  /* podium accents — top 3 get the phosphor treatment */
+  .row.r1 .rk,.row.r1 .nm{color:var(--green);text-shadow:0 0 12px rgba(57,255,20,.55)}
+  .row.r2 .rk,.row.r2 .nm{color:var(--cyan);text-shadow:0 0 12px rgba(25,240,212,.5)}
+  .row.r3 .rk,.row.r3 .nm{color:var(--violet);text-shadow:0 0 12px rgba(123,92,255,.6)}
+  .row.r1 .rk::before{content:"\1F3C6 ";font-family:'Space Mono',monospace}
+  /* the signed-in player's own row */
+  .row.you{background:rgba(25,240,212,.08);box-shadow:inset 3px 0 0 var(--cyan)}
+  .row.you .nm::after{content:"YOU";font-family:'Press Start 2P',monospace;font-size:.5rem;
+    color:var(--bg);background:var(--cyan);border-radius:3px;padding:2px 4px;margin-left:8px;vertical-align:middle;letter-spacing:.04em}
+
+  /* "your standing" footer when you're off the visible page */
+  .you-foot{
+    padding:10px 16px;border-top:1px solid var(--line);
+    font-family:'VT323',monospace;font-size:1.15rem;color:var(--cyan);
+    display:flex;justify-content:space-between;gap:10px;
+  }
+  .you-foot .sc{color:var(--amber);font-variant-numeric:tabular-nums}
+
+  /* state placeholders (loading / empty / error) */
+  .state{padding:34px 16px;text-align:center;font-family:'VT323',monospace;font-size:1.25rem;color:var(--dim)}
+  .state.err{color:var(--magenta)}
+  .state .retry{display:inline-block;margin-top:10px;font-family:'Press Start 2P',monospace;font-size:.55rem;
+    color:var(--cyan);border:2px solid var(--line);border-radius:4px;padding:9px 12px;cursor:pointer;background:none}
+  .state .retry:hover{border-color:var(--cyan);box-shadow:0 0 14px rgba(25,240,212,.25)}
+  .skel{height:1.45rem;margin:11px 16px;border-radius:3px;
+    background:linear-gradient(90deg,rgba(123,92,255,.10),rgba(123,92,255,.22),rgba(123,92,255,.10));
+    background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+  @keyframes shimmer{to{background-position:-200% 0}}
+
+  .lb-foot{margin-top:26px;text-align:center;font-family:'VT323',monospace;font-size:1.1rem;color:var(--dim)}
+  .lb-foot a{color:var(--cyan)}
+
+  @media(prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms !important;animation-iteration-count:1 !important}
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+
+<div class="wrap">
+  <div class="lb-head">
+    <div class="kicker">Hall of Fame</div>
+    <h1>LEADERBOARD</h1>
+    <div class="sub">Same seed. Same targets. One board.</div>
+  </div>
+
+  <div class="preview-banner" role="status">
+    <b>PREVIEW</b> Sample data — the ranking backend isn't live yet. No real score is shown, posted, or ranked.
+  </div>
+
+  <div class="lb-bar">
+    <div class="status" id="status"><span class="dot" aria-hidden="true"></span><span id="statusText">Loading…</span></div>
+    <button class="refresh" id="refreshBtn" type="button">↻ Refresh</button>
+  </div>
+
+  <div class="boards">
+    <!-- DAILY (left) — today's race; header carries the local-time reset countdown -->
+    <section class="col daily" aria-labelledby="dailyName">
+      <div class="col-head">
+        <span class="name" id="dailyName">DAILY</span>
+        <span class="tag" id="dailyTag">today's race</span>
+      </div>
+      <div class="countdown" id="countdown" hidden>
+        <span class="lab">RESETS</span><span class="clk" id="cdClock">--:--:--</span>
+        <span class="at" id="cdAt"></span>
+      </div>
+      <ul class="rows" id="dailyRows" aria-live="polite"></ul>
+      <div class="you-foot" id="dailyYou" hidden></div>
+    </section>
+
+    <!-- ALL-TIME (right) — the permanent hall of fame -->
+    <section class="col alltime" aria-labelledby="alltimeName">
+      <div class="col-head">
+        <span class="name" id="alltimeName">ALL-TIME</span>
+        <span class="tag">hall of fame</span>
+      </div>
+      <ul class="rows" id="alltimeRows" aria-live="polite"></ul>
+      <div class="you-foot" id="alltimeYou" hidden></div>
+    </section>
+  </div>
+
+  <p class="lb-foot">
+    Ranked by your <strong style="color:var(--green)">best single run</strong> — peak, not grind.
+    <a href="index.html">◂ Back to the game</a>
+  </p>
+</div>
+
+<script>
+/* ============================================================================
+   FreqHunter leaderboard client — read-only board view.
+   Pure classic JS (no modules) so it runs over file:// and from any static host.
+   ========================================================================== */
+(function(){
+  'use strict';
+
+  // ---- config resolution: ?query  >  <meta>  >  window global ----------------
+  function qp(name){
+    try{ return new URLSearchParams(window.location.search).get(name); }catch(e){ return null; }
+  }
+  function meta(name){
+    var m=document.querySelector('meta[name="'+name+'"]');
+    return m ? m.getAttribute('content') : null;
+  }
+  function cfg(qName, metaName, globalName){
+    return qp(qName) || meta(metaName) || (window[globalName] || null);
+  }
+
+  var API_BASE = cfg('api', 'fh-api-base', 'FH_API_BASE');
+  if(API_BASE) API_BASE = API_BASE.replace(/\/+$/,'');   // trim trailing slash
+  var API_TOKEN = cfg('token', 'fh-api-token', 'FH_API_TOKEN');
+  var DEMO = !API_BASE;                                   // no backend configured -> preview
+
+  var BOARD_LIMIT = 10;                                   // arcade high-score read: ~10 rows/column
+
+  // ---- DOM handles -----------------------------------------------------------
+  var el = {
+    body: document.body,
+    statusText: document.getElementById('statusText'),
+    refresh: document.getElementById('refreshBtn'),
+    dailyRows: document.getElementById('dailyRows'),
+    dailyYou: document.getElementById('dailyYou'),
+    dailyTag: document.getElementById('dailyTag'),
+    alltimeRows: document.getElementById('alltimeRows'),
+    alltimeYou: document.getElementById('alltimeYou'),
+    countdown: document.getElementById('countdown'),
+    cdClock: document.getElementById('cdClock'),
+    cdAt: document.getElementById('cdAt')
+  };
+
+  // ---- helpers ---------------------------------------------------------------
+  function fmtScore(n){ return Number(n).toLocaleString('en-US'); }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function pad2(n){ return (n<10?'0':'')+n; }
+
+  // ---- demo data (preview only — clearly labelled, never a real board) -------
+  // Plausible difficulty-weighted run scores (server-database.md -> Ranking metric).
+  function demoBoard(which){
+    var daily = [
+      ['SOLDERGRRL',1840],['mix_wizard',1795],['PHANTOM_EQ',1710],['kHz_killer',1655],
+      ['octaveOwl',1590],['ReverbRiot',1505],['notch_ninja',1440],['BassDrop_77',1380],
+      ['ClariSonic',1315],['lo_fi_lou',1260]
+    ];
+    var alltime = [
+      ['GOLDEN_EARS',2010],['SOLDERGRRL',1980],['dr_decibel',1955],['PHANTOM_EQ',1920],
+      ['mix_wizard',1888],['Sine_Sister',1840],['kHz_killer',1799],['octaveOwl',1762],
+      ['ReverbRiot',1710],['notch_ninja',1688]
+    ];
+    var src = which==='daily' ? daily : alltime;
+    var entries = src.map(function(r,i){
+      return { username:r[0], score:r[1], rank:i+1 };
+    });
+    // pretend "you" sit just below the visible page, to show the standing footer
+    var you = { rank:42, score: which==='daily' ? 980 : 1120 };
+    var out = { entries: entries, you: you };
+    if(which==='daily'){
+      out.resetsAtUtc = nextUtcMidnight().toISOString();
+    }
+    return out;
+  }
+  function nextUtcMidnight(){
+    var now=new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,0,0,0,0));
+  }
+
+  // ---- fetch (live) ----------------------------------------------------------
+  // Tie each request to the current load so a stale response never lands
+  // (server-database.md -> Architecture: AbortController on view lifetime).
+  var inflight = null;
+  function apiGet(path, signal){
+    var headers = {'accept':'application/json'};
+    if(API_TOKEN) headers['authorization'] = 'Bearer '+API_TOKEN;
+    return fetch(API_BASE+path, {headers:headers, signal:signal}).then(function(res){
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      return res.json();
+    });
+  }
+
+  // ---- render ----------------------------------------------------------------
+  function skeleton(ul){
+    ul.innerHTML='';
+    for(var i=0;i<BOARD_LIMIT;i++){
+      var li=document.createElement('div'); li.className='skel';
+      li.style.opacity = (1 - i*0.07).toFixed(2);
+      ul.appendChild(li);
+    }
+  }
+  function stateMsg(ul, msg, isErr, onRetry){
+    ul.innerHTML='';
+    var d=document.createElement('li'); d.className='state'+(isErr?' err':'');
+    d.innerHTML=esc(msg);
+    if(onRetry){
+      var b=document.createElement('button'); b.className='retry'; b.type='button';
+      b.textContent='Retry'; b.onclick=onRetry; d.appendChild(document.createElement('br')); d.appendChild(b);
+    }
+    ul.appendChild(d);
+  }
+  function renderRows(ul, entries, youRank){
+    ul.innerHTML='';
+    if(!entries || !entries.length){
+      stateMsg(ul, 'No scores yet — be the first on the board.', false, null);
+      return;
+    }
+    entries.forEach(function(e){
+      var li=document.createElement('li');
+      li.className='row'+(e.rank<=3?(' r'+e.rank):'')+(youRank!=null && e.rank===youRank?' you':'');
+      var rk=document.createElement('span'); rk.className='rk'; rk.textContent=e.rank;
+      var nm=document.createElement('span'); nm.className='nm'; nm.textContent=e.username;
+      var sc=document.createElement('span'); sc.className='sc'; sc.textContent=fmtScore(e.score);
+      li.appendChild(rk); li.appendChild(nm); li.appendChild(sc);
+      ul.appendChild(li);
+    });
+  }
+  function renderYouFoot(foot, you, entries){
+    // Only show the standing strip when the player isn't already visible on the page.
+    var onPage = you && entries && entries.some(function(e){ return e.rank===you.rank; });
+    if(!you || onPage){ foot.hidden=true; foot.innerHTML=''; return; }
+    foot.hidden=false;
+    foot.innerHTML='<span>▸ YOU · #'+you.rank+'</span><span class="sc">'+fmtScore(you.score)+'</span>';
+  }
+
+  // ---- countdown (daily reset, shown in LOCAL time) --------------------------
+  var resetAt = null, cdTimer = null;
+  function startCountdown(iso){
+    resetAt = iso ? new Date(iso) : nextUtcMidnight();
+    el.countdown.hidden=false;
+    // local wall-clock time the reset happens at
+    el.cdAt.textContent = '@ '+resetAt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    tick();
+    if(cdTimer) clearInterval(cdTimer);
+    cdTimer=setInterval(tick,1000);
+  }
+  function tick(){
+    var ms = resetAt - new Date();
+    if(ms<=0){
+      el.cdClock.textContent='00:00:00';
+      clearInterval(cdTimer);
+      load();           // rolled over — pull the fresh daily board
+      return;
+    }
+    var s=Math.floor(ms/1000);
+    var h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60;
+    el.cdClock.textContent=pad2(h)+':'+pad2(m)+':'+pad2(sec);
+  }
+
+  // ---- status line -----------------------------------------------------------
+  function setMode(mode, text){
+    el.body.classList.remove('live','demo','error');
+    el.body.classList.add(mode);
+    el.statusText.textContent=text;
+  }
+
+  // ---- load ------------------------------------------------------------------
+  function load(){
+    if(inflight) inflight.abort();
+    el.refresh.setAttribute('aria-busy','true');
+
+    if(DEMO){
+      // preview: render sample data, no network
+      setMode('demo','Preview — backend not live');
+      var d=demoBoard('daily'), a=demoBoard('alltime');
+      renderRows(el.dailyRows, d.entries, d.you && d.you.rank);
+      renderYouFoot(el.dailyYou, d.you, d.entries);
+      renderRows(el.alltimeRows, a.entries, a.you && a.you.rank);
+      renderYouFoot(el.alltimeYou, a.you, a.entries);
+      startCountdown(d.resetsAtUtc);
+      el.refresh.removeAttribute('aria-busy');
+      reportHeight();
+      return;
+    }
+
+    setMode('live','Loading…');
+    skeleton(el.dailyRows); skeleton(el.alltimeRows);
+    el.dailyYou.hidden=true; el.alltimeYou.hidden=true;
+
+    var ctrl = (window.AbortController) ? new AbortController() : null;
+    inflight = ctrl;
+    var signal = ctrl ? ctrl.signal : undefined;
+
+    Promise.allSettled([
+      apiGet('/v1/board/daily', signal),
+      apiGet('/v1/board/alltime', signal)
+    ]).then(function(res){
+      if(ctrl && ctrl.signal.aborted) return;     // a newer load superseded this one
+      inflight=null;
+      el.refresh.removeAttribute('aria-busy');
+
+      var anyOk=false;
+      // daily
+      if(res[0].status==='fulfilled'){
+        anyOk=true;
+        var d=res[0].value;
+        renderRows(el.dailyRows, d.entries, d.you && d.you.rank);
+        renderYouFoot(el.dailyYou, d.you, d.entries);
+        startCountdown(d.resetsAtUtc);
+      } else {
+        stateMsg(el.dailyRows, "Couldn't load the daily board.", true, load);
+      }
+      // all-time
+      if(res[1].status==='fulfilled'){
+        anyOk=true;
+        var a=res[1].value;
+        renderRows(el.alltimeRows, a.entries, a.you && a.you.rank);
+        renderYouFoot(el.alltimeYou, a.you, a.entries);
+      } else {
+        stateMsg(el.alltimeRows, "Couldn't load the all-time board.", true, load);
+      }
+
+      setMode(anyOk?'live':'error', anyOk ? ('Live · '+API_BASE.replace(/^https?:\/\//,'')) : 'Connection failed');
+      reportHeight();
+    });
+  }
+
+  // ---- embed handshake (same protocol as web/index.html) ---------------------
+  // When hosted in an <iframe> (site/), report content height so the host can
+  // size the frame flush — no inner scrollbar. No-op when opened directly.
+  function reportHeight(){
+    if(window.parent===window) return;
+    var h=Math.max(
+      document.documentElement ? document.documentElement.scrollHeight : 0,
+      document.body ? document.body.scrollHeight : 0
+    );
+    if(h>0) window.parent.postMessage({type:'fh:height',height:h},'*');
+  }
+
+  // ---- wire up & go ----------------------------------------------------------
+  el.refresh.addEventListener('click', load);
+  window.addEventListener('resize', reportHeight);
+  if(window.ResizeObserver){ try{ new ResizeObserver(reportHeight).observe(document.body); }catch(e){} }
+  setTimeout(reportHeight,200); setTimeout(reportHeight,800);
+
+  load();
+})();
+</script>
+</body>
+</html>
