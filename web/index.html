@@ -213,9 +213,6 @@
   .banner.show{opacity:1;transform:scale(1)}
   .brow1{font-size:clamp(1rem,3.6vw,1.6rem)}
   .brow2{font-size:clamp(.55rem,1.8vw,.8rem);opacity:.85;letter-spacing:.08em}
-  .readout{position:absolute;left:14px;top:12px;font-family:'VT323',monospace;font-size:1.25rem;
-    color:var(--cyan);text-shadow:0 0 10px rgba(25,240,212,.5);pointer-events:none}
-  .readout .src{color:var(--dim);font-size:1.05rem}
   /* START / GAME-OVER prompt overlaid on the scope — click the spectrum to play
      (replaces the separate INSERT COIN button row above the scope). It's a real
      keyboard-focusable <button> covering the playfield, shown only when idle or after
@@ -334,7 +331,6 @@
       <!-- SCOPE — the start / game-over prompt AND the transport are overlaid here -->
       <div class="scopewrap" id="scopeWrap">
         <canvas id="scope" width="852" height="300"></canvas>
-        <div class="readout" id="readout">FREQ <span id="freqRead">—</span><br><span class="src">SRC pink-noise</span></div>
         <div class="scope-overlay"><div class="banner" id="banner"></div></div>
         <button class="start-overlay" id="startOverlay" type="button"
           aria-label="Insert coin — click the spectrum to start">
@@ -520,9 +516,6 @@ function draw(){
   ctx2.fillStyle='rgba(7,6,18,.62)';
   ctx2.fillRect(PAD.l,PAD.t,xLo-PAD.l,base-PAD.t);
   ctx2.fillRect(xHi,PAD.t,(cv.width-PAD.r)-xHi,base-PAD.t);
-  ctx2.fillStyle='rgba(138,134,184,.5)'; ctx2.font="10px 'VT323',monospace"; ctx2.textAlign='center';
-  ctx2.save(); ctx2.translate((PAD.l+xLo)/2, (base+PAD.t)/2); ctx2.rotate(-Math.PI/2);
-  ctx2.fillText('OUT OF RANGE',0,0); ctx2.restore();
   // grid + labels
   ctx2.font="13px 'VT323',monospace"; ctx2.textAlign='center';
   GRID.forEach(f=>{
@@ -584,7 +577,7 @@ const $=id=>document.getElementById(id);
 const hudLevel=$('hudLevel'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
   xpFill=$('xpFill'),xpText=$('xpText'),hpFill=$('hpFill'),hpText=$('hpText'),
   banner=$('banner'),
-  controls=$('controls'),freqRead=$('freqRead'),scopeWrap=$('scopeWrap'),
+  controls=$('controls'),scopeWrap=$('scopeWrap'),
   startOverlay=$('startOverlay'),
   soHead=startOverlay.querySelector('.so-head'),soSub=startOverlay.querySelector('.so-sub');
 
@@ -630,7 +623,6 @@ function newRound(){
   S.target=f; S.prevTarget=f; S.guess=null; S.phase='playing';
   peaking.frequency.setTargetAtTime(f, actx.currentTime, 0.02);
   banner.classList.remove('show');
-  freqRead.textContent='— · LVL '+S.level+'  Q '+levelQ(S.level).toFixed(2)+'  +'+levelGain(S.level).toFixed(1)+'dB';
   renderControls('playing');
   if(S.firstRound){
     // Ease the very first round in: begin CLEAN (no boost), then introduce the boost a
@@ -706,7 +698,6 @@ function commitGuess(f){
     }
   }
   syncHud();
-  freqRead.textContent = 'TARGET '+fmtHz(S.target)+'Hz';
 
   // GAME OVER — health depleted (a level-up refill above can rescue you)
   if(S.health<=0){
@@ -732,7 +723,6 @@ function gameOver(){
   // reset the RUN (volatile), keep the CLIMB (level + XP persist)
   S.health=HEALTH_MAX; S.streak=0; S.score=0;
   syncHud();
-  freqRead.textContent='—';
   controls.innerHTML='';            // hide the transport until the next coin
   showStartOverlay('gameover');     // click the scope to play again
 }
@@ -777,7 +767,7 @@ function pulseBypass(){
 // clamp guesses/crosshair to the in-range axis (subs below FMIN_TGT are out of range)
 function clampGuessX(x){ return Math.max(freqToX(FMIN_TGT), Math.min(freqToX(FMAX_TGT), x)); }
 function skipReveal(){ if(S.phase==='revealed'){ if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;} newRound(); } }
-function onMove(e){ if(S.phase!=='playing')return; mouseX=clampGuessX(evtX(e)); freqRead.textContent=fmtHz(xToFreq(mouseX))+'Hz'; }
+function onMove(e){ if(S.phase!=='playing')return; mouseX=clampGuessX(evtX(e)); }
 function onClick(e){
   if(S.phase==='revealed'){ skipReveal(); return; }   // click during the dwell skips to next round
   if(S.phase!=='playing')return;
