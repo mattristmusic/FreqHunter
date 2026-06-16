@@ -7,8 +7,8 @@ playable game itself** — the page *is* the game.
 > [`site/README.md`](../../site/README.md)). The landing page embeds the playable free
 > browser build (promoted from the June 2026 [UX harness](../playtests/README.md)) as its
 > centerpiece. **Minimal layout (June 2026 site feedback):** logo → embedded game (flush, the
-> hero) → leaderboard email-to-compete → get the plugin; "how it works" + the pitch moved to a
-> [manual page](../../site/manual.html). Remaining work is placeholders, not structure:
+> hero) → get the plugin (CTA) → leaderboard email-to-compete; "how it works" + the pitch moved
+> to a [manual page](../../site/manual.html). Remaining work is placeholders, not structure:
 > mailing-list provider, plugin buy link, contact/social, and the **unbuilt
 > [leaderboard backend](server-database.md)** (the leaderboard section is a launch-list signup
 > only until it ships).
@@ -66,15 +66,21 @@ immediately. Order, as implemented in [`site/index.html`](../../site/index.html)
   below the game, not as in-game nudges. A small link under the game points to the **manual**.
   Progress is **session-only** for now (a page reload restarts the climb); a persisted free-tier
   profile rides with the [leaderboard / account work](server-database.md), post-pitch.
+- **Get the plugin (CTA)** — the conversion section, **directly under the game** (June 2026
+  reorder: lead with the offer, then the community hook). It presents the **paid plugin** as a
+  ship-ready offer: what it adds over the free browser build (**your own audio in your DAW**, the
+  **CUT** and other [modes](gameplay.md#game-modes-the-filter-type-ladder), cosmetics), then a
+  **pricing card** — one-time price, a checklist of what's unlocked, a **Buy** + **14-day free
+  trial** action pair, format/platform badges, and trust signals (3 seats, offline activation,
+  tax-included checkout) drawn from [monetization](monetization.md) + [licensing](licensing.md).
+  ⚠️ Pre-launch the price is a representative placeholder (pricing is open — monetization Q10)
+  and the Buy/Trial buttons route to the email capture below until a storefront + trial issuance
+  exist; the button copy is intentionally ship-ready, the wiring is the placeholder.
 - **Leaderboard** — the single **email-to-compete** capture; doubles as the launch list (one
   consent, one [privacy surface](server-database.md#privacy--legal)). **⚠️ The
   [leaderboard backend](server-database.md) is not built** (post-pitch milestone), so this is a
   launch-list signup only — it submits/stores/ranks no score, and carries a visible "coming
   soon" caveat plus a loud `TODO` block in the markup until the backend ships.
-- **Get the plugin** — the conversion section: what the **paid plugin** adds over the free
-  browser build (**your own audio in your DAW**, the **CUT** and other
-  [modes](gameplay.md#game-modes-the-filter-type-ladder), cosmetics), price, buy button
-  (pre-launch the button routes to the email capture).
 - **Footer** — manual link, contact, privacy policy, social links.
 
 **Off the home page → the manual.** "How it works" (the four-beat HIDE / LISTEN / GUESS / SCORE
