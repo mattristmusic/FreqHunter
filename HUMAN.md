@@ -14,6 +14,25 @@ cd /Users/mattrist/FreqHunter/FreqHunter/app
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 
+------------------Build Installers---------------------
+
+After building the plugin, create OS-native installers:
+
+cd /Users/mattrist/FreqHunter/FreqHunter/app
+
+# Windows (NSIS installer + portable ZIP)
+cd build && cpack -C Release -G NSIS && cpack -C Release -G ZIP
+
+# macOS (DMG disk image; optional code-signing)
+export CODESIGN_IDENTITY="Developer ID Application: Your Name (ABC123)"
+cd ../packaging/macos && bash build-dmg.sh
+
+# Linux (AppImage + DEB package; requires linuxdeploy)
+cd ../packaging/linux && bash build-appimage.sh
+
+Output: build/FreqHunter_Installers/
+See: docs/specs/installers.md
+
 ------------------ Web Testing ------------------
 
 python3 -m http.server 8000
