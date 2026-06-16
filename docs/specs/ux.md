@@ -116,34 +116,36 @@ a state in *this* machine, not the round machine.
 The whole game reads as **one coin-op cabinet** — a single bezel framing the scope and a stat
 deck, not separately-boxed widgets. Three zones:
 
-- **The header strip (marquee), atop the cabinet:** LEVEL · **BOOST** (this level's boost
-  gain, dB) · **Q** (this level's filter Q) on the left, with **SCORE · STREAK** aligned to
-  the **top-right**. The boost/Q pair is the per-level **difficulty readout** — the
-  [difficulty knobs](dsp.md), not the hidden target — so it tells the player how big/narrow
-  the boost is this level without spoiling *where* it is (the locked vague reveal still
-  holds). It updates only on level-up.
+- **The header strip (transport), atop the cabinet:** the **BYPASS A/B** pill (labels
+  **ACTIVE / BYPASSED**) and, next to it, **MUTE** (silences the whole machine — bed + SFX).
+  Shown only while a round is live; the strip collapses to nothing (no empty bar) when idle /
+  game-over.
 - **The scope (the playfield + its chrome).** Log-frequency axis, glowing carrier trace,
-  click/drag crosshair — and everything transient is **overlaid on it**: the **INSERT COIN /
-  GAME OVER** prompt (click the scope to start / restart — there is no separate start button),
-  the **result banner** (two rows: tier + XP/HP), and the **transport** — a single compact
-  **BYPASS A/B** pill docked **top-right**, shown only while a round is live (it collapses to
-  nothing when idle / game-over). Out-of-guess-range regions are shown by **shading**, not text.
+  click/drag crosshair — and everything transient is **overlaid on it**: the **readouts**
+  across the top — LEVEL · **BOOST** (this level's boost gain, dB) · **Q** (this level's
+  filter Q) on the left, **SCORE · STREAK** to the right (the boost/Q pair is the per-level
+  **difficulty readout** — the [difficulty knobs](dsp.md), not the hidden target — so it tells
+  the player how big/narrow the boost is without spoiling *where* it is; the locked vague
+  reveal still holds); the **INSERT COIN / GAME OVER** prompt (click the scope to start /
+  restart — there is no separate start button); and the **result banner** (two rows: tier +
+  XP/HP). The crosshair frequency labels read along the **bottom** of the plot (clear of the
+  top readouts). Out-of-guess-range regions are shown by **shading**, not text.
 - **The stat deck (HUD), below the scope:** XP BAR · **HEALTH BAR** (the two progress/resource bars).
 
-There is **no COMMIT button** (guessing is [one-click](#open-questions) on the scope), **no
-NEXT ROUND button** (the SCORE beat [auto-advances](#reveal--auto-advance-defined)), and **no
-volume or audition controls** (audio plays continuously; the BYPASS pill is the only transport).
+There is **no COMMIT button** (guessing is [one-click](#open-questions) on the scope) and **no
+NEXT ROUND button** (the SCORE beat [auto-advances](#reveal--auto-advance-defined)). The
+transport is just **BYPASS A/B + MUTE** in the header (no volume/audition controls — audio
+plays continuously).
 
 > **As built — embedded web build (June 2026 HUD pass).** The shared front-end settled the
-> chrome above: the transport was reduced to the single **BYPASS A/B** pill and **docked
-> top-right on the scope** (labels **ACTIVE / BYPASSED**), the **volume control was removed**,
-> the **INSERT COIN / GAME OVER** prompt moved **onto the scope**, the result moved to a
-> **two-row banner on the scope** (the separate hint/readout strip was removed), and the
-> standalone **FREQ / SRC / OUT-OF-RANGE** scope labels were dropped (range is shown by
-> shading). **LEVEL, SCORE and STREAK moved up into a new header strip** (SCORE/STREAK
-> top-right) alongside a **BOOST + Q difficulty readout** (the per-level gain/Q knobs surfaced
-> for the player), leaving the bottom deck as just the XP + HEALTH bars. The plugin runs this
-> same front-end; the source/input drawer below is the insert-only path the browser build doesn't show.
+> chrome above: the **volume control was removed**, the **INSERT COIN / GAME OVER** prompt moved
+> **onto the scope**, the result moved to a **two-row banner on the scope** (the separate
+> hint/readout strip was removed), and the standalone **FREQ / SRC / OUT-OF-RANGE** scope labels
+> were dropped (range is shown by shading). The **readouts** — LEVEL · BOOST · Q (left) and
+> SCORE · STREAK (right) — **overlay the top of the scope**, while the **transport (BYPASS A/B
+> + MUTE) lives in the header bar** (they traded places); the bottom deck is just the XP +
+> HEALTH bars. The plugin runs this same front-end; the source/input drawer below is the
+> insert-only path the browser build doesn't show.
 
 **Health bar (🔄 added — second playtest, June 2026).** A **Street-Fighter-style health bar**
 sits in the top bar beside the XP bar. It is the [survival/fail-state
@@ -160,7 +162,8 @@ See [wireframes](../design/wireframes/README.md) for the layout sketch.
 
 | Control | Action |
 | --- | --- |
-| **Bypass (A/B)** | The single transport control — a compact pill labelled **ACTIVE / BYPASSED**, docked top-right on the scope (visible only while a round is live). Toggles the EQ boost off to hear the **unfiltered version of the active source** (colored vs. clean); it does **not** switch sources, so in pink-noise mode it A/Bs clean vs. boosted pink noise, not the host signal (see [DSP spec → audio source](dsp.md#audio-source--locked)). |
+| **Bypass (A/B)** | A compact pill labelled **ACTIVE / BYPASSED**, in the **header transport bar** (visible only while a round is live). Toggles the EQ boost off to hear the **unfiltered version of the active source** (colored vs. clean); it does **not** switch sources, so in pink-noise mode it A/Bs clean vs. boosted pink noise, not the host signal (see [DSP spec → audio source](dsp.md#audio-source--locked)). |
+| **Mute** | Next to Bypass in the header transport bar (**MUTE / MUTED**). Silences the whole machine at the master output — both the noise/insert bed **and** the result SFX — click-free; the state persists across rounds. Does not affect scoring or the A/B. |
 | **Spectrum hover / drag** | Preview the guess: a bell curve tracks the cursor (desktop hover; touch drag). |
 | **Commit** | Lock in the current frequency — a **click** (desktop) or **lift / drop** (touch). |
 | **Source select** | Choose host insert signal vs. internal pink noise (see [DSP spec](dsp.md)). Lives in the source/input drawer below. |
