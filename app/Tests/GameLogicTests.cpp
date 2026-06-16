@@ -306,6 +306,52 @@ TEST_CASE ("Speed Run baseline: ramp, level weight, accuracy-gated speed bonus",
 }
 
 //==============================================================================
+TEST_CASE ("Survival run: score / streak / level-up / health (survival-v1 parity)", "[survival][golden]")
+{
+    // The frozen survival-v1.json cases — the server (scoringV1.survivalStep)
+    // and the web front-end (web/src/logic/scoring.mjs) must reproduce these.
+    // A failure here is a rulesetVersion bump, not a fix-the-test.
+    auto run = [] (std::initializer_list<Tier> tiers, int startLevel, int startXp)
+    {
+        SurvivalRun s;
+        s.bank = { startLevel, startXp };
+        for (Tier t : tiers) s.apply (t);
+        return s;
+    };
+
+    SECTION ("ten CLOSE chips die exactly on the last (no level-up): score 140")
+    {
+        auto s = run ({ Tier::close, Tier::close, Tier::close, Tier::close, Tier::close,
+                        Tier::close, Tier::close, Tier::close, Tier::close, Tier::close }, 1, 0);
+        CHECK (s.score == 140);
+        CHECK (s.bank.level == 1);
+        CHECK (s.bank.xpIntoLevel == 140);
+        CHECK (s.health == 0);
+        CHECK (s.gameOver);
+    }
+
+    SECTION ("three MISSes die fast and bank zero")
+    {
+        auto s = run ({ Tier::miss, Tier::miss, Tier::miss }, 1, 0);
+        CHECK (s.score == 0);
+        CHECK (s.bank.level == 1);
+        CHECK (s.bank.xpIntoLevel == 0);
+        CHECK (s.health == 0);
+        CHECK (s.gameOver);
+    }
+
+    SECTION ("three PERFECTs: streak x1.5 on the third, two level-ups, score != xp")
+    {
+        auto s = run ({ Tier::perfect, Tier::perfect, Tier::perfect }, 1, 0);
+        CHECK (s.score == 350);
+        CHECK (s.bank.level == 3);
+        CHECK (s.bank.xpIntoLevel == 26);
+        CHECK (s.health == 100);
+        CHECK_FALSE (s.gameOver);
+    }
+}
+
+//==============================================================================
 TEST_CASE ("Profile merge: lexicographic (level, xp), per-counter max, commutative", "[profile]")
 {
     ProfileData a, b;

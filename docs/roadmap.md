@@ -3,8 +3,7 @@
 The build plan, carried over from the pitch deck. Two horizons: a **7-day workshop
 sprint to a live pitch**, then **post-pitch** product milestones.
 
-> Status: spec stage — no code yet. This is the intended sequence, not a record of
-> completed work.
+> Status: **In development**. The 7-day spike has been fully completed, and the online leaderboard backend is implemented.
 
 ## To pitch — 7 days
 
@@ -22,10 +21,7 @@ on top. See [app spec](specs/app.md) for the integration details each day depend
 
 ## Post-pitch milestones
 
-- **Online leaderboard** — server + database + API, called from the WebView UI with the
-  browser `fetch()` API (the same client code in the plugin and the browser build).
-  Usernames, score submission, ranked board. Full design in
-  [server & database spec](specs/server-database.md).
+- **Online leaderboard** — fully implemented reference service (`server/` directory) with Postgres migrations, daily seeds, magic-link auth, profile sync, and token-gated survival runs.
 - **Marketing / web presence** — public landing site, which also **hosts the free browser
   build** (the shared UI front-end). See [web spec](specs/web.md).
 - **Pure-web/WASM build (future)** — the DSP Core is kept UI-decoupled so the engine stays

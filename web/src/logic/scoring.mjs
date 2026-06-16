@@ -108,3 +108,58 @@ export function speedBonus(t, tCommitMs) {
 export function speedRunTargetScore(t, level, tCommitMs) {
   return boardTierPoints(t) * levelWeight(level) * (1.0 + speedBonus(t, tCommitMs));
 }
+
+//==============================================================================
+// Survival in-game economy (gameplay.md -> Health / survival bar). The same
+// locked tier XP the in-game loop banks as SCORE (the survival ranking metric),
+// plus the health/streak layer. Mirrors GameLogic.h (SurvivalRun) and the
+// server (scoringV1.survivalStep); pinned by server/test/fixtures/survival-v1.json.
+
+export const HEALTH_MAX = 100;
+export const STREAK_ARM = 3;
+export const STREAK_MULT = 1.5;
+
+/** Distance-scaled damage, quantised to tier: PERFECT/GOOD safe, CLOSE chips, MISS hits. */
+export function tierDamage(t) {
+  switch (t) {
+    case 'perfect': return 0;
+    case 'good': return 0;
+    case 'close': return 10;
+    case 'miss': return 34;
+  }
+  return 0;
+}
+
+/**
+ * One survival guess applied to the running state, mirroring web/index.html
+ * commitGuess() exactly (ordering included): score/xp gain with the streak
+ * multiplier, then health damage, then a level-up that refills health (can
+ * rescue a lethal chip), then the GAME OVER test. State is { level, xpIntoLevel,
+ * score, streak, health }.
+ */
+export function survivalStep(state, tier) {
+  let { level, xpIntoLevel: xp, score, streak, health } = state;
+
+  if (tier !== 'miss') streak += 1;
+  else streak = 0;
+  const mult = streak >= STREAK_ARM ? STREAK_MULT : 1.0;
+
+  let gained = baseXpForTier(tier);
+  if (gained > 0) gained = Math.round(gained * mult);
+  xp = Math.max(0, xp + gained);
+  score = Math.max(0, score + gained);
+
+  health = Math.max(0, health - tierDamage(tier));
+
+  if (xp >= xpThresholdForLevel(level)) {
+    if (level < MAX_LEVEL) {
+      xp -= xpThresholdForLevel(level);
+      level += 1;
+    } else {
+      xp = xpThresholdForLevel(level);
+    }
+    health = HEALTH_MAX;
+  }
+
+  return { level, xpIntoLevel: xp, score, streak, health };
+}

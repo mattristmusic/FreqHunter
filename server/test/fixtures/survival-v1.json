@@ -1,0 +1,25 @@
+{
+  "_comment": "FROZEN survival-v1 scoring fixtures — the in-game survival loop (score/streak/level-up/health), shared by app/Source/GameLogic.h (SurvivalRun), web/src/logic/scoring.mjs and web/index.html (survivalStep), and server/src/game/scoringV1.ts (survivalStep). Hand-computed; never edit — a change here is a rulesetVersion bump. The RNG seed->target draw is pinned separately by rng-v1.json. Each case applies `tiers` in order from `start` and pins the final accumulator.",
+  "rulesetVersion": 1,
+  "healthMax": 100,
+  "cases": [
+    {
+      "label": "ten CLOSE chips die exactly on the last (no level-up): score 140",
+      "start": { "level": 1, "xpIntoLevel": 0 },
+      "tiers": ["close","close","close","close","close","close","close","close","close","close"],
+      "expect": { "score": 140, "level": 1, "xpIntoLevel": 140, "health": 0, "gameOver": true }
+    },
+    {
+      "label": "three MISSes die fast and bank zero",
+      "start": { "level": 1, "xpIntoLevel": 0 },
+      "tiers": ["miss","miss","miss"],
+      "expect": { "score": 0, "level": 1, "xpIntoLevel": 0, "health": 0, "gameOver": true }
+    },
+    {
+      "label": "three PERFECTs: streak ×1.5 on the third, two level-ups, score != xp",
+      "start": { "level": 1, "xpIntoLevel": 0 },
+      "tiers": ["perfect","perfect","perfect"],
+      "expect": { "score": 350, "level": 3, "xpIntoLevel": 26, "health": 100, "gameOver": false }
+    }
+  ]
+}

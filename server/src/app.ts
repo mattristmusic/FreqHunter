@@ -72,6 +72,8 @@ export interface AppConfig {
   mailer?: Mailer;
   /** Front-end page the magic link points at (reads ?token= and verifies). */
   magicLinkBaseUrl?: string;
+  /** CORS allow-origin for the browser build's cross-origin fetches (default '*'). */
+  corsOrigin?: string;
 }
 
 const DAILY_RUN_SHAPE = 'timeattack-10';
@@ -94,16 +96,24 @@ function fail(res: Response, status: number, error: string, message?: string): v
   res.status(status).json({ error, ...(message ? { message } : {}) });
 }
 
-/** Per-guess sanity bounds shared by every run shape. Returns an error code or null. */
-function validateGuessBounds(guesses: unknown): { code: string; message?: string } | null {
+/**
+ * Per-guess sanity bounds shared by every run shape. Returns an error code or
+ * null. `minCommitMs` is the plausibility floor — the timed Speed Run enforces
+ * 1.5 s (its score is speed-weighted), but survival passes 0: its score is
+ * timing-independent, so quick clicks are legitimate.
+ */
+function validateGuessBounds(
+  guesses: unknown,
+  minCommitMs: number = T_COMMIT_MIN_MS
+): { code: string; message?: string } | null {
   if (!Array.isArray(guesses)) return { code: 'bad_guesses' };
   for (const g of guesses as Guess[]) {
     if (typeof g?.hz !== 'number' || !Number.isFinite(g.hz) || g.hz < HZ_MIN || g.hz > HZ_MAX)
       return { code: 'guess_out_of_range', message: `hz must be ${HZ_MIN}–${HZ_MAX}` };
     if (typeof g.tCommitMs !== 'number' || !Number.isFinite(g.tCommitMs) || g.tCommitMs > T_COMMIT_MAX_MS)
       return { code: 'invalid_commit_time' };
-    if (g.tCommitMs < T_COMMIT_MIN_MS)
-      return { code: 'sub_plausible_commit', message: `commits under ${T_COMMIT_MIN_MS} ms are rejected` };
+    if (g.tCommitMs < minCommitMs)
+      return { code: 'sub_plausible_commit', message: `commits under ${minCommitMs} ms are rejected` };
   }
   return null;
 }
@@ -117,6 +127,23 @@ export function createApp(repo: Repository, config: AppConfig): express.Express 
   const magicLinkBaseUrl = config.magicLinkBaseUrl ?? 'http://localhost:8080/verify';
 
   const app = express();
+
+  // CORS: the browser build fetches the API cross-origin (board reads + ranked
+  // submit + auth). Auth rides in the Authorization header (Bearer tokens, not
+  // cookies), so a wildcard origin is safe here — no credentialed requests.
+  const corsOrigin = config.corsOrigin ?? '*';
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', corsOrigin);
+    res.header('Vary', 'Origin');
+    res.header('Access-Control-Allow-Headers', 'authorization, content-type');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: '64kb' }));
 
   /** Bearer access-token auth; sets res.locals.accountId. */
@@ -238,7 +265,9 @@ export function createApp(repo: Repository, config: AppConfig): express.Express 
     const expiresAt = new Date(now().getTime() + MAGIC_LINK_TTL_MS);
     await repo.createMagicLink(tokenHash, email.toLowerCase(), username, returnTo ?? null, expiresAt);
 
-    const params = new URLSearchParams({ token });
+    // `magic=1` marks the link so the web build can distinguish this from a
+    // leaderboard API token in the same `token` query slot.
+    const params = new URLSearchParams({ token, magic: '1' });
     if (returnTo) params.set('returnTo', returnTo);
     await mailer.sendMagicLink(email, `${magicLinkBaseUrl}?${params.toString()}`);
     res.status(202).json({ ok: true });
@@ -389,7 +418,7 @@ export function createApp(repo: Repository, config: AppConfig): express.Express 
     const { guesses } = req.body ?? {};
     if (!Array.isArray(guesses) || guesses.length === 0 || guesses.length > SURVIVAL_MAX_GUESSES)
       return fail(res, 400, 'bad_guess_count');
-    const boundsError = validateGuessBounds(guesses);
+    const boundsError = validateGuessBounds(guesses, 0); // survival score is timing-independent
     if (boundsError) return fail(res, 400, boundsError.code, boundsError.message);
 
     // Single-use: burn the jti before recording (idempotency / replay guard).

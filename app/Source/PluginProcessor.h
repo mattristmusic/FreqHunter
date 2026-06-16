@@ -72,6 +72,7 @@ public:
     // applied AFTER the pre-peaking analysis capture so the scope doesn't dip.
     // SFX-triggered; outside an active round the carrier passes unducked.
     void setDuckGain (float linearGain);
+    void setMasterMute (bool shouldMute) { masterMute.store (shouldMute); }
 
     // Spectrum analyzer feed (visualization parity with the web build's
     // AnalyserNode). The audio thread writes the pre-peaking carrier into a
@@ -107,8 +108,6 @@ private:
     std::atomic<bool>  paramsDirty     { false };
     std::atomic<bool>  targetBoostActive { true };
     std::atomic<bool>  masterMute      { false };
-
-    void setMasterMute (bool shouldMute) { masterMute.store (shouldMute); }
 
     // Source select (host insert <-> pink noise) + the pink trim. The default
     // trim (~ -19 dB, decision 7) gives the bed built-in headroom.

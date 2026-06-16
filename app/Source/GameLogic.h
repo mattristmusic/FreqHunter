@@ -300,6 +300,55 @@ inline double speedRunTargetScore (Tier t, int level, double tCommitMs)
 }
 
 //==============================================================================
+// Survival run (gameplay.md -> health / survival bar; the free build's in-game
+// loop). The ranked metric is the in-game SCORE at GAME OVER; health is
+// simulated only to bound the run (server-database.md -> survival-v1). Mirrors
+// web/index.html commitGuess() and the server (scoringV1.survivalStep), pinned
+// by server/test/fixtures/survival-v1.json.
+
+constexpr int kHealthMax = 100;
+
+// Distance-scaled damage, quantised to tier: PERFECT/GOOD safe, CLOSE chips,
+// MISS hits hard (gameplay.md -> damage baseline).
+inline int tierDamage (Tier t)
+{
+    switch (t)
+    {
+        case Tier::perfect: return 0;
+        case Tier::good:    return 0;
+        case Tier::close:   return 10;
+        case Tier::miss:    return 34;
+    }
+    return 0;
+}
+
+struct SurvivalRun
+{
+    XpBank bank;          // level + xpIntoLevel (the persistent climb)
+    Streak streak;
+    int    score    = 0;  // the run's banked SCORE — the survival ranking metric
+    int    health   = kHealthMax;
+    bool   gameOver = false;
+
+    // Apply one guess's tier, mirroring commitGuess(): score/xp gain (streak
+    // multiplied), health damage, then a level-up refills health (rescuing a
+    // lethal chip), then the GAME OVER test. A level-up's refill overrides the
+    // damage applied this guess, so the order matches the JS exactly.
+    void apply (Tier t)
+    {
+        streak.update (t);
+        const int gained = awardedXp (t, streak);
+        score = std::max (0, score + gained);
+        const bool levelled = bank.add (gained);
+        health = std::max (0, health - tierDamage (t));
+        if (levelled)
+            health = kHealthMax;
+        if (health <= 0)
+            gameOver = true;
+    }
+};
+
+//==============================================================================
 // Profile data & merge (app.md -> persistence, locked: lexicographic max on
 // (level, xpIntoLevel); per-counter max on lifetime stats. Every field is
 // monotone, so merge is commutative and racing instances converge.)

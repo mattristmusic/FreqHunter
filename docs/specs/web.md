@@ -3,15 +3,12 @@
 The public-facing website for FreqHunter: the pitch, the aesthetic, and the **free
 playable game itself** — the page *is* the game.
 
-> Status: **v1 built** — implemented in [`site/`](../../site/) (see
+> Status: **v1 built & integrated** — implemented in [`site/`](../../site/) (see
 > [`site/README.md`](../../site/README.md)). The landing page embeds the playable free
-> browser build (promoted from the June 2026 [UX harness](../playtests/README.md)) as its
-> centerpiece. **Minimal layout (June 2026 site feedback):** logo → embedded game (flush, the
-> hero) → get the plugin (CTA) → leaderboard email-to-compete; "how it works" + the pitch moved
-> to a [manual page](../../site/manual.html). Remaining work is placeholders, not structure:
-> mailing-list provider, plugin buy link, contact/social, and the **unbuilt
-> [leaderboard backend](server-database.md)** (the leaderboard section is a launch-list signup
-> only until it ships).
+> browser build as its centerpiece. **Minimal layout:** logo → embedded game (flush, the
+> hero) → get the plugin (CTA) → leaderboard. The web build is **fully wired**
+> to the leaderboard backend (`server/`) with magic-link authentication, survival run submissions,
+> and display profile synchronization. Remaining work: storefront links.
 
 ## Goals
 
@@ -64,8 +61,7 @@ immediately. Order, as implemented in [`site/index.html`](../../site/index.html)
   The embedded game stays focused on play — it shows **no in-game conversion pop-ups**; the
   conversion CTAs (**email-to-compete** and **Get the plugin**) live in the site's own sections
   below the game, not as in-game nudges. A small link under the game points to the **manual**.
-  Progress is **session-only** for now (a page reload restarts the climb); a persisted free-tier
-  profile rides with the [leaderboard / account work](server-database.md), post-pitch.
+  Progress is persisted in `localStorage` in the browser; the player can sync it to their leaderboard account (display progression max-merge).
 - **Get the plugin (CTA)** — the conversion section, **directly under the game** (June 2026
   reorder: lead with the offer, then the community hook). **Streamlined to a minimal buy box**
   headed **"Plugin — take the hunt to your DAW"**. A **product video** sits
@@ -85,11 +81,7 @@ immediately. Order, as implemented in [`site/index.html`](../../site/index.html)
   locked installer exist, and there's deliberately **no star-rating/review count** (it would be
   fabricated for an unreleased product). The visible copy is intentionally ship-ready; the wiring
   is the placeholder.
-- **Leaderboard** — the single **email-to-compete** capture; doubles as the launch list (one
-  consent, one [privacy surface](server-database.md#privacy--legal)). **⚠️ The
-  [leaderboard backend](server-database.md) is not built** (post-pitch milestone), so this is a
-  launch-list signup only — it submits/stores/ranks no score, and carries a visible "coming
-  soon" caveat plus a loud `TODO` block in the markup until the backend ships.
+- **Leaderboard** — the **email-to-compete** capture panel that allows players to sign in using magic links and submit their survival runs to the ranked leaderboard. It displays the DAILY and ALL-TIME columns side by side.
 - **Footer** — manual link, contact, privacy policy, social links.
 
 **Off the home page → the manual.** "How it works" (the four-beat HIDE / LISTEN / GUESS / SCORE

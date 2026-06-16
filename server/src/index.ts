@@ -5,13 +5,14 @@
       SERVER_SECRET   HMAC secret for daily seeds + tokens (required)
       PORT            listen port (default 8080)
       MAGIC_LINK_URL  front-end page the magic link points at (reads ?token=)
+      CORS_ORIGIN     allow-origin for the browser build's fetches (default '*')
 */
 
 import pg from 'pg';
 import { createApp } from './app.js';
 import { PostgresRepository } from './repo/postgres.js';
 
-const { DATABASE_URL, SERVER_SECRET, PORT, MAGIC_LINK_URL } = process.env;
+const { DATABASE_URL, SERVER_SECRET, PORT, MAGIC_LINK_URL, CORS_ORIGIN } = process.env;
 
 if (!DATABASE_URL) {
   console.error('DATABASE_URL is required');
@@ -30,6 +31,7 @@ const pool = new pg.Pool({ connectionString: DATABASE_URL });
 const app = createApp(new PostgresRepository(pool), {
   serverSecret: SERVER_SECRET,
   ...(MAGIC_LINK_URL ? { magicLinkBaseUrl: MAGIC_LINK_URL } : {}),
+  ...(CORS_ORIGIN ? { corsOrigin: CORS_ORIGIN } : {}),
 });
 
 const port = Number(PORT ?? 8080);

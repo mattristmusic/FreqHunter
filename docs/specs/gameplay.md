@@ -177,6 +177,15 @@ or per-tier healing. Each level is therefore its own **survival gauntlet**: race
 player clears the wall and refills long before health bites; only sloppy play (a run of
 misses) ends in a K.O.
 
+> 🔄 **Ranked survival is server-replayed (June 2026 — `survival-v1`).** When a run is submitted
+> to the [leaderboard](server-database.md), the server replays the recorded guesses from the
+> run's seed and **re-simulates this exact health/level-up loop** — but **only** to validate
+> that the run legitimately reached GAME OVER at the last guess (rejecting padded or
+> never-died runs). Health stays **orthogonal to scoring**: the board ranks by the **in-game
+> survival score** at GAME OVER (tier XP with the 1.5× streak, floored at 0), never by health.
+> The replay starts from the account's **server-verified** start profile, so the per-level
+> refill timing can't be inflated by a spoofed start level.
+
 > ⚠️ **Tuning tension (flag, not a blocker).** The XP wall rises (150 → 2500) while the
 > health pool is fixed, so late levels demand many correct guesses on one health bar against
 > ever-fainter targets. Watch this in playtest — the pool size and damage values are the

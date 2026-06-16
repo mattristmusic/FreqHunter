@@ -12,13 +12,11 @@
 
 ## ⚠️ Project status
 
-**Plugin in development + spec.** The active **JUCE plugin tree** lives under
-[`app/`](app/) (promoted from the Phase 4 prototype — see the [app README](app/README.md))
-and **builds via CMake** (VST3 / AU / AAX / Standalone). Its UI is now the **embedded WebView**
+**Plugin & Leaderboard server in development.** The active **JUCE plugin tree** lives under
+[`app/`](app/) (builds via CMake for VST3 / AU / AAX / Standalone). Its UI is the **embedded WebView**
 running the shared HTML/Canvas/JS front-end in [`web/`](web/) — the **same UI as the free
-browser build**. The WebView build has been verified in AU-format testing; AAX is configured
-but still needs Pro Tools/signing validation before it can be called release-ready. Most other documented
-systems are still spec-only. The docs below define the product it's growing into.
+browser build**. The WebView build is verified in AU-format testing. The online **leaderboard backend**
+(`server/`) is **fully implemented** (daily seeds, server-side anti-cheat recompute, magic-link auth, display/verified profile sync, and signed token-gated survival runs). The frontend (`web/`) features the Game Over conversion panel, magic-link signup, and local-profile synchronization. Most other systems are defined in the docs below.
 
 ## The loop
 
@@ -46,7 +44,7 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 | [App spec](docs/specs/app.md) | Plugin shell: JUCE host, parameters, formats, WebView UI embed, persistence. |
 | [UX spec](docs/specs/ux.md) | Interaction model, HUD, feedback, player flows. |
 | [Web spec](docs/specs/web.md) | Marketing / landing site. |
-| [Server & database spec](docs/specs/server-database.md) | Online leaderboard (post-pitch milestone). |
+| [Server & database spec](docs/specs/server-database.md) | Online leaderboard backend (implemented) with magic-link auth, profile sync, and survival run anti-cheat. |
 | [Monetization spec](docs/specs/monetization.md) | Business model (🔄 revised June 2026 — web-free → plugin-paid, free tier de-capped): the free browser BOOST build is the whole 20-level game; the paid plugin adds DAW insert + additional modes (flagship CUT) + cosmetics (capability/content/identity, not level count); free, email-gated leaderboard for stickiness. Not v1. |
 | [Licensing spec](docs/specs/licensing.md) | Entitlement mechanism (locked plugin / licensed via JUCE-native product unlocking — no time-limited trial, the browser build is the trial); license state kept separate from progression. |
 | [Testing spec](docs/specs/testing.md) | Verification strategy: scoring/curve unit tests, DSP correctness, real-time-safety checks, plugin validators. |

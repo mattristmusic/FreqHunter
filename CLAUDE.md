@@ -8,16 +8,15 @@ Guidance for AI assistants (Claude Code and others) working in this repository.
 game where the plugin hides an EQ boost at a secret frequency and the player hunts it down
 on a spectrum display, banking XP across 20 levels of increasing difficulty.
 
-> ⚠️ **Current state: JUCE plugin in development + spec.** The repository contains the
-> active **JUCE plugin tree** under [`app/`](app/) — `GamifiedEQAudioProcessor`,
-> `GamifiedEQAudioProcessorEditor`, `ProfileStore`, `GameLogic.h` (promoted from the Phase 4
-> prototype). It has a **committed CMake build** (fetches JUCE; VST3/AU/AAX/Standalone — see
-> [Development workflow](#development-workflow)). The **UI has been swapped to the embedded
-> WebView** (`JUCE_WEB_BROWSER=1`): the editor hosts a `juce::WebBrowserComponent` running
-> the shared HTML/Canvas/JS front-end in [`web/`](web/) — the **same UI as the free browser
-> build**. ✅ The WebView build has been verified in AU-format testing. AAX is configured
-> but still needs Pro Tools loading/signing/distribution validation before release. Before referencing a class as "present," check whether it
-> actually exists in `app/` or `web/`, or is still a spec name.
+> ⚠️ **Current state: JUCE plugin & Leaderboard server in development.** The repository contains the
+> active **JUCE plugin tree** under [`app/`](app/) — `GamifiedEQAudioProcessor` (DSP + analyzer),
+> `GamifiedEQAudioProcessorEditor` (hosts the WebView), `ProfileStore`, `GameLogic.h`. It has a **committed CMake build**
+> (fetches JUCE; VST3/AU/AAX/Standalone — see [Development workflow](#development-workflow)).
+> The **UI has been swapped to the embedded WebView** (`JUCE_WEB_BROWSER=1`): the editor hosts a
+> `juce::WebBrowserComponent` running the shared HTML/Canvas/JS front-end in [`web/`](web/) — the
+> **same UI as the free browser build**. ✅ WebView is verified in AU-format testing. The online leaderboard backend (`server/`) is
+> **fully functional** (daily seeds, server-side anti-cheat recompute, magic-link auth, profile sync, and survival run support).
+> Before referencing a class as "present," check whether it actually exists in `app/` or `web/`, or is still a spec name.
 
 ### Repository contents
 
@@ -25,9 +24,9 @@ on a spectrum display, banking XP across 20 levels of increasing difficulty.
 | --- | --- |
 | `README.md` | Entry point: pitch, status, and links into the docs. |
 | `CLAUDE.md` | This file. |
-| `app/` | **The active JUCE plugin tree** (promoted from the Phase 4 prototype): `GamifiedEQAudioProcessor` (DSP + analyzer), `GamifiedEQAudioProcessorEditor` (hosts the WebView), `ProfileStore`, `GameLogic.h`. **Builds via CMake** (VST3/AU/AAX/Standalone; `JUCE_WEB_BROWSER=1`, bundles `web/index.html`). Carries the frozen **rngVersion-1 seeded target draw** and the Speed Run scoring baselines in `Source/GameLogic.h` (mirrored by `server/` and `web/`), plus the pink-noise source. ✅ The WebView path has built and passed AU-format testing; AAX remains pending Pro Tools/signing validation. See [`app/README.md`](app/README.md). |
-| `web/` | **The free browser build (the canonical playable game).** `index.html` is the self-contained arcade game — **inline CSS + classic JS, no modules, no build step** (runs from a static host *and* over `file://`); [`site/index.html`](site/index.html) embeds it via `<iframe>`. ⚠️ **The scope shows the carrier only** — the analyser taps pre-peaking, so the boost is heard, never seen (don't move it post-filter). `src/logic/{rng,scoring}.mjs` is the frozen game logic, a JS mirror of `GameLogic.h` **pinned against the same `rng-v1.json` fixtures** as the C++/server (`web/test/parity.test.mjs`); the game's inline curve must match it (don't fork). Holds the canonical `styles/tokens.css`. See [`web/README.md`](web/README.md). |
-| `server/` | **Online-leaderboard backend (v1 reference implementation** of [`docs/specs/server-database.md`](docs/specs/server-database.md)**).** Node/TypeScript REST service + Postgres migrations: daily seed, run submission with server-side recompute, daily/all-time peak boards. Its recompute mirrors the prototype's `GameLogic.h`, pinned by the shared fixtures in `server/test/fixtures/rng-v1.json` — **never edit those fixtures; a draw change is an rngVersion bump.** See [`server/README.md`](server/README.md). |
+| `app/` | **The active JUCE plugin tree**: `GamifiedEQAudioProcessor` (DSP + analyzer, supports master muting), `GamifiedEQAudioProcessorEditor` (hosts the WebView, bridges control events and spectrum analysis), `ProfileStore`, `GameLogic.h` (pure gameplay rules, C++ `SurvivalRun` struct). **Builds via CMake** (VST3/AU/AAX/Standalone; `JUCE_WEB_BROWSER=1`, bundles `web/index.html`). ✅ Verified in AU-format testing; AAX is pending signing validation. See [`app/README.md`](app/README.md). |
+| `web/` | **The free browser build (the canonical playable game).** `index.html` is the self-contained arcade game (inline CSS + classic JS, no modules, no build step). Embedded in [`site/index.html`](site/index.html) via `<iframe>`. Features the Game Over conversion panel (`goPanel`), magic-link auth, profile sync, and survival gameplay. `src/logic/{rng,scoring}.mjs` mirrors `GameLogic.h` and is tested against `rng-v1.json` + `survival-v1.json` via `node web/test/parity.test.mjs`. Scope taps pre-filter (never see the boost). See [`web/README.md`](web/README.md). |
+| `server/` | **Online-leaderboard backend.** Node/TypeScript REST service + Postgres migrations: daily seeds, run submission with server-side recompute, daily/all-time peak boards, magic-link (passwordless) auth, display/verified profile sync, and signed token-gated survival runs (`survival-v1`). Recompute is pinned by shared fixtures in `server/test/fixtures/rng-v1.json` + `survival-v1.json`. See [`server/README.md`](server/README.md). |
 | `site/` | **Marketing landing site — wrapping the free playable game** (v1 of [`docs/specs/web.md`](docs/specs/web.md)): hand-written static HTML, no build step. `index.html` **embeds the shared [`web/`](web/) build via `<iframe>`** (one game codebase — `web/` is canonical, `site/` is the wrapper). **Minimal layout (June 2026 site feedback):** logo → embedded game (flush, the hero — iframe auto-sized via a `postMessage` height handshake, no inner scrollbar) → get the plugin (CTA — ship-ready pricing card; placeholder price/buy links) → leaderboard email-to-compete (⚠️ backend unbuilt — launch-list only); "how it works" + the pitch moved to `manual.html`. The browser build is the **complete 20-level game** (no free-tier level cap — June 2026 de-cap). **Deploy `site/` + `web/` together** (the iframe points at `../web/`). Placeholder form action + privacy page. See [`site/README.md`](site/README.md). |
 | `docs/README.md` | Docs index / table of contents. |
 | `docs/overview.md` | **The design source of truth** (Markdown): concept, game loop, scoring, difficulty, decisions. |
@@ -143,10 +142,11 @@ on top of the usual JUCE dev packages (see [`app/README.md`](app/README.md#build
 AU-format testing has verified the WebView build path; AAX still requires Pro Tools loading
 and signing/distribution validation.
 `build/` is git-ignored.
-**Tests:** `ctest --test-dir build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp`
-pins `Source/GameLogic.h` against the [golden tables](docs/specs/golden-tables.md)); the
-shared web logic is pinned by `node web/test/parity.test.mjs` (the synchrony gate). There
-is currently no CI workflow; run these checks locally before merging.
+**Tests:**
+- **C++:** `/Applications/CMake.app/Contents/bin/ctest --test-dir app/build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp` pins `Source/GameLogic.h` against the [golden tables](docs/specs/golden-tables.md) and verifies `SurvivalRun`).
+- **Web:** `node web/test/parity.test.mjs` runs the parity tests (verifying RNG sequence and survival scoring loop against fixtures).
+- **Server:** `npm test` inside the `server/` directory runs the backend vitest suite (covering auth, magic links, daily & survival recompute, and endpoints).
+There is currently no CI workflow; run all three suites locally before merging.
 
 - Keep the **DSP Core real-time-safe**: no allocations, locks, logging, or blocking calls
   on the audio thread. Move spectrum analysis and any I/O to async workers off the audio thread.
