@@ -40,6 +40,24 @@ validation outside the normal VST3/AU build loop.
 pins the JUCE-free `Source/GameLogic.h` against the [golden tables](../docs/specs/golden-tables.md) and verifies `SurvivalRun` correctness).
 ⚠️ **There is no CI yet** — run the build + tests locally before merging.
 
+### Building Installers
+
+After building the plugin, create OS-native installers:
+
+```sh
+# Windows (NSIS installer + portable ZIP; requires NSIS)
+cd build && cpack -C Release -G NSIS && cpack -C Release -G ZIP
+
+# macOS (DMG disk image; optional code-signing/notarization)
+cd packaging/macos && bash build-dmg.sh
+
+# Linux (AppImage + DEB package; requires linuxdeploy)
+cd packaging/linux && bash build-appimage.sh
+```
+
+All installers output to `build/FreqHunter_Installers/`. See [`packaging/README.md`](packaging/README.md) and
+the [installer spec](../docs/specs/installers.md) for full details (code-signing, notarization, distribution).
+
 ## The classes (as built)
 
 C++ now owns the shell, audio, and persistence; the UI/game-flow moved to the WebView

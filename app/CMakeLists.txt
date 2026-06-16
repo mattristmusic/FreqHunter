@@ -102,3 +102,7 @@ if(FREQHUNTER_BUILD_TESTS)
     target_link_libraries(FreqHunterTests PRIVATE Catch2::Catch2WithMain)
     add_test(NAME GameLogic COMMAND FreqHunterTests)
 endif()
+
+# Installer packaging configuration (Windows NSIS, macOS DMG, Linux AppImage).
+# Run installers after plugin build with: cmake --build build --target package-<platform>
+include(packaging/CMakeLists.txt)
