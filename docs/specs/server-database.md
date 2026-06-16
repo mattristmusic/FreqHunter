@@ -21,8 +21,19 @@ usernames, submit scores, and see a ranked board.
 | Layer | Role |
 | --- | --- |
 | **Client — WebView UI (JS)** | The WebView UI issues submit/fetch calls with the browser **`fetch()`** API (async, off the UI thread by nature); responses parse with `JSON.parse`. Because the same front-end runs in the [free browser build](web.md), the leaderboard client is **written once** and reused — in the plugin the WebView calls the same HTTPS endpoint directly (no native bridge needed for network I/O). Tie any pending request to view lifetime with an `AbortController` so a closed/navigated view never acts on a stale response. |
-| **API + Service** | Hosted endpoint for score submission and ranked reads. Owns username uniqueness and rate limiting. |
-| **Database** | Scores, usernames, timestamps. Ranked queries for the board. |
+| **API + Service** | Node.js / TypeScript REST service, hosted on **Railway.app** (pay-as-you-go, scales automatically). Owns username uniqueness and rate limiting. Includes the **signing endpoint** for license key generation (auth-gated, key-secured module). Handles Stripe webhooks for purchase→license issuance. |
+| **Database** | **Supabase PostgreSQL** (serverless, pay-per-request) for: scores, usernames, timestamps, accounts, magic-link tokens, ranked queries, license serials/machine bindings. Migrations in `server/migrations/`. |
+| **Signing endpoint** | Co-located with the API service as an isolated module holding the **RSA private key** (stored in Supabase secure config / Vercel KMS equivalent, never in code/env). Runs only on auth-gated routes; called by Stripe webhooks and manual activation requests. |
+
+### Infrastructure — hosted stack
+
+✅ **DECIDED (June 2026):**
+
+- **Database:** [**Supabase PostgreSQL**](https://supabase.com/) — managed Postgres with serverless scale, pay-as-you-go pricing (perfect for indie scale), automatic backups, and built-in connection pooling. Migrations already exist in `server/migrations/`.
+- **Backend hosting:** [**Railway.app**](https://railway.app/) — simple, pay-as-you-go deployment for Node.js apps. One click to deploy the backend; automatic redeploys on push. No vendor lock-in (OCI-compatible). Free tier available for prototyping.
+- **Alternative:** Vercel (also simple, generous free tier) or Fly.io (global edge, if latency matters later).
+- **Private key storage:** RSA private key lives in a **managed secret store** (Railway's built-in secrets, or Supabase's SQL secrets, or Vercel KMS — pick at deploy time). Never in the repo, never in a plain `.env` file. Readable only by the signing endpoint route.
+- **No payment processing backend needed.** **Stripe Checkout** (client-facing) + webhook verification (server-side) handle everything; we never hold card data.
 
 ## Identity
 

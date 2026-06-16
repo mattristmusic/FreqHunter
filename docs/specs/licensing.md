@@ -85,25 +85,24 @@ The one cost of native is that **we must run the signing endpoint** that issues 
 (holds the private key, validates storefront serials, binds seats). That's a small, isolated
 service — see [License issuance](#license-issuance--the-signing-endpoint).
 
-### Do we need Stripe to take payments?
+### Payment processing — Stripe
 
-**No — no direct Stripe integration is required.** Dropping IndieKey does **not** change
-this: payment is still taken by a **merchant-of-record storefront** (Paddle / FastSpring /
-Gumroad — TBD), which runs checkout *and* **remits global sales tax / VAT on our behalf**. We
-integrate with the storefront for the **sale**, and the storefront hands the buyer a
-**serial** that our signing endpoint exchanges for a key file. We never touch card data,
-write payment webhooks, or store transactions.
+✅ **DECIDED (June 2026) — Stripe for payment processing.** The signing endpoint integrates
+directly with **Stripe Checkout** for the plugin purchase flow:
 
-- **A raw Stripe integration would mean handling tax ourselves** (VAT registration,
-  per-jurisdiction rates, remittance) — avoided by using a merchant of record.
-- **Stripe may still be under the hood** of the storefront's checkout — their concern, behind
-  the MoR boundary, not ours.
-- **The [leaderboard backend](server-database.md) takes no payments and stores no
-  transactions** — it's free for everyone; entitlement lives in the key-file store, separate
-  from the account DB.
-- ❓ **Storefront: decide later.** Which merchant of record (Paddle / FastSpring / Gumroad) is
-  a launch-time call; the mechanism above is store-agnostic (it only needs the store to
-  deliver a serial we can validate).
+- **Stripe Checkout** runs the payment & VAT collection, returning a **session ID** that we
+  store mapped to the buyer's account.
+- On **payment success**, a webhook from Stripe triggers the [signing endpoint](#license-issuance--the-signing-endpoint)
+  to generate and deliver the **machine-bound key file**.
+- We **never handle card data** (PCI-DSS compliance delegated to Stripe); we handle the
+  **session ID → serial → key file** chain.
+- **Webhook signature validation** ensures the webhook comes from Stripe (using the shared
+  webhook secret); the webhook atomically marks the serial as valid and issues the key file.
+
+The [leaderboard backend](server-database.md) **takes no payments and stores no
+transactions** — it's free for everyone; entitlement lives in the key-file store, separate
+from the account DB. The signing endpoint folds into the same backend service as an
+**isolated, auth-gated, key-secured module** (see [License issuance](#license-issuance--the-signing-endpoint)).
 
 ## Entitlement model
 
