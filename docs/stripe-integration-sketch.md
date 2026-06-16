@@ -238,50 +238,74 @@ return {
 };
 ```
 
-### 5. Plugin Activation (Client-side, in the plugin)
+### 5. Plugin Activation & Verification (Client-side)
+
+**First-time activation:**
 
 The player opens the plugin, sees **Activation Panel** (off the ATTRACT screen):
 
-**Online activation** (normal case):
 ```
-┌──────────────────────────────────┐
-│  Plugin Activation Panel          │
-├──────────────────────────────────┤
-│ Email: [player@example.com]      │
-│ License Serial: [enter serial]   │
-│ [Activate]  [Offline Activation] │
-└──────────────────────────────────┘
+┌──────────────────────────────────────┐
+│  Plugin Activation Panel              │
+├──────────────────────────────────────┤
+│ Account Email: [player@example.com]  │
+│ License Serial: [enter serial ...]   │
+│ [Activate]                           │
+└──────────────────────────────────────┘
 ```
 
 1. User enters email + serial from purchase confirmation email
 2. Plugin posts to signing endpoint: `POST /licensing/activate`
    ```javascript
    {
-     email: "...",
+     account_id: "...",
      serial: "...",
-     machine_id: getLocalMachineID()  // from JUCE::OnlineUnlockStatus
+     machine_id: getLocalMachineID()
    }
    ```
-3. Signing endpoint validates the serial, generates the key file (bound to this machine)
+3. Signing endpoint validates serial, checks seat count (<3), generates machine-bound key file
 4. Plugin receives key file, applies it via `OnlineUnlockStatus::applyActivationKey(keyFile)`
-5. **`OnlineUnlockStatus` verifies the RSA signature against the embedded public key**
-6. If valid → unlocked state cached locally (OFFLINE, never asks the server again)
-7. If invalid → falls back to locked plugin (full game, pink-noise, BOOST only)
+5. **`OnlineUnlockStatus` verifies RSA signature against embedded public key** (instant, local)
+6. If valid → proceeds to verification (see below)
 
-**Offline activation** (backup, for studios with no internet on the audio machine):
+**Verification at every launch (always-online):**
+
+```javascript
+// On every app startup:
+const keyFile = loadCachedKeyFile();
+
+// 1. Verify RSA signature locally (instant)
+if (!verifySignature(keyFile, embeddedPublicKey)) {
+  showLockedPlugin();  // Tampered key
+  return;
+}
+
+// 2. Verify with server (requires internet)
+const response = await fetch('/licensing/verify', {
+  method: 'POST',
+  body: JSON.stringify({
+    account_id: keyFile.accountId,
+    machine_id: getLocalMachineID(),
+    key_hash: SHA256(keyFile)
+  })
+});
+
+const { valid, reason } = await response.json();
+
+if (valid) {
+  showFullPlugin();  // UNLOCKED: DAW insert + modes + cosmetics
+} else {
+  showLockedPlugin();  // LOCKED: pink-noise, BOOST only
+  // Show reason to user: "revoked", "seat_deactivated", "machine_mismatch", etc.
+}
 ```
-Plugin generates a REQUEST FILE:
-  {
-    email: "...",
-    serial: "...",
-    machine_id: "..."
-  }
 
-Player transfers to any connected machine, posts to signing endpoint,
-gets back a KEY FILE, transfers it back to the audio machine.
+**Network unreachable:**
+- Show error: "License verification requires internet. Please connect and try again."
+- User can click "Continue in locked mode" to use plugin in locked state temporarily
+- At next successful online check, correct state applies
 
-Plugin applies the KEY FILE locally (same verification as above).
-```
+This model eliminates the risk of leaked keys — a leaked key fails verification immediately on any machine except the one it was bound to.
 
 ## License Key File Structure (JUCE `KeyFileGeneration`)
 
@@ -312,7 +336,7 @@ EXPIRY_TIME: 0 (perpetual)
 RSA_SIGNATURE: MIIEpAIBAAKCAQEA... [base64 encoded]
 ```
 
-## Plugin State at Load
+## Plugin State at Load (Always-Online Verification)
 
 On every launch, the app shell:
 
@@ -320,22 +344,44 @@ On every launch, the app shell:
 // In GamifiedEQAudioProcessorEditor constructor:
 
 const unlockStatus = new juce.OnlineUnlockStatus();
-const isUnlocked = unlockStatus.loadStateFromFile();
+const keyFile = unlockStatus.loadStateFromFile();
 
-if (isUnlocked && unlockStatus.isOnlineActivationExpired()) {
-  // Check for revocation (opportunistic — perpetual keys never expire)
-  // For now, skip (perpetual keys have no grace period)
+// 1. Verify RSA signature locally (instant, no network needed)
+if (!keyFile || !verifySignature(keyFile, embeddedPublicKey)) {
+  showLockedPlugin();
+  return;
 }
 
-if (isUnlocked) {
+// 2. Verify with server (requires internet)
+let isValid = false;
+try {
+  const response = await fetch('/licensing/verify', {
+    method: 'POST',
+    body: JSON.stringify({
+      account_id: keyFile.accountId,
+      machine_id: getLocalMachineID(),
+      key_hash: SHA256(keyFile)
+    })
+  });
+  
+  const { valid } = await response.json();
+  isValid = valid;
+} catch (error) {
+  // Network unreachable
+  showNetworkError();
+  // User can click "Continue in locked mode" to proceed
+  // Or wait and retry verification
+  return;
+}
+
+if (isValid) {
   // LICENSED
   surface.showFullPlugin();      // DAW insert + modes + cosmetics
   audioSource.allowInsertMode(); // DAW audio source available
 } else {
-  // UNLICENSED (locked)
+  // UNLICENSED (revoked, seat deactivated, etc.)
   surface.showLockedPlugin();    // Full game, pink-noise, BOOST only
   audioSource.forceNoiseMode();  // Only pink noise available
-  showActivationPanel();         // "Activate to unlock" option
 }
 ```
 
@@ -385,12 +431,13 @@ await db.query(
 
 | Scenario | Behavior |
 | --- | --- |
-| **Signing endpoint unreachable at activation** | Show error + offer offline path; never block plugin (locked mode runs underneath). |
+| **Signing endpoint unreachable at activation** | Show error + offer retry. User must connect online to activate; if they can't, use the free browser build instead. Never fall back to unlocked plugin. |
 | **Serial not found / already consumed** | "Serial not recognized. Check your email or contact support." |
-| **Machine mismatch** (key file copied to unbound machine) | Signature fails → locked plugin; prompt to reactivate (takes a free seat). |
-| **3 seats already bound** | Show list of bound machines + option to deactivate one. |
+| **Machine mismatch** (key file copied to unbound machine) | Machine binding check fails at verification → locked plugin. User can reactivate on new machine (uses a free seat). |
+| **3 seats already bound** | Activation rejected: "Seat limit reached." Show list of bound machines + option to deactivate one from plugin settings. |
 | **Tampered key file** | RSA signature check fails → silently degrade to locked plugin. |
-| **Internet restored after offline activation** | Next opportunistic check validates seat is still active; if deactivated remotely, downgrades to locked at next load. |
+| **Verification endpoint unreachable at launch** | Show error: "License verification requires internet. Please connect and try again." User can click "Continue in locked mode" to use locked state temporarily; correct state applies at next successful check. |
+| **Serial revoked / refund issued** | Verification fails → locked plugin at next launch. User can contact support if mistaken. |
 
 ## Security Notes
 
