@@ -178,15 +178,6 @@
     border:2px solid var(--line);border-radius:8px;padding:10px 16px 16px;
     background:linear-gradient(160deg,rgba(13,10,36,.55),rgba(7,6,18,.6));
     box-shadow:0 0 42px rgba(123,92,255,.14),inset 0 0 0 1px rgba(123,92,255,.05)}
-  /* header transport bar — MUTE lives up here now (the BYPASS A/B switch moved down to be
-     the hero centred on the bottom of the scope, see .scope-transport). It traded places with
-     the readouts (LEVEL/BOOST/Q + SCORE/STREAK), which moved onto the scope (see .scope-hud).
-     Populated only while a round is live; hidden — no empty strip — when idle / game-over. */
-  .game-header{display:flex;flex-wrap:nowrap;gap:10px;align-items:center;justify-content:flex-end;
-    border-bottom:1px solid var(--line);padding:2px 4px 10px}
-  .game-header:empty{display:none}
-  .game-header .btn{flex:0 0 auto;font-size:.58rem;padding:10px 14px;letter-spacing:.05em;
-    line-height:1.4;text-shadow:0 0 8px currentColor}
   /* stat deck — sits inside the cabinet bezel, parted from the transport by a divider
      (no own card border/background; it's one face of the machine, not a separate panel) */
   .game-hud{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center;
@@ -219,11 +210,10 @@
   .banner.show{opacity:1;transform:scale(1)}
   .brow1{font-size:clamp(1rem,3.6vw,1.6rem)}
   .brow2{font-size:clamp(.55rem,1.8vw,.8rem);opacity:.85;letter-spacing:.08em}
-  /* SCOPE HUD — the readouts overlaid across the TOP of the scope: LEVEL/BOOST/Q on the
-     left, SCORE/STREAK to the right. They traded places with the transport (now in the
-     header). pointer-events stay off so guesses pass straight through; a soft top gradient
-     + text shadows keep them legible over the carrier trace. Sits above the INSERT COIN /
-     GAME OVER overlay so your level + score always read. Type scales, capped at desktop size. */
+  /* SCOPE HUD — the PRIMARY readouts overlaid across the TOP-LEFT of the scope: LEVEL /
+     SCORE / STREAK. pointer-events stay off so guesses pass straight through; a soft top
+     gradient + text shadows keep them legible over the carrier trace. Sits above the INSERT
+     COIN / GAME OVER overlay so your level + score always read. Type scales, capped at desktop. */
   .scope-hud{position:absolute;top:0;left:0;right:0;z-index:4;pointer-events:none;
     display:flex;align-items:flex-start;gap:clamp(8px,2.4vw,26px);padding:9px 12px 20px;
     background:linear-gradient(180deg,rgba(4,3,12,.78),rgba(4,3,12,0))}
@@ -234,12 +224,28 @@
     white-space:nowrap;text-shadow:0 0 8px #04030c,0 1px 3px #000}
   .scope-hud .level .val{font-size:clamp(1rem,5.2vw,2.2rem);color:var(--cyan);
     text-shadow:0 0 12px rgba(25,240,212,.6),0 1px 3px #000}
-  .scope-hud .gain .val{color:var(--amber)}
-  .scope-hud .q .val{color:var(--violet)}
   .scope-hud .score .val{color:var(--amber)}
   .scope-hud .streak .val{color:var(--magenta)}
-  .scope-hud .score{margin-left:auto}
-  .scope-hud .score,.scope-hud .streak{text-align:right}
+
+  /* SCOPE META — the SECONDARY readouts (BOOST + Q), demoted to a small cluster in the
+     BOTTOM-RIGHT corner: lower in the visual hierarchy than the top-left primaries, so the
+     smaller type follows the design-system caption tier. pointer-events off; z above the
+     transport gradient so the bypass band can't dim them. */
+  .scope-meta{position:absolute;right:0;bottom:0;z-index:6;pointer-events:none;
+    display:flex;gap:clamp(10px,2.4vw,20px);align-items:flex-end;padding:6px 14px 22px;text-align:right}
+  .scope-meta .mstat{display:flex;flex-direction:column;gap:3px}
+  .scope-meta .lab{font-family:'Press Start 2P',monospace;font-size:clamp(.34rem,1vw,.42rem);
+    color:var(--dim);letter-spacing:.04em;white-space:nowrap;text-shadow:0 0 6px #04030c}
+  .scope-meta .val{font-family:'VT323',monospace;font-size:clamp(.7rem,2.4vw,1.05rem);line-height:1;
+    white-space:nowrap;text-shadow:0 0 8px #04030c,0 1px 3px #000}
+  .scope-meta .gain .val{color:var(--amber)}
+  .scope-meta .q .val{color:var(--violet)}
+
+  /* MUTE — speaker-icon button parked top-right of the scope (populated while a round is
+     live). Click-through container; only the button itself takes clicks. */
+  .scope-mute{position:absolute;top:0;right:0;z-index:7;pointer-events:none;padding:9px 12px}
+  .scope-mute:empty{display:none}
+  .scope-mute .btn{pointer-events:auto}
   /* START / GAME-OVER prompt overlaid on the scope — click the spectrum to play
      (replaces the separate INSERT COIN button row above the scope). It's a real
      keyboard-focusable <button> covering the playfield, shown only when idle or after
@@ -261,8 +267,8 @@
   @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
     30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
 
-  /* TRANSPORT buttons — BYPASS A/B + MUTE. They live in the header bar now (.game-header),
-     no longer overlaid on the scope. */
+  /* TRANSPORT buttons — base style for BYPASS A/B (hero, bottom-centre of the scope) and
+     MUTE (speaker icon, top-right of the scope); both overlay the scope now. */
   .btn{font-family:'Press Start 2P',monospace;font-size:.62rem;letter-spacing:.04em;
     padding:16px 8px;border:2px solid var(--line);border-radius:4px;cursor:pointer;
     background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));color:var(--paper);
@@ -274,6 +280,9 @@
      MUTE state: MUTED = sound off (magenta glow). */
   .btn.bypass.on{border-color:var(--amber);color:var(--amber);box-shadow:0 0 16px rgba(255,182,39,.4)}
   .btn.mute.on{border-color:var(--magenta);color:var(--magenta);box-shadow:0 0 16px rgba(255,46,136,.4)}
+  /* MUTE icon button — compact square holding the SVG speaker cone (sound-on) / muted glyph */
+  .btn.mute.icon{padding:9px;line-height:0;border-radius:5px;display:inline-flex;align-items:center;justify-content:center}
+  .btn.mute.icon svg{display:block;width:20px;height:20px}
   /* BYPASS attention pulse — cues the A/B button when the boost is first introduced */
   @keyframes btnpulse{0%,100%{box-shadow:0 0 6px rgba(255,182,39,.35)}50%{box-shadow:0 0 24px rgba(255,182,39,.95)}}
   .btn.pulse{animation:btnpulse .5s ease-in-out 3}
@@ -360,22 +369,23 @@
 <div class="bg-grid" aria-hidden="true"></div>
 <main class="wrap" style="padding:10px 0">
   <div class="cabinet">
-      <!-- HEADER — transport bar: the MUTE control (the BYPASS A/B switch moved down to be
-           the hero centred on the bottom of the scope, see .scope-transport). Populated only
-           while a round is live; hidden (no empty strip) when idle / game-over. -->
-      <div class="game-header" id="controls"></div>
-
-      <!-- SCOPE — the readouts AND the start / game-over prompt are overlaid here -->
+      <!-- SCOPE — the readouts, transport AND the start / game-over prompt are overlaid here.
+           Both controls overlay the scope now (BYPASS hero bottom-centre, MUTE icon top-right),
+           so the old header transport bar is gone. -->
       <div class="scopewrap" id="scopeWrap">
         <canvas id="scope" width="852" height="392"></canvas>
-        <!-- READOUTS overlaid across the top of the scope (traded places with the transport):
-             LEVEL/BOOST/Q on the left, SCORE/STREAK to the right -->
+        <!-- PRIMARY READOUTS — LEVEL / SCORE / STREAK, top-left -->
         <div class="scope-hud">
           <div class="hstat level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
-          <div class="hstat gain"><span class="lab">BOOST</span><span class="val" id="hudGain">+18.0 dB</span></div>
-          <div class="hstat q"><span class="lab">Q</span><span class="val" id="hudQ">0.50</span></div>
           <div class="hstat score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
           <div class="hstat streak"><span class="lab">STREAK</span><span class="val" id="hudStreak">—</span></div>
+        </div>
+        <!-- MUTE — speaker icon, top-right (populated while a round is live) -->
+        <div class="scope-mute" id="scopeMute"></div>
+        <!-- SECONDARY READOUTS — BOOST + Q, demoted to a small cluster bottom-right -->
+        <div class="scope-meta">
+          <div class="mstat gain"><span class="lab">BOOST</span><span class="val" id="hudGain">+18.0 dB</span></div>
+          <div class="mstat q"><span class="lab">Q</span><span class="val" id="hudQ">0.50</span></div>
         </div>
         <div class="scope-overlay"><div class="banner" id="banner"></div></div>
         <!-- TRANSPORT — the BYPASS A/B switch lives down here now, a hero pill centred along
@@ -632,7 +642,7 @@ const $=id=>document.getElementById(id);
 const hudLevel=$('hudLevel'),hudGain=$('hudGain'),hudQ=$('hudQ'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
   xpFill=$('xpFill'),xpText=$('xpText'),hpFill=$('hpFill'),hpText=$('hpText'),
   banner=$('banner'),
-  controls=$('controls'),scopeTransport=$('scopeTransport'),scopeWrap=$('scopeWrap'),
+  scopeTransport=$('scopeTransport'),scopeMute=$('scopeMute'),scopeWrap=$('scopeWrap'),
   startOverlay=$('startOverlay'),
   soHead=startOverlay.querySelector('.so-head'),soSub=startOverlay.querySelector('.so-sub');
 
@@ -787,7 +797,7 @@ function gameOver(){
   // reset the RUN (volatile), keep the CLIMB (level + XP persist)
   S.health=HEALTH_MAX; S.streak=0; S.score=0;
   syncHud();
-  controls.innerHTML=''; scopeTransport.innerHTML='';   // hide the transport until the next coin
+  scopeTransport.innerHTML=''; scopeMute.innerHTML='';   // hide the transport until the next coin
   showStartOverlay('gameover');     // click the scope to play again
 }
 
@@ -805,16 +815,22 @@ function startGame(){
 
 // ---------- controls render ----------
 function renderControls(phase){
-  controls.innerHTML=''; scopeTransport.innerHTML='';
+  scopeTransport.innerHTML=''; scopeMute.innerHTML='';
   const mk=(parent,cls,fn)=>{const b=document.createElement('button');b.className='btn '+cls;b.onclick=fn;parent.appendChild(b);return b;};
-  // The transport is split now, both populated only while a round is live (they empty — and
-  // hide — on idle / game-over). The A/B BYPASS switch is the hero, centred on the bottom of
-  // the scope (.scope-transport); MUTE stays in the header bar (.game-header#controls).
-  // (No NEXT ROUND button — the SCORE beat auto-advances; click the scope to skip the dwell.)
+  // The transport is split across the scope now, both populated only while a round is live
+  // (they empty — and hide — on idle / game-over). The A/B BYPASS switch is the hero, centred
+  // on the bottom of the scope (.scope-transport); MUTE is the speaker icon top-right
+  // (.scope-mute). (No NEXT ROUND button — the SCORE beat auto-advances; click to skip.)
   bypassBtn=mk(scopeTransport,'bypass hero',()=>{ setBypass(!bypassed); updateBypassBtn(); });
-  muteBtn  =mk(controls,      'mute',       ()=>{ setMute(!muted);     updateMuteBtn();   });
+  muteBtn  =mk(scopeMute,     'mute icon',  ()=>{ setMute(!muted);     updateMuteBtn();   });
   updateBypassBtn(); updateMuteBtn();
 }
+
+// Speaker glyphs — inline SVG (crisp, offline, NOT emoji): a vector speaker cone with sound
+// waves when audible, the cone + an X when muted. Drawn in currentColor so the .on magenta
+// state tints it. (A font-glyph cone was preferred but the pixel fonts don't carry one.)
+const SPK_ON ='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 5V4L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16 8.6a5 5 0 0 1 0 6.8M18.8 6a8.6 8.6 0 0 1 0 12"/></svg>';
+const SPK_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 5V4L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
 
 // BYPASS button: "ACTIVE" while the mystery boost is IN, "BYPASSED" when A/B'd out
 function updateBypassBtn(){
@@ -822,11 +838,11 @@ function updateBypassBtn(){
   if(bypassed){ bypassBtn.classList.remove('on'); bypassBtn.textContent='BYPASSED'; }
   else        { bypassBtn.classList.add('on');    bypassBtn.textContent='ACTIVE'; }
 }
-// MUTE button: "MUTED" (highlighted) when sound is off, "MUTE" when it's on
+// MUTE button: muted speaker (magenta glow) when sound is off, speaker-with-waves when on
 function updateMuteBtn(){
   if(!muteBtn) return;
-  if(muted){ muteBtn.classList.add('on');    muteBtn.textContent='MUTED'; }
-  else     { muteBtn.classList.remove('on'); muteBtn.textContent='MUTE';  }
+  if(muted){ muteBtn.classList.add('on');    muteBtn.innerHTML=SPK_OFF; muteBtn.setAttribute('aria-label','Unmute'); muteBtn.title='Unmute'; }
+  else     { muteBtn.classList.remove('on'); muteBtn.innerHTML=SPK_ON;  muteBtn.setAttribute('aria-label','Mute');   muteBtn.title='Mute';   }
 }
 function pulseBypass(){
   if(!bypassBtn) return;
