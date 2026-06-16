@@ -70,7 +70,7 @@
     background-size:42px 42px,42px 42px,100% 100%,100% 100%;
   }
 
-  .wrap{max-width:980px;margin:0 auto;padding:0 28px}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 28px}
 
   /* ===== HERO ===== */
   header.hero{
@@ -529,6 +529,18 @@ function sfxVictory(){
 
 // ---------- frequency <-> x mapping ----------
 const cv=document.getElementById('scope'), ctx2=cv.getContext('2d');
+// Keep the canvas buffer matched to its CSS display width so the spectrum stays crisp
+// at any layout width. The buffer resets on resize but draw() repaints every frame anyway.
+function resizeCanvas(){
+  var w=cv.parentElement?cv.parentElement.clientWidth:cv.offsetWidth;
+  if(!w) return;
+  var h=Math.round(w*330/852);
+  if(cv.width===w&&cv.height===h) return;
+  cv.width=w; cv.height=h;
+}
+resizeCanvas();
+window.addEventListener('resize',resizeCanvas);
+if(window.ResizeObserver){try{new ResizeObserver(resizeCanvas).observe(cv.parentElement||cv);}catch(e){}}
 const PAD={l:8,r:8,t:64,b:26};   // big top inset: keep the trace clear of the readouts overlay
 function plotW(){return cv.width-PAD.l-PAD.r;}
 function freqToX(f){ const n=Math.log(f/FMIN_DRAW)/Math.log(FMAX_DRAW/FMIN_DRAW); return PAD.l+n*plotW(); }
