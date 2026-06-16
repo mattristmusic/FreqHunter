@@ -183,12 +183,15 @@
      Those are the per-level difficulty KNOBS, not the hidden target, so showing them tells
      the player how big/narrow the boost is this level without spoiling WHERE it is (the
      locked vague reveal still holds). */
-  .game-header{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px 26px;
+  /* one row, never wraps — the readouts stay pinned and the type scales with the screen
+     (clamp caps at the desktop sizes, shrinks down on narrow / embedded widths) */
+  .game-header{display:flex;align-items:baseline;flex-wrap:nowrap;gap:clamp(8px,2.4vw,26px);
     border-bottom:1px solid var(--line);padding:2px 4px 12px}
-  .game-header .hstat{display:flex;flex-direction:column;gap:6px}
-  .game-header .lab{font-family:'Press Start 2P',monospace;font-size:.5rem;color:var(--dim);letter-spacing:.08em}
-  .game-header .val{font-family:'VT323',monospace;font-size:1.7rem;line-height:1}
-  .game-header .level .val{font-size:2.2rem;color:var(--cyan);text-shadow:0 0 12px rgba(25,240,212,.5)}
+  .game-header .hstat{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .game-header .lab{font-family:'Press Start 2P',monospace;font-size:clamp(.4rem,1.3vw,.5rem);
+    color:var(--dim);letter-spacing:.05em;white-space:nowrap}
+  .game-header .val{font-family:'VT323',monospace;font-size:clamp(.78rem,3.9vw,1.7rem);line-height:1;white-space:nowrap}
+  .game-header .level .val{font-size:clamp(1rem,5.2vw,2.2rem);color:var(--cyan);text-shadow:0 0 12px rgba(25,240,212,.5)}
   .game-header .gain .val{color:var(--amber)}
   .game-header .q .val{color:var(--violet)}
   .game-header .score .val{color:var(--amber)}
