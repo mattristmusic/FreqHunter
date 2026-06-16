@@ -353,7 +353,7 @@
 
       <!-- SCOPE — the readouts AND the start / game-over prompt are overlaid here -->
       <div class="scopewrap" id="scopeWrap">
-        <canvas id="scope" width="852" height="330"></canvas>
+        <canvas id="scope" width="852" height="426"></canvas>
         <!-- READOUTS overlaid across the top of the scope (traded places with the transport):
              LEVEL/BOOST/Q on the left, SCORE/STREAK to the right -->
         <div class="scope-hud">
@@ -534,7 +534,7 @@ const cv=document.getElementById('scope'), ctx2=cv.getContext('2d');
 function resizeCanvas(){
   var w=cv.parentElement?cv.parentElement.clientWidth:cv.offsetWidth;
   if(!w) return;
-  var h=Math.round(w*330/852);
+  var h=Math.round(w*0.5);
   if(cv.width===w&&cv.height===h) return;
   cv.width=w; cv.height=h;
 }
