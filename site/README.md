@@ -19,7 +19,7 @@ email-to-compete → buy the plugin**, not signups alone.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The landing page — **minimal layout (June 2026 site feedback):** a stripped-back hero (logo + tagline only), then the **embedded `web/` build** flush right below (an `<iframe>` to `../web/`, auto-sized to its content height so there's **no inner scrollbar**), then the **Leaderboard** email-to-compete capture (⚠️ backend not built — launch-list only), then the **Get the plugin** conversion section. The old hero lede + PLAY FREE/GET THE PLUGIN buttons and the "How it works"/"The pitch" sections were removed from here — the latter two moved to `manual.html`. Fully static. |
+| `index.html` | The landing page — **minimal layout (June 2026 site feedback):** a stripped-back hero (logo + tagline only), then the **embedded `web/` build** flush right below (an `<iframe>` to `../web/`, auto-sized to its content height so there's **no inner scrollbar**), then the **Get the plugin** conversion section (CTA — a ship-ready pricing card), then the **Leaderboard** email-to-compete capture (⚠️ backend not built — launch-list only). The old hero lede + PLAY FREE/GET THE PLUGIN buttons and the "How it works"/"The pitch" sections were removed from here — the latter two moved to `manual.html`. Fully static. |
 | `manual.html` | The **user manual / how-to-play** page (relocated off the home page): the four-beat **HIDE / LISTEN / GUESS / SCORE** loop, octave-distance scoring + the streak/health rules, and **The Pitch** (why ear-training as a game). Links back to the game. Same inline-CSS arcade styling, no build step. |
 | `privacy.html` | Privacy policy (required — the email capture is personal data; the free game itself runs client-side and sends nothing). Contains marked TODO sections for the list provider and future telemetry/leaderboard. |
 
@@ -62,9 +62,17 @@ anything. The only external dependency is Google Fonts.
   section) posts to `https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME`.
   Pick a hosted provider (Buttondown/Mailchimp-class per the spec), replace the form
   action, and fill in the provider TODO in `privacy.html`.
-- **Plugin buy link** — the *Get the plugin* CTA currently routes to the email capture
-  ("notify me at launch") because the plugin isn't purchasable yet. At launch, point it
-  at the real store/checkout, and set the price (the `Price: TBD` line).
+- **Plugin buy link + price** — the *Get the plugin* CTA is a **ship-ready pricing card**
+  (one-time price, a Buy + a 14-day free-trial button, format badges, trust signals) with
+  **collapsible product-detail sections** below it (native `<details>`: *System Requirements*,
+  *Authorization*, *Demo & Trial*) — modelled on real plugin storefronts (Kazrog, oeksound). But
+  the plugin isn't purchasable yet: the **price (`£35`) is a representative placeholder** shown in
+  GBP (price + currency are illustrative — the storefront localises; pricing is open —
+  [monetization Q10](../docs/specs/monetization.md#open-business-model-questions)), and **both
+  buttons route to the email capture** (`#compete`) until a storefront + trial issuance exist.
+  There's deliberately **no fabricated star-rating** (a commented hook marks where a real one
+  goes post-launch). At launch, point Buy at the real store/checkout and Trial at the trial
+  download/activation ([licensing](../docs/specs/licensing.md)), and set the real price.
 - **Contact email** — `hello@example.com` appears in the `index.html` footer and in
   `privacy.html`; replace with the real address.
 - **Social links** — none yet; placeholder comments mark the spot in the `index.html`
@@ -75,6 +83,7 @@ anything. The only external dependency is Google Fonts.
 The landing page is on the **launch layout** (per the web spec), trimmed to a **minimal layout
 (June 2026 site feedback):** the **game itself is the hero** — it sits flush right under the
 logo, so the explicit **▶ PLAY FREE** button is gone (you're already looking at it). The order
-is **logo → game → leaderboard (email-to-compete) → get the plugin**; the single email capture
-serves both the launch list and the (future, unbuilt) email-gated leaderboard. The pre-release
-"mailing-list signup only" phase was retired when the free build was embedded.
+is **logo → game → get the plugin (CTA) → leaderboard (email-to-compete)** (June 2026 reorder:
+lead with the conversion offer, then the community hook); the single email capture serves both the
+launch list and the (future, unbuilt) email-gated leaderboard. The pre-release "mailing-list signup
+only" phase was retired when the free build was embedded.

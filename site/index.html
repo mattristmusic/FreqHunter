@@ -237,12 +237,71 @@
   .cta .fine{font-size:.72rem;color:var(--dim);margin:14px 0 0}
 
   /* ===== GET THE PLUGIN (conversion) ===== */
-  .price{
-    font-family:'VT323',monospace;font-size:1.4rem;color:var(--amber);margin:8px 0 22px;
-  }
-  .price b{color:var(--green)}
   #get-the-plugin.flash{animation:secflash 1.4s ease-out 2}
   @keyframes secflash{0%,100%{box-shadow:none}40%{box-shadow:inset 0 0 0 2px var(--green),0 0 40px rgba(57,255,20,.3)}}
+
+  /* The offer — a ship-ready pricing card (Buy + free trial), grounded in the LOCKED
+     one-time-purchase model (monetization.md / licensing.md): DAW insert + modes + cosmetics,
+     3 seats, offline key files. The dollar figure is a representative placeholder (Q10). */
+  .pricing{
+    margin-top:30px;max-width:560px;
+    border:2px solid var(--cyan);border-radius:6px;padding:28px 26px;
+    background:linear-gradient(160deg,rgba(13,10,36,.96),rgba(7,6,18,.96));
+    box-shadow:0 0 36px rgba(25,240,212,.18),inset 0 0 70px rgba(123,92,255,.08);
+  }
+  .pricing .tag{
+    font-family:'Press Start 2P',monospace;font-size:.7rem;line-height:1.6;
+    color:var(--magenta);text-shadow:0 0 10px rgba(255,46,136,.5);
+    display:block;margin-bottom:18px;
+  }
+  .price-now{display:flex;align-items:center;gap:14px;margin-bottom:4px}
+  .price-now .amt{
+    font-family:'Press Start 2P',monospace;font-size:2.5rem;line-height:1;
+    color:var(--green);text-shadow:0 0 22px rgba(57,255,20,.5);
+  }
+  .price-now .terms{font-family:'VT323',monospace;font-size:1.25rem;line-height:1.15;color:var(--dim)}
+  .includes{list-style:none;margin:20px 0 22px;display:grid;gap:9px}
+  .includes li{position:relative;padding-left:28px;font-size:.96rem;color:var(--paper)}
+  .includes li::before{
+    content:"\2713";position:absolute;left:0;top:0;color:var(--green);font-weight:700;
+    text-shadow:0 0 10px rgba(57,255,20,.5);
+  }
+  .includes strong{color:var(--green)}
+  .buy-row{display:flex;gap:12px;flex-wrap:wrap}
+  .bigbtn.ghost{
+    color:var(--cyan);background:transparent;border:2px solid var(--cyan);
+    box-shadow:0 0 16px rgba(25,240,212,.15);
+  }
+  .bigbtn.ghost:hover,.bigbtn.ghost:focus-visible{
+    transform:translateY(-2px);box-shadow:0 0 30px rgba(25,240,212,.45);outline:none;
+  }
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .badge{
+    font-family:'Space Mono',monospace;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:5px 10px;
+  }
+  .reassure{font-size:.76rem;color:var(--dim);margin:16px 0 0;line-height:1.6}
+  /* Plain trial reassurance under the buttons (oeksound-style "includes a trial" line). */
+  .trial-note{font-family:'VT323',monospace;font-size:1.2rem;color:var(--paper);margin:14px 0 0}
+  .trial-note strong{color:var(--green)}
+  /* Product-detail accordions (Kazrog-style: System Requirements / Authorization / Demo),
+     native <details> so they work with no JS and over file://. */
+  .specs{max-width:560px;margin:24px 0 0;border-top:1px solid var(--line)}
+  .specs details{border-bottom:1px solid var(--line)}
+  .specs summary{
+    list-style:none;cursor:pointer;padding:15px 2px;
+    font-family:'Press Start 2P',monospace;font-size:.68rem;color:var(--cyan);
+    display:flex;justify-content:space-between;align-items:center;gap:14px;
+  }
+  .specs summary::-webkit-details-marker{display:none}
+  .specs summary::after{content:"+";color:var(--magenta);font-family:'VT323',monospace;font-size:1.7rem;line-height:1}
+  .specs details[open] summary::after{content:"\2013"}
+  .specs summary:hover,.specs summary:focus-visible{color:var(--paper);outline:none}
+  .specs .body{padding:0 2px 18px;color:var(--dim);font-size:.92rem;line-height:1.6}
+  .specs .body strong{color:var(--paper)}
+  .specs .body ul{list-style:none;display:grid;gap:7px;margin-top:4px}
+  .specs .body li{padding-left:18px;position:relative}
+  .specs .body li::before{content:"\25B8";position:absolute;left:0;color:var(--cyan)}
 
   /* footer */
   footer{padding:50px 0;text-align:center;border-top:1px solid var(--line)}
@@ -296,7 +355,108 @@
   </div>
 </section>
 
-<!-- ===== 01 / LEADERBOARD — read-only board view + email-to-compete capture =====
+<!-- ===== 01 / GET THE PLUGIN — the conversion section (CTA) =====
+     Moved ABOVE the leaderboard (site reorder, June 2026): lead with the conversion offer, then
+     the community/leaderboard hook below it. This presents the paid plugin AS IF it were on sale
+     today — a real pricing card with Buy + free-trial actions, format badges, and trust signals,
+     all grounded in the LOCKED model (one-time purchase; DAW insert + modes + cosmetics; 3 seats;
+     offline RSA key files; merchant-of-record checkout — see monetization.md + licensing.md).
+
+     ⚠️ NOT actually purchasable yet — placeholders to swap at commercial launch:
+       • PRICE (£35) is a representative figure, pending the open pricing decision
+         (monetization.md Q10 — distribution channel & price). Currency is illustrative too — the
+         merchant-of-record storefront localises per visitor. Set the real number at launch.
+       • The BUY / TRIAL buttons route to the launch-list email capture (#compete, directly below)
+         until a real storefront exists (licensing.md: Paddle / FastSpring / Gumroad TBD) and the
+         signing endpoint can issue trial keys. Point them at the real checkout + trial activation
+         at launch. The button copy is intentionally ship-ready; the wiring is the placeholder. -->
+<section id="get-the-plugin" aria-labelledby="h-plugin">
+  <div class="wrap">
+    <span class="sec-num">01 / GET THE PLUGIN</span>
+    <h2 id="h-plugin">Take the Hunt Into Your DAW</h2>
+    <p>You've just played the whole game free, right here in the browser. The <strong>plugin</strong> turns that same hunt loose on the one thing a web page can't touch — <em>your own mixes</em>. Drop it on a track, chase the mud and harshness in real session audio, and go further than BOOST ever could.</p>
+
+    <div class="grid two">
+      <div class="card"><h4>YOUR OWN AUDIO</h4><ul>
+        <li>Insert on any track — VST3 / AU / AUv3 / CLAP</li>
+        <li>Hunt boxiness, mud &amp; harshness in real mixes</li>
+        <li>Or flip to the built-in noise bed for clean reps</li>
+      </ul></div>
+      <div class="card"><h4>MORE WAYS TO HUNT</h4><ul>
+        <li><strong>CUT</strong> — hunt a notch instead of a boost</li>
+        <li>Shelves, pass filters &amp; the COMBO match-the-curve boss</li>
+        <li>Scope &amp; HUD skins to make the cabinet yours</li>
+      </ul></div>
+    </div>
+
+    <!-- The offer + the action. Buttons look ship-ready; pre-launch they route to the #compete
+         launch-list (see the section comment above for the swap-at-launch checklist).
+         TODO(social proof): no rating/review count here yet — it would be fabricated for an
+         unreleased product. Wire a real rating (e.g. ★ + count) beside the title at launch. -->
+    <div class="pricing">
+      <span class="tag">▶ FREQ HUNTER — THE PLUGIN</span>
+      <div class="price-now">
+        <span class="amt">£35</span>
+        <span class="terms">one-time<br>no subscription</span>
+      </div>
+      <ul class="includes">
+        <li>Hunt <strong>your own audio</strong> as a DAW insert</li>
+        <li>Every mode — <strong>CUT</strong>, shelves, passes &amp; COMBO</li>
+        <li>Scope &amp; HUD cosmetics</li>
+        <li>Your XP &amp; levels follow you across every instance</li>
+        <li>3 machines per licence &middot; activates offline</li>
+      </ul>
+      <div class="buy-row">
+        <a class="bigbtn play" href="#compete" data-cta="buy">▶ Buy Now — £35</a>
+        <a class="bigbtn ghost" href="#compete" data-cta="trial">Try free for 14 days</a>
+      </div>
+      <p class="trial-note">Includes a <strong>fully featured 14-day trial</strong> — the whole plugin, no card needed.</p>
+      <div class="badges">
+        <span class="badge">VST3</span><span class="badge">AU</span>
+        <span class="badge">AUv3</span><span class="badge">CLAP</span>
+        <span class="badge">Standalone</span>
+        <span class="badge">macOS</span><span class="badge">Windows</span>
+      </div>
+      <p class="reassure">Secure checkout, tax included &middot; the free browser game stays free forever.</p>
+    </div>
+
+    <!-- Product-detail accordions (Kazrog-style), grounded in the specs: System Requirements
+         (app.md formats/platforms), Authorization (licensing.md — offline RSA key, 3 seats),
+         and Demo & Trial (licensing.md entitlement states). Collapsed by default; native
+         <details>, no JS. ⚠️ Exact min-OS versions are placeholders — pin at launch. -->
+    <div class="specs">
+      <details>
+        <summary>System Requirements</summary>
+        <div class="body"><ul>
+          <li><strong>Formats:</strong> VST3, AU, AUv3, CLAP &amp; Standalone</li>
+          <li><strong>macOS:</strong> Universal (Apple Silicon + Intel) <span class="dim">— min version TBD</span></li>
+          <li><strong>Windows:</strong> 64-bit <span class="dim">— min version TBD</span></li>
+          <li>Runs in any modern 64-bit DAW; no internet needed after activation</li>
+        </ul></div>
+      </details>
+      <details>
+        <summary>Authorization</summary>
+        <div class="body"><ul>
+          <li><strong>One-time purchase</strong>, perpetual licence — no subscription</li>
+          <li>Unlocked by a signed key file, <strong>verified offline</strong> — no per-launch server check</li>
+          <li><strong>3 machines</strong> per licence, with self-service seat moves</li>
+          <li>Online <em>or</em> offline (file-exchange) activation for studio machines</li>
+        </ul></div>
+      </details>
+      <details>
+        <summary>Demo &amp; Trial</summary>
+        <div class="body"><ul>
+          <li><strong>Free demo:</strong> the full 20-level game on the pink-noise bed, BOOST only — same as the browser build (your own audio, extra modes &amp; cosmetics stay locked)</li>
+          <li><strong>14-day trial:</strong> unlocks the whole plugin — DAW insert, every mode &amp; cosmetics</li>
+          <li>On expiry it falls back to the demo — <strong>never a hard wall, never a crash</strong></li>
+        </ul></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 02 / LEADERBOARD — read-only board view + email-to-compete capture =====
+     (Now BELOW the Get-the-plugin CTA — site reorder, June 2026: CTA first, community hook second.)
      ⚠️ BACKEND NOT BUILT. There is NO leaderboard service yet: docs/specs/server-database.md
      is a post-pitch milestone and is unimplemented. This section embeds the read-only board
      view (the shared web/leaderboard.html client) in PREVIEW mode — it shows clearly-labelled
@@ -312,8 +472,11 @@
      TODO(mailing list): the form posts to a PLACEHOLDER action (.../REPLACE-ME). Pick a
        provider (Buttondown / Mailchimp-class), set the real action, and document it in
        privacy.html. -->
-<section id="compete" aria-label="Leaderboard">
+<section id="compete" aria-labelledby="h-board">
   <div class="wrap">
+    <span class="sec-num">02 / LEADERBOARD</span>
+    <h2 id="h-board">Climb the Board</h2>
+    <p>Anonymous play stays open forever — but drop your email to be <strong>first on the board when it opens</strong>, and you'll get the launch link the day the plugin ships. One email, one list, no newsletter-of-the-week.</p>
     <!-- Read-only board view = the shared web/ leaderboard client, embedded like the game
          (one codebase; web/ is canonical). Flush-fit via the same fh:height handshake at the
          foot of this file. PREVIEW (sample data) until the backend exists — point it at the
@@ -323,7 +486,6 @@
               title="FreqHunter — daily &amp; all-time leaderboard (preview)"
               loading="lazy"></iframe>
     </div>
-    <p>Anonymous play stays open forever — but drop your email to be <strong>first on the board when it opens</strong>, and you'll get the launch link the day the plugin ships. One email, one list, no newsletter-of-the-week.</p>
     <div class="cta">
       <span class="cta-lab">▶ EMAIL TO COMPETE</span>
       <p>Join the (upcoming) free leaderboard and get exactly one launch email. That's it.</p>
@@ -343,34 +505,6 @@
       </form>
       <p class="fine">No spam. Unsubscribe anytime — it deletes you from the list. <a href="privacy.html">Privacy</a>.</p>
     </div>
-  </div>
-</section>
-
-<!-- ===== 01 / GET THE PLUGIN — the conversion section ===== -->
-<section id="get-the-plugin" aria-labelledby="h-plugin">
-  <div class="wrap">
-    <span class="sec-num">01 / GET THE PLUGIN</span>
-    <h2 id="h-plugin">Take It Into Your DAW</h2>
-    <p>The whole game's already free in your browser. The <strong>plugin</strong> adds the one thing a web page can't: it hunts frequencies in <em>your own mixes</em>, as an insert on the tracks you're actually working on — plus extra modes and cosmetics.</p>
-    <div class="grid two">
-      <div class="card"><h4>YOUR OWN AUDIO</h4><ul>
-        <li>Drop it on any track as a VST3 / AU / AUv3 / CLAP insert</li>
-        <li>Hunt boxiness, harshness, mud on real session audio</li>
-        <li>Or flip to the built-in noise bed for clean, repeatable reps</li>
-      </ul></div>
-      <div class="card"><h4>MORE MODES &amp; EXTRAS</h4><ul>
-        <li>Extra modes: <strong>CUT</strong> (hunt a notch), shelves, pass filters, COMBO</li>
-        <li>Scope &amp; HUD cosmetics to make the cabinet yours</li>
-        <li>Progression that follows you across every instance</li>
-      </ul></div>
-    </div>
-    <p class="price">Price: <b>TBD</b> — one-time purchase, no subscription. <span class="dim">(set before launch)</span></p>
-    <!--
-      PLACEHOLDER buy CTA — the plugin isn't purchasable yet. Pre-launch it routes to the
-      single email capture (#compete), which doubles as the launch list. At launch, swap
-      this for the real store/checkout link.
-    -->
-    <a class="bigbtn play" href="#compete">▶ Notify Me at Launch</a>
   </div>
 </section>
 
