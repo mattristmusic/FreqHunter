@@ -47,8 +47,8 @@ change (and an `rngVersion`/`rulesetVersion` bump).
 
 ## Note on the plugin
 
-The plugin ([`app/`](../app/)) bundles `web/index.html` and shows it in its WebView. The
-game currently runs its **own Web Audio** carrier, so in the plugin it does not yet route
-through the C++ DSP — re-integrating it (wire the game's audio to the processor via the
-editor's dormant `fhControl`/`fhSpectrum` bridge) is follow-up. The browser build is the
-verified, canonical surface today.
+The plugin ([`app/`](../app/)) bundles `web/index.html` and shows it in its WebView. In the
+browser, this file uses the Web Audio transport; in the plugin, `PluginBridgeTransport`
+uses JUCE's `window.__JUCE__` bridge (`fhControl` / `fhSpectrum`) so the C++ processor owns
+the carrier/DSP and the WebView owns the HUD, scope, SFX, and game flow. This WebView path
+has built and passed AU-format testing; VST3 and AAX still need their own host validation.

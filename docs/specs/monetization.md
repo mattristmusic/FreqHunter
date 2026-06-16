@@ -43,7 +43,7 @@
   - **Email-gated leaderboard.** Submitting to / appearing on the [free
     leaderboard](server-database.md) needs a **lightweight email signup** — which is also the
     launch/marketing list. Play anonymously for free; give an email to compete.
-- **Paid plugin = the product (one-time purchase).** The downloadable **VST3/AU/AUv3/CLAP
+- **Paid plugin = the product (one-time purchase).** The downloadable **VST3/AU/AAX/AUv3/CLAP
   plugin** is the paid SKU. The 20-level game itself is already free in the browser; a single
   one-time purchase adds **capability + content + identity**:
   - the **DAW insert source** — hunt frequencies in *your own* mixes, the headline capability
@@ -151,7 +151,7 @@ are **never v1** (v1 ships the game, not a store).
    email to compete). It is the real, full trainer, not a time-limited demo. (See
    [web spec](web.md) — the site now *hosts the playable free game*, not just marketing.)
 2. **Paid plugin — one-time purchase (the product & revenue).** The downloadable
-   VST3/AU/AUv3/CLAP plugin is the paid SKU. The 20-level game is already free in the browser;
+   VST3/AU/AAX/AUv3/CLAP plugin is the paid SKU. The 20-level game is already free in the browser;
    a **single one-time purchase** adds, bundled:
    - the **DAW insert source** — the player's own audio through the same hunt
      ([audio source](dsp.md#audio-source--locked)), the capability the browser can't offer (the

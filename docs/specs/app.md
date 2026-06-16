@@ -9,34 +9,35 @@ WebView renders the game UI from the **same HTML/Canvas/JS front-end as the free
 
 > Status: **partly built.** The plugin tree is [`app/`](../../app/) and the shared WebView
 > UI is [`web/`](../../web/); the editor hosts the WebView running the `web/` front-end
-> (first cut, pending the first real plugin build). Conceptual names below
+> (built and verified in AU-format testing). Conceptual names below
 > (`PluginProcessor`, `PluginEditor`) are the spec roles; the real C++ classes are
 > `GamifiedEQAudioProcessor` / `GamifiedEQAudioProcessorEditor`.
 
 ## Plugin formats
 
-Ships as **VST3 / AU / AUv3 / CLAP**. A single C++ stack.
+Ships as **VST3 / AU / AAX / AUv3 / CLAP**. A single C++ stack.
 
 > ✅ **Format coverage — clean under the WebView stack.** **JUCE owns every plugin
 > wrapper**, and the UI layer is an **OS-native WebView** (WKWebView on macOS, WebView2
 > on Windows) embedded in the JUCE editor — it renders HTML and contributes nothing to
 > plugin-format support, so there is no third-party format-coverage gap to verify. All
-> four formats are exactly as well-supported as JUCE supports them.
+> formats are exactly as well-supported as JUCE supports them. AAX additionally needs the
+> Pro Tools signing/distribution path before public release.
 
 **Format tiers (defined):**
 
 - **Tier-1 (well-tested, launch-blocking):** **VST3** (macOS + Windows) and **AU**
   (macOS). These cover the overwhelming majority of target DAWs and are the formats the
   [host matrix](#platform-specific-details) smoke-tests every release.
+- **Tier-1.5 (Pro Tools lane):** **AAX** (macOS + Windows). It ships from the same JUCE/C++
+  codebase and is configured in CMake, but release is gated by Pro Tools smoke testing,
+  AAX signing, and installer/distribution validation.
 - **Tier-2 (shipped, best-effort):** **AUv3** (sandboxed — see the persistence-path
   constraint in [platform-specific details](#platform-specific-details)) and **CLAP**.
   A tier-2 bug never blocks a release of tier-1.
-- **Who provides what:** all four wrappers come from **JUCE** (CLAP via the
+- **Who provides what:** the JUCE-supported wrappers come from **JUCE** (CLAP via the
   `clap-juce-extensions` shim); the **WebView only renders the UI** inside the JUCE
   editor and contributes no plugin-format support.
-- **Not shipped:** **AAX** is not in the format list, which means **no Pro Tools** —
-  an accepted gap for v1 (AAX requires an Avid signing relationship); revisit if demand
-  shows up post-launch.
 
 `TODO:` (pre-release) verify per-OS-version quirks in the host matrix — notably AUv3
 sandbox behavior on older macOS — and record findings in
@@ -55,7 +56,7 @@ browser and inside the plugin.
 
 | Layer | Owns | Notes |
 | --- | --- | --- |
-| **JUCE — Plugin Host Shell** | VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle | Owns the window and the audio. Existing `PluginProcessor` DSP lives here. Hosts the WebView via `juce::WebBrowserComponent`. |
+| **JUCE — Plugin Host Shell** | VST3/AU/AAX/AUv3/CLAP wrapper, parameter tree, DAW lifecycle | Owns the window and the audio. Existing `PluginProcessor` DSP lives here. Hosts the WebView via `juce::WebBrowserComponent`. |
 | **DSP Core (C++)** | Peaking EQ filter, target RNG, level→(Q,gain) mapping | Real-time-safe, UI-decoupled, portable. See [DSP spec](dsp.md). |
 | **WebView — Game UI** | Spectrum scope, HUD, arcade feedback | HTML5 `<canvas>` + JS, rendered by the OS WebView (WKWebView / WebView2). The **same front-end as the [browser build](web.md)**; assets bundled and served from a local origin (offline). |
 | **Game State (JS)** | XP, level, streak, thresholds | Plain JS state object, serialized to JSON for save/restore. The C++ shell owns the file I/O ([persistence](#persistence--progression--locked)). |
@@ -359,7 +360,8 @@ activation flow, and storage — is owned by the [licensing spec](licensing.md).
 
 - **macOS:** sign with a **Developer ID certificate**, **hardened runtime**, and
   **notarize** every distributed build (unsigned audio plugins are effectively
-  undistributable on modern macOS). Ship universal binaries (arm64 + x86_64).
+  undistributable on modern macOS). Ship universal binaries (arm64 + x86_64). AAX
+  additionally needs the Avid/PACE signing path before Pro Tools distribution.
 - **Windows:** **Authenticode-sign** the binaries and installer — budget for an **OV/EV
   certificate** early, since unsigned installers hit SmartScreen walls that kill
   conversions on a free product. Distribution = signed installer (below). **WebView2
@@ -374,9 +376,9 @@ activation flow, and storage — is owned by the [licensing spec](licensing.md).
   has offline grace), neither of which gates play.
 - **DAW compatibility matrix (tier-1 targets):** **Reaper, Ableton Live, Logic Pro,
   Cubase, FL Studio, Studio One** — smoke-tested per release (the *how* is the
-  [testing spec](testing.md#plugin-validation--host-matrix)). **Pro Tools is excluded**
-  (no AAX — see [plugin formats](#plugin-formats)). GarageBand rides on the AU work.
-  Record per-host quirks here as they're found.
+  [testing spec](testing.md#plugin-validation--host-matrix)). **Pro Tools** rides on the
+  AAX lane and must get its own smoke pass before an AAX build is advertised. GarageBand
+  rides on the AU work. Record per-host quirks here as they're found.
 - **Sandbox restrictions:** **AUv3** runs sandboxed — file access is container-scoped, so
   the [global profile path](#profile-schema-defined--v1-field-set) must fall back to an
   app-group container there (progression may not be shared with non-sandboxed formats on

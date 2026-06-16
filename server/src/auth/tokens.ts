@@ -73,3 +73,43 @@ export function verifyToken(
 
   return payload.sub;
 }
+
+//==============================================================================
+// Generic signed payloads — for self-contained tokens that carry more than an
+// account id (the survival run-start token: seed + startProfile + jti + exp).
+// Same envelope as the bearer tokens (base64url(json).base64url(hmac)), but the
+// caller owns the payload shape and any expiry/single-use checks.
+
+/** Sign an arbitrary JSON-serialisable payload. */
+export function signPayload(secret: string, payload: unknown): string {
+  const payloadB64 = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return `${payloadB64}.${sign(secret, payloadB64)}`;
+}
+
+/**
+ * Verify the signature and return the parsed payload, or null if the signature
+ * is invalid or the token is malformed. Expiry / single-use are the caller's
+ * responsibility (the payload shape is caller-defined).
+ */
+export function verifyPayload<T = unknown>(secret: string, token: string): T | null {
+  const dot = token.indexOf('.');
+  if (dot < 0) return null;
+  const payloadB64 = token.slice(0, dot);
+  const sigB64 = token.slice(dot + 1);
+
+  const expectedSig = Buffer.from(sign(secret, payloadB64), 'base64url');
+  let actualSig: Buffer;
+  try {
+    actualSig = Buffer.from(sigB64, 'base64url');
+  } catch {
+    return null;
+  }
+  if (actualSig.length !== expectedSig.length || !timingSafeEqual(actualSig, expectedSig)) {
+    return null;
+  }
+  try {
+    return JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as T;
+  } catch {
+    return null;
+  }
+}

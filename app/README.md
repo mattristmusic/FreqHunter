@@ -9,17 +9,14 @@
 > bundled as binary data and served from a local origin (offline). The JUCE-native
 > `SpectrumComponent`/`XPManager` UI was removed.
 >
-> ⚠️ **The WebView swap is a first cut, not yet verified by a real plugin build** (needs
-> JUCE + WebKitGTK/WebView2; can't compile in this environment — the first build is the
-> first compile). A **JUCE 8 audit** ([`JUCE8_AUDIT.md`](JUCE8_AUDIT.md), June 2026)
-> cross-checked the C++ against the JUCE 8.0.6 source: the C++↔JS bridge **and** the DSP
-> coefficient math are correct against 8.0.6, but the audit flags open build-config and doc
-> todos (Windows `NEEDS_WEBVIEW2`, Linux WebKitGTK deps, WebView2 user-data folder, the JUCE
-> pin trailing latest, and the dormant bridge). See it before treating this tree as done.
+> ✅ **The WebView swap has built and passed AU-format testing.** The plugin now uses JUCE
+> 8.0.13 and the shared WebView front-end as the tested UI path. VST3 and AAX still need
+> their own host-format validation before release, and AAX also requires the usual Pro Tools
+> signing/distribution path.
 
 ## Building
 
-CMake ≥ 3.22 + a C++17 toolchain. The first configure fetches JUCE (8.0.6) from GitHub, so
+CMake ≥ 3.22 + a C++17 toolchain. The first configure fetches JUCE (8.0.13) from GitHub, so
 it needs network:
 
 ```sh
@@ -28,20 +25,21 @@ cmake --build build
 ```
 
 Artifacts land in `build/FreqHunter_artefacts/Release/` — **VST3** (all platforms),
-**AU** (macOS), and a **Standalone** app for hostless play-testing. On Linux install the
+**AU** (macOS), **AAX** (macOS/Windows), and a **Standalone** app for hostless play-testing.
+On Linux install the
 usual JUCE deps first, **including WebKitGTK/GTK3** (required by `JUCE_WEB_BROWSER=1`):
 `libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev
 libfreetype6-dev libfontconfig1-dev libwebkit2gtk-4.1-dev libgtk-3-dev`. On **Windows** the
-native-integration WebView needs WebView2 — see [`JUCE8_AUDIT.md`](JUCE8_AUDIT.md) (the
-`NEEDS_WEBVIEW2` todo). ⚠️ **Not yet compiled** — this tree has never been built; the API
-usage is verified against the JUCE 8.0.6 source ([audit](JUCE8_AUDIT.md)) but the first real
-build is still pending.
+native-integration WebView uses WebView2 (`NEEDS_WEBVIEW2 TRUE` +
+`JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1` are configured in CMakeLists.txt; a writable
+user-data folder is set in PluginEditor.cpp). **AAX builds are configured via JUCE's
+bundled AAX SDK**, but Pro Tools loading/distribution still requires AAX signing and
+validation outside the normal VST3/AU build loop.
 
 **Tests:** `ctest --test-dir build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp`
 pins the JUCE-free `Source/GameLogic.h` against the
 [golden tables](../docs/specs/golden-tables.md)). ⚠️ **There is no CI yet** — run the build +
-`ctest` locally before merging. Standing up `.github/workflows/build.yml` (which would be the
-plugin's first real compile) is an open todo in the [audit](JUCE8_AUDIT.md).
+`ctest` locally before merging.
 
 ## The classes (as built)
 
@@ -111,28 +109,21 @@ What the spec contract requires and where this tree stands:
   mono mix; the editor windows + FFTs it off the audio thread (`juce::dsp::FFT`, 4096) and
   pushes log-binned dB frames to the WebView scope ([dsp → spectrum analysis](../docs/specs/dsp.md#spectrum-analysis--ui)).
   The synthetic-bell stand-in is gone with the WebView swap.
-- ✅ **WebView UI** — the editor hosts the shared `web/` front-end (first cut). See
-  [How the UI works now](#how-the-ui-works-now).
+- ✅ **WebView UI** — the editor hosts the shared `web/` front-end and this path has built
+  and passed AU-format testing. See [How the UI works now](#how-the-ui-works-now).
+- ⬜ **AAX validation** — the CMake target is enabled, but Pro Tools loading, AAX signing,
+  and installer/distribution checks are still release gates.
 - ⬜ **Difficulty interpolation curve** still linear (Q and gain); the spec leaves
   linear-vs-eased open.
 
 ## Known rough edges (open)
 
-- **The WebView UI is the standalone browser game (Web Audio), not yet wired to the DSP.**
-  The editor bundles + serves [`web/index.html`](../web/README.md) — the canonical free
-  browser build — but that game runs its **own** Web Audio carrier, so in the plugin it
-  doesn't route through `GamifiedEQAudioProcessor`. The editor's `fhControl`/`fhSpectrum`
-  bridge + the analysis ring are built but **dormant** (nothing in the served game calls
-  them). Re-integrating (point the game's audio/scope at the C++ DSP via the bridge, or give
-  the plugin its own thin UI over the shared rules) is the open follow-up.
-- **WebView swap unverified by a real build** — the C++↔JS bridge follows the JUCE 8
-  `juce_gui_extra` API. The [audit](JUCE8_AUDIT.md) confirmed the `WebBrowserComponent::Options`
-  method names and the `initialisationData`/event API **do** match the JUCE 8.0.6 source, so the
-  remaining risk is link/runtime (WebView2 backend, WebKitGTK), not API drift.
-- **WebView2 user-data folder** (Windows) may need configuring on some hosts; defaults are
-  assumed for now (audit todo — point WebView2 at a writable per-user dir).
+- **Plugin-format validation is still incomplete.** The WebView bridge is active and has
+  passed AU-format testing, but VST3 and AAX still need host-format validation before
+  release. AAX specifically needs Pro Tools loading plus AAX signing/distribution checks.
+- **WebView2 user-data folder** (Windows) may need host-by-host verification even though the
+  plugin now configures a writable folder in `PluginEditor.cpp`.
 
-**Full todo list:** [`JUCE8_AUDIT.md`](JUCE8_AUDIT.md) tracks the open JUCE-8 build-config and
-doc items with file:line references and a suggested order of work. When the first real plugin
-build lands, work that list and update this file + the per-spec status banners to match what's
-actually present.
+**Historical audit:** [`JUCE8_AUDIT.md`](JUCE8_AUDIT.md) records the earlier JUCE-8 API and
+build-config review. Some items in that audit are now stale because the WebView build has
+landed and AU-format testing works; keep this README and the specs as the current status.

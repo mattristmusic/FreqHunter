@@ -10,21 +10,39 @@ namespace
 }
 
 GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioProcessor& p)
-    : AudioProcessorEditor (&p), processor (p)
+    : AudioProcessorEditor (&p), processorRef (p)
 {
     fftTime.assign ((size_t) kFftSize, 0.0f);
     fftWork.assign ((size_t) kFftSize * 2, 0.0f);
     displayDb.assign ((size_t) kDisplayBins, kDbFloor);
 
     using Options = juce::WebBrowserComponent::Options;
+
+    // WebView2 (Windows): point the user-data folder at a writable per-user
+    // location so DAWs installed under Program Files don't make the default
+    // non-writable and fail to initialise the WebView.
+    const auto webView2DataDir =
+        juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+            .getChildFile ("FreqHunter")
+            .getChildFile ("WebView2");
+
     webView = std::make_unique<juce::WebBrowserComponent> (
         Options{}
             .withNativeIntegrationEnabled()
+            .withWinWebView2Options (Options::WinWebView2{}.withUserDataFolder (webView2DataDir))
             .withResourceProvider ([this] (const auto& url) { return provideResource (url); })
             // Startup data the UI reads from window.__JUCE__.initialisationData.
-            .withInitialisationData ("sampleRate", processor.getCurrentSampleRate())
+            .withInitialisationData ("sampleRate", processorRef.getCurrentSampleRate())
             .withInitialisationData ("fftSize",    kFftSize)
             .withInitialisationData ("profile",    profileStore.loadProfileJson())
+            .withInitialisationData ("params", [this]() {
+                auto* p = new juce::DynamicObject();
+                p->setProperty ("inputTrim", processorRef.apvts.getRawParameterValue("inputTrim")->load());
+                p->setProperty ("noiseTrim", processorRef.apvts.getRawParameterValue("noiseTrim")->load());
+                p->setProperty ("sourceSelect", processorRef.apvts.getRawParameterValue("sourceSelect")->load() != 0.0f ? "pink" : "insert");
+                p->setProperty ("autoGain", processorRef.apvts.getRawParameterValue("autoGainEnabled")->load() != 0.0f);
+                return juce::var(p);
+            }())
             // JS -> C++ control (one channel, dispatched by cmd in handleControlEvent).
             .withEventListener (kControlEvent,
                                 [this] (const juce::var& v) { handleControlEvent (v); }));
@@ -34,9 +52,9 @@ GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioP
 
     setResizable (true, true);
     setResizeLimits (640, 420, 1920, 1200);
-    setSize (900, 600);
+    setSize (1200, 800);
 
-    startTimerHz (30);   // spectrum frame rate
+    startTimerHz (20);   // spectrum frame rate
 }
 
 GamifiedEQAudioProcessorEditor::~GamifiedEQAudioProcessorEditor()
@@ -64,50 +82,53 @@ void GamifiedEQAudioProcessorEditor::timerCallback()
     if (webView == nullptr)
         return;
 
-    processor.copyLatestAnalysisSamples (fftTime.data(), kFftSize);
+    processorRef.copyLatestAnalysisSamples (fftTime.data(), kFftSize);
 
     window.multiplyWithWindowingTable (fftTime.data(), (size_t) kFftSize);
     std::fill (fftWork.begin(), fftWork.end(), 0.0f);
     std::memcpy (fftWork.data(), fftTime.data(), sizeof (float) * (size_t) kFftSize);
     fft.performFrequencyOnlyForwardTransform (fftWork.data());   // |X[k]| in [0 .. N/2]
 
-    const double sr        = processor.getCurrentSampleRate();
-    const double hzPerBin  = sr / (double) kFftSize;
+    const double sr        = processorRef.getCurrentSampleRate();
     const int    halfBins  = kFftSize / 2;
-    const double logMin    = std::log2 ((double) kDisplayFMin);
-    const double logMax    = std::log2 ((double) kDisplayFMax);
     const float  magScale  = 2.0f / (float) kFftSize;            // ~ full-scale normalisation
 
-    for (int i = 0; i < kDisplayBins; ++i)
-    {
-        const double t0 = (double) i / (double) kDisplayBins;
-        const double t1 = (double) (i + 1) / (double) kDisplayBins;
-        const double f0 = std::exp2 (logMin + t0 * (logMax - logMin));
-        const double f1 = std::exp2 (logMin + t1 * (logMax - logMin));
-
-        int lo = (int) std::floor (f0 / hzPerBin);
-        int hi = (int) std::ceil  (f1 / hzPerBin);
-        lo = juce::jlimit (0, halfBins - 1, lo);
-        hi = juce::jlimit (lo + 1, halfBins, hi);
-
-        double sum = 0.0;
-        for (int b = lo; b < hi; ++b)
-            sum += fftWork[(size_t) b];
-        const float mag = (float) (sum / (double) (hi - lo)) * magScale;
-
-        displayDb[(size_t) i] = mag > 1.0e-6f
-            ? juce::jmax (kDbFloor, juce::Decibels::gainToDecibels (mag))
-            : kDbFloor;
-    }
-
     juce::Array<juce::var> arr;
-    arr.ensureStorageAllocated (kDisplayBins);
-    for (float db : displayDb)
+    arr.ensureStorageAllocated (halfBins);
+
+    for (int i = 0; i < halfBins; ++i)
+    {
+        const float mag = fftWork[(size_t) i] * magScale;
+        const float db = mag > 1.0e-6f ? juce::jmax (kDbFloor, juce::Decibels::gainToDecibels (mag)) : kDbFloor;
         arr.add (db);
+    }
 
     auto* obj = new juce::DynamicObject();
     obj->setProperty ("db", juce::var (std::move (arr)));
+    obj->setProperty ("sampleRate", processorRef.getCurrentSampleRate());
+    obj->setProperty ("peakDb", processorRef.inputPeakDb.load());
     webView->emitEventIfBrowserIsVisible (kSpectrumEvent, juce::var (obj));
+
+    // Parameter reconciliation: push fhParams if APVTS state drifted
+    const float inputTrim = processorRef.apvts.getRawParameterValue ("inputTrim")->load();
+    const float noiseTrim = processorRef.apvts.getRawParameterValue ("noiseTrim")->load();
+    const bool  sourcePink = processorRef.apvts.getRawParameterValue ("sourceSelect")->load() != 0.0f;
+    const bool  autoGain = processorRef.apvts.getRawParameterValue ("autoGainEnabled")->load() != 0.0f;
+
+    if (inputTrim != lastInputTrim || noiseTrim != lastNoiseTrim || sourcePink != lastSourcePink || autoGain != lastAutoGain)
+    {
+        lastInputTrim = inputTrim;
+        lastNoiseTrim = noiseTrim;
+        lastSourcePink = sourcePink;
+        lastAutoGain = autoGain;
+
+        auto* p = new juce::DynamicObject();
+        p->setProperty ("inputTrim", inputTrim);
+        p->setProperty ("noiseTrim", noiseTrim);
+        p->setProperty ("sourceSelect", sourcePink ? "pink" : "insert");
+        p->setProperty ("autoGain", autoGain);
+        webView->emitEventIfBrowserIsVisible ("fhParams", juce::var (p));
+    }
 }
 
 //==============================================================================
@@ -120,25 +141,49 @@ void GamifiedEQAudioProcessorEditor::handleControlEvent (const juce::var& payloa
 
     if (cmd == "setBoost")
     {
-        processor.setBoostParameters ((double) payload.getProperty ("targetHz", 1000.0),
+        processorRef.setBoostParameters ((double) payload.getProperty ("targetHz", 1000.0),
                                       (float)  (double) payload.getProperty ("q", 0.5),
                                       (float)  (double) payload.getProperty ("gainDb", 18.0));
     }
     else if (cmd == "setBoostActive")
     {
-        processor.setBoostActive ((bool) payload.getProperty ("on", true));
+        // Parameter automation sets bypassing (active = false bypass).
+        if (auto* param = processorRef.apvts.getParameter ("bypass"))
+            param->setValueNotifyingHost (param->convertTo0to1 ((bool) payload.getProperty ("on", true) ? 0.0f : 1.0f));
     }
     else if (cmd == "setSource")
     {
-        processor.setPinkNoiseActive (payload.getProperty ("kind", "insert").toString() == "pink");
+        if (auto* param = processorRef.apvts.getParameter ("sourceSelect"))
+            param->setValueNotifyingHost (param->convertTo0to1 (payload.getProperty ("kind", "insert").toString() == "pink" ? 1.0f : 0.0f));
     }
     else if (cmd == "setPinkTrim")
     {
-        processor.setPinkNoiseTrimDb ((float) (double) payload.getProperty ("db", -18.0));
+        if (auto* param = processorRef.apvts.getParameter ("noiseTrim"))
+            param->setValueNotifyingHost (param->convertTo0to1 ((float) (double) payload.getProperty ("db", -19.0)));
+    }
+    else if (cmd == "setInputTrim")
+    {
+        if (auto* param = processorRef.apvts.getParameter ("inputTrim"))
+            param->setValueNotifyingHost (param->convertTo0to1 ((float) (double) payload.getProperty ("db", 0.0)));
+    }
+    else if (cmd == "setAutoGain")
+    {
+        if (auto* param = processorRef.apvts.getParameter ("autoGainEnabled"))
+            param->setValueNotifyingHost (param->convertTo0to1 ((bool) payload.getProperty ("on", true) ? 1.0f : 0.0f));
     }
     else if (cmd == "saveProfile")
     {
         profileStore.saveProfileJson (payload.getProperty ("json", {}).toString());
+    }
+    else if (cmd == "duck")
+    {
+        // SFX ducking (decision 5): briefly dip the carrier output so arcade
+        // SFX (played from the WebView's SFX-only AudioContext) read clearly
+        // over the program material. The duck is applied AFTER the analysis
+        // capture so the scope trace doesn't dip.
+        const int durMs = (int) (double) payload.getProperty ("durMs", 300.0);
+        processorRef.setDuckGain (0.2f);
+        juce::Timer::callAfterDelay (durMs, [this] { processorRef.setDuckGain (1.0f); });
     }
 }
 

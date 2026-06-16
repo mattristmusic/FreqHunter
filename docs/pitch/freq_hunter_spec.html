@@ -216,7 +216,7 @@
     <div class="subtitle">▸ a gamified EQ ear-training plugin</div>
     <p class="lede">Train your ears like an arcade cabinet trains your reflexes. The plugin hides an EQ boost at a secret frequency — you hunt it down on the spectrum, bank XP, and climb 20 levels of ever-narrower, ever-subtler targets.</p>
     <div class="badges">
-      <span class="badge c">VST3 / AU / AUv3 / CLAP</span>
+      <span class="badge c">VST3 / AU / AAX / AUv3 / CLAP</span>
       <span class="badge m">JUCE prototype → JUCE + WebView</span>
       <span class="badge a">One UI, web + plugin</span>
       <span class="badge">C++ audio · web UI</span>
@@ -321,11 +321,11 @@
   <div class="wrap">
     <span class="sec-num">04 / FULL-STACK METHODOLOGY</span>
     <h2>The Migration Path</h2>
-    <p>The JUCE plugin is real and <strong>builds from a committed CMake tree</strong> (VST3 / AU / Standalone) — with the spec-locked target RNG and click-free parameter smoothing already implemented. JUCE ships a first-class <strong>WebBrowserComponent</strong> with a native C++↔JS bridge, so we don't throw anything away — we adopt the WebView UI incrementally. JUCE keeps owning the plugin shell and audio lifecycle; an embedded WebView takes over the UI, rendering the <strong>same HTML/Canvas/JS front-end as the free browser build</strong> — one UI codebase for web and plugin.</p>
+    <p>The JUCE plugin is real and <strong>builds from a committed CMake tree</strong> (VST3 / AU / AAX / Standalone) — with the spec-locked target RNG and click-free parameter smoothing already implemented. The WebView path has built and passed AU-format testing; AAX is configured and still needs the normal Pro Tools signing/validation lane. JUCE keeps owning the plugin shell and audio lifecycle; an embedded WebView renders the <strong>same HTML/Canvas/JS front-end as the free browser build</strong> — one UI codebase for web and plugin.</p>
 
     <h3>Layered stack</h3>
     <div class="stack">
-      <div class="layer j"><div class="lname">JUCE — Plugin Host Shell</div><div class="ldesc">VST3/AU/AUv3/CLAP wrapper, parameter tree, DAW lifecycle. Owns the window and audio. Your existing PluginProcessor DSP lives here; hosts the WebView via juce::WebBrowserComponent.</div></div>
+      <div class="layer j"><div class="lname">JUCE — Plugin Host Shell</div><div class="ldesc">VST3/AU/AAX/AUv3/CLAP wrapper, parameter tree, DAW lifecycle. Owns the window and audio. Your existing PluginProcessor DSP lives here; hosts the WebView via juce::WebBrowserComponent.</div></div>
       <div class="layer"><div class="lname">DSP Core (C++)</div><div class="ldesc">Peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping. Real-time-safe, decoupled from UI. Portable between the JUCE/C++ plugin and the browser build's JS/WASM engine.</div></div>
       <div class="layer r"><div class="lname">WebView — Game UI</div><div class="ldesc">Spectrum scope, HUD, arcade feedback. HTML5 canvas + JS, rendered by the OS-native WebView (WKWebView / WebView2). Assets bundled and served from a local origin — runs offline.</div></div>
       <div class="layer a"><div class="lname">Game State (JS)</div><div class="ldesc">XP, level, streak, thresholds as a plain JS state object. Serializes to JSON for save/restore; the C++ shell does the file I/O.</div></div>
@@ -465,7 +465,7 @@ webView-&gt;goToURL(juce::WebBrowserComponent::getResourceProviderRoot());</code
         <li>Free competitive leaderboard (email-to-compete) + Speed Run = the stickiness engine</li>
       </ul></div>
       <div class="card"><h4>THE PAID PLUGIN</h4><ul>
-        <li>One-time purchase — the VST3/AU/AUv3/CLAP plugin</li>
+        <li>One-time purchase — the VST3/AU/AAX/AUv3/CLAP plugin</li>
         <li>The <strong>DAW insert</strong>: hunt your own audio, the thing the browser can't do</li>
         <li>All additional modes — flagship <strong>CUT</strong>, then shelves, passes, the COMBO "final boss"</li>
         <li>Optional cosmetics (scope/HUD themes) on top</li>

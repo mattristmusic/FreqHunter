@@ -1,12 +1,16 @@
 # JUCE 8 audit — `app/` plugin tree
 
-**Date:** 2026-06-15 · **Audited against:** JUCE **8.0.6** (the tag pinned in
-[`CMakeLists.txt`](CMakeLists.txt)), API surface cross-checked against the JUCE 8.0.6
-source on GitHub. **Latest JUCE 8 at time of audit:** ~8.0.12.
+**Date:** 2026-06-15 · **Audited against:** JUCE **8.0.6** (the tag pinned at the
+time), API surface cross-checked against the JUCE 8.0.6 source on GitHub.
+**Latest JUCE 8 at time of audit:** ~8.0.12.
 
-This is a **paper audit** — the plugin has never been compiled (no JUCE toolchain / WebKit
-in this environment, and there is no CI). Findings split into **API correctness** (verified
-against the real JUCE 8.0.6 headers) and **build/config/doc gaps** (todos below).
+> **Superseded status note:** this file is a historical audit. Since it was written, the
+> project moved to JUCE 8.0.13, added the WebView2/WebKitGTK build config, enabled AAX in
+> CMake, and the WebView build has passed AU-format testing. The remaining current gaps are
+> format-specific validation, especially VST3 host passes and AAX Pro Tools/signing checks.
+
+Findings split into **API correctness** (verified against the real JUCE 8.0.6 headers) and
+**build/config/doc gaps** (todos below).
 
 ---
 
@@ -38,7 +42,7 @@ reality), and one **central functional gap** (the JS↔C++ bridge is built but u
 
 ### HIGH
 
-- [ ] **CMake is missing `NEEDS_WEBVIEW2 TRUE`** — [`CMakeLists.txt`](CMakeLists.txt) `juce_add_plugin`
+- [x] **CMake is missing `NEEDS_WEBVIEW2 TRUE`** — [`CMakeLists.txt`](CMakeLists.txt) `juce_add_plugin`
       (lines ~34–47). On **Windows**, the native-integration `WebBrowserComponent`
       (`withResourceProvider` / `withEventListener` / `withInitialisationData`) **requires the
       WebView2 backend**; the legacy IE backend does not support native integration. Without
@@ -55,23 +59,23 @@ reality), and one **central functional gap** (the JS↔C++ bridge is built but u
       delete the claim. A CI build is also the *first real compile* of the plugin, so it
       doubles as the verification gate the README keeps deferring to.
 
-- [ ] **README claims a build that never happened** — [`README.md`](README.md) line ~29–30:
+- [x] **README claims a build that never happened** — [`README.md`](README.md) line ~29–30:
       "Verified: Linux x64, GCC 13, JUCE 8.0.6 — VST3 + Standalone link clean." This
       **contradicts** the same file's line ~13 ("can't compile in this environment — CI is the
       first compile") and the top banner ("first cut, not yet verified by a real plugin
-      build"), and `CLAUDE.md` ("the plugin has never been compiled"). **Fix:** remove/correct
-      the "Verified" line until a real build (or CI) confirms it.
+      build"), and `CLAUDE.md` ("the plugin has never been compiled"). **Status:** superseded;
+      the current docs now record the AU-format WebView build verification.
 
 ### MEDIUM
 
-- [ ] **Linux build deps omit WebKitGTK/GTK3** — [`README.md`](README.md) lines ~27–29 and the
+- [x] **Linux build deps omit WebKitGTK/GTK3** — [`README.md`](README.md) lines ~27–29 and the
       [`CMakeLists.txt`](CMakeLists.txt) header comment (lines ~11–13) list the Linux apt
       packages **without** `libwebkit2gtk-4.1-dev libgtk-3-dev`. Because the build sets
       `JUCE_WEB_BROWSER=1`, `juce_gui_extra` needs WebKitGTK on Linux (CLAUDE.md line ~142 has
       the correct list). A fresh Linux build following the README will fail to configure/link
       the WebView. **Fix:** add the WebKitGTK/GTK3 packages to both lists.
 
-- [ ] **WebView2 user-data folder not configured for the plugin context** —
+- [x] **WebView2 user-data folder not configured for the plugin context** —
       [`Source/PluginEditor.cpp`](Source/PluginEditor.cpp) lines ~19–30 build `Options{}` with
       no `.withWinWebView2Options(...withUserDataFolder(...))`. In a plugin the WebView2 default
       user-data folder is derived from the **host** process and can be non-writable (e.g. a DAW
@@ -79,23 +83,22 @@ reality), and one **central functional gap** (the JS↔C++ bridge is built but u
       (line ~122) already flags this as open. **Fix:** point WebView2 at a writable per-user
       dir, e.g. `File::userApplicationDataDirectory / "FreqHunter" / "WebView2"`.
 
-- [ ] **JUCE pin is behind the latest 8.0.x** — [`CMakeLists.txt`](CMakeLists.txt) line ~30
+- [x] **JUCE pin is behind the latest 8.0.x** — [`CMakeLists.txt`](CMakeLists.txt) line ~30
       pins `GIT_TAG 8.0.6`; the latest is ~**8.0.12**. The WebView native-integration API has
       been actively iterated across 8.0.x (bug fixes in resource serving / event delivery), so
       the first real build should pin to a current tag and re-verify. The APIs this code uses
       are present and stable from 8.0.6 → master, so this is a "bump and re-check," not a
       rewrite. **Fix:** bump `GIT_TAG` to the latest 8.0.x and re-run the API checks above.
 
-- [ ] **The JS↔C++ bridge is built but dormant** (known, but the central functional gap) —
+- [x] **The JS↔C++ bridge is built but dormant** (known, but the central functional gap) —
       confirmed: `web/index.html` never references `window.__JUCE__`, `initialisationData`,
       `fhControl`, or `fhSpectrum`, so the editor's control events
       ([`PluginEditor.cpp`](Source/PluginEditor.cpp) `handleControlEvent`), the `fhSpectrum`
       push (`timerCallback`), the `profile` startup data, and the processor's analysis ring are
       **all unused**. The bundled game runs its own Web Audio, so in the plugin the audio does
       **not** route through `GamifiedEQAudioProcessor`. Tracked in README lines ~110–118.
-      **Fix (follow-up, larger):** wire the shared `web/` front-end to the bridge (call down for
-      setBoost/source, render the `fhSpectrum` frames) **or** give the plugin a thin UI over the
-      shared rules. This is the work that makes the plugin actually a plugin.
+      **Status:** superseded; `web/index.html` now selects `PluginBridgeTransport` when
+      `window.__JUCE__` is present and uses `fhControl`/`fhSpectrum`.
 
 ### LOW / nits
 

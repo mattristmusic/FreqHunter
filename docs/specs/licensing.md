@@ -306,7 +306,8 @@ how the app shell **queries** entitlement at load (see
 - **Machine mismatch** (key file copied to an unbound machine) — fails the machine check →
   locked plugin; the user re-activates (using a seat) on the new machine.
 - **Per-format quirks** — the entitlement check must behave identically across VST3 / AU /
-  AUv3 / CLAP. **Sandboxed AUv3** may not reach the shared unlock store — same
+  AAX / AUv3 / CLAP. **AAX** needs Pro Tools-specific validation around signed bundles and
+  install paths. **Sandboxed AUv3** may not reach the shared unlock store — same
   app-group-container fallback as the profile
   ([app.md → platform-specific details](app.md#platform-specific-details)); worst case AUv3
   requires its own activation (an accepted tier-2 quirk to verify).

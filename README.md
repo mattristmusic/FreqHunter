@@ -14,9 +14,10 @@
 
 **Plugin in development + spec.** The active **JUCE plugin tree** lives under
 [`app/`](app/) (promoted from the Phase 4 prototype — see the [app README](app/README.md))
-and **builds via CMake** (VST3 / AU / Standalone). Its UI is now the **embedded WebView**
+and **builds via CMake** (VST3 / AU / AAX / Standalone). Its UI is now the **embedded WebView**
 running the shared HTML/Canvas/JS front-end in [`web/`](web/) — the **same UI as the free
-browser build** (a first cut; pending first real plugin build). Most other documented
+browser build**. The WebView build has been verified in AU-format testing; AAX is configured
+but still needs Pro Tools/signing validation before it can be called release-ready. Most other documented
 systems are still spec-only. The docs below define the product it's growing into.
 
 ## The loop
@@ -61,7 +62,7 @@ Start at the **[docs index](docs/README.md)**. Key entry points:
 
 ## Tech stack (planned)
 
-- **JUCE** — plugin host shell (VST3 / AU / AUv3 / CLAP), parameter tree, DAW lifecycle;
+- **JUCE** — plugin host shell (VST3 / AU / AAX / AUv3 / CLAP), parameter tree, DAW lifecycle;
   hosts the UI via `juce::WebBrowserComponent`.
 - **DSP Core (C++)** — peaking EQ, target RNG, difficulty mapping; real-time-safe, UI-decoupled.
 - **WebView UI (HTML / Canvas / JS)** — the game UI (spectrum scope, HUD, arcade juice),
