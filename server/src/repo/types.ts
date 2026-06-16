@@ -125,6 +125,19 @@ export interface Repository {
   recordDailySeed(day: string, seedHex: string): Promise<void>;
 }
 
+/** The progression floor a fresh / anonymous run starts from. */
+export const PROFILE_FLOOR: ProfileSnapshot = { level: 1, xpIntoLevel: 0 };
+
+/** Order on progression: higher level wins, then higher xp-into-level. */
+export function profileAtLeast(a: ProfileSnapshot, b: ProfileSnapshot): boolean {
+  return a.level > b.level || (a.level === b.level && a.xpIntoLevel >= b.xpIntoLevel);
+}
+
+/** Max-merge: the further-along of two snapshots (never regresses). */
+export function maxProfile(a: ProfileSnapshot, b: ProfileSnapshot): ProfileSnapshot {
+  return profileAtLeast(a, b) ? a : b;
+}
+
 /** Thrown by createAccount on a username/email uniqueness collision. */
 export class ConflictError extends Error {
   constructor(public readonly field: 'username' | 'email') {
