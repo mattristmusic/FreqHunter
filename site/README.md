@@ -62,10 +62,11 @@ anything. The only external dependency is Google Fonts.
   section) posts to `https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME`.
   Pick a hosted provider (Buttondown/Mailchimp-class per the spec), replace the form
   action, and fill in the provider TODO in `privacy.html`.
-- **Plugin buy link + price** — the *Get the plugin* CTA is a **ship-ready pricing card**
-  (one-time price, a Buy + a 14-day free-trial button, format badges, trust signals) with
-  **collapsible product-detail sections** below it (native `<details>`: *System Requirements*,
-  *Authorization*, *Demo & Trial*) — modelled on real plugin storefronts (Kazrog, oeksound). But
+- **Plugin buy link + price** — the *Get the plugin* CTA is a **minimal buy box** (one-time price,
+  three value pillars, and a Buy + a 14-day free-trial button — formats, trial terms and licence
+  detail live in the accordions, not the card) with **collapsible product-detail sections** below
+  it (native `<details>`: *System Requirements*, *Authorization*, *Demo & Trial*) — modelled on
+  real plugin storefronts (Kazrog, oeksound). But
   the plugin isn't purchasable yet: the **price (`£35`) is a representative placeholder** shown in
   GBP (price + currency are illustrative — the storefront localises; pricing is open —
   [monetization Q10](../docs/specs/monetization.md#open-business-model-questions)), and **both
