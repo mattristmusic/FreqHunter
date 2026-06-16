@@ -119,6 +119,23 @@ browser build (June 2026 — no third-party UI-runtime license, offline-capable)
 
 ## Development workflow
 
+### Infrastructure & Production Stack
+
+🔒 **LOCKED (June 2026):**
+
+- **Database:** [Supabase PostgreSQL](https://supabase.com/) (serverless, pay-per-request, migrations in `server/migrations/`, built-in auth + magic links, Row-Level Security for access control)
+- **Backend hosting:** [Railway.app](https://railway.app/) (Node.js, pay-as-you-go, one-click deploy)
+- **Payment processor:** [Stripe](https://stripe.com/) — Stripe Checkout for plugin purchases; webhook integration triggers license key generation
+- **License signing:** RSA private key stored securely in Railway's managed secrets (never in code/git)
+
+The backend in `server/` is already production-ready (all 49 tests passing). Deploy by:
+1. Creating a Railway project linked to `mattristmusic/freqhunter`
+2. Creating a Supabase project for the database
+3. Configuring Stripe API keys in Railway secrets
+4. Running migrations automatically on first deploy
+
+No third-party UI runtime license required (JUCE + OS-native WebView). See [licensing.md](docs/specs/licensing.md#payment-processing--stripe) and [server-database.md](docs/specs/server-database.md#infrastructure--hosted-stack) for the payment and hosting technical specs.
+
 ### Git conventions
 
 - The default branch is `main`. Do **not** commit directly to `main`; work on a feature branch and push there.

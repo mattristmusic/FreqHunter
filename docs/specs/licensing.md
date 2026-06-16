@@ -85,25 +85,24 @@ The one cost of native is that **we must run the signing endpoint** that issues 
 (holds the private key, validates storefront serials, binds seats). That's a small, isolated
 service — see [License issuance](#license-issuance--the-signing-endpoint).
 
-### Do we need Stripe to take payments?
+### Payment processing — Stripe
 
-**No — no direct Stripe integration is required.** Dropping IndieKey does **not** change
-this: payment is still taken by a **merchant-of-record storefront** (Paddle / FastSpring /
-Gumroad — TBD), which runs checkout *and* **remits global sales tax / VAT on our behalf**. We
-integrate with the storefront for the **sale**, and the storefront hands the buyer a
-**serial** that our signing endpoint exchanges for a key file. We never touch card data,
-write payment webhooks, or store transactions.
+✅ **DECIDED (June 2026) — Stripe for payment processing.** The signing endpoint integrates
+directly with **Stripe Checkout** for the plugin purchase flow:
 
-- **A raw Stripe integration would mean handling tax ourselves** (VAT registration,
-  per-jurisdiction rates, remittance) — avoided by using a merchant of record.
-- **Stripe may still be under the hood** of the storefront's checkout — their concern, behind
-  the MoR boundary, not ours.
-- **The [leaderboard backend](server-database.md) takes no payments and stores no
-  transactions** — it's free for everyone; entitlement lives in the key-file store, separate
-  from the account DB.
-- ❓ **Storefront: decide later.** Which merchant of record (Paddle / FastSpring / Gumroad) is
-  a launch-time call; the mechanism above is store-agnostic (it only needs the store to
-  deliver a serial we can validate).
+- **Stripe Checkout** runs the payment & VAT collection, returning a **session ID** that we
+  store mapped to the buyer's account.
+- On **payment success**, a webhook from Stripe triggers the [signing endpoint](#license-issuance--the-signing-endpoint)
+  to generate and deliver the **machine-bound key file**.
+- We **never handle card data** (PCI-DSS compliance delegated to Stripe); we handle the
+  **session ID → serial → key file** chain.
+- **Webhook signature validation** ensures the webhook comes from Stripe (using the shared
+  webhook secret); the webhook atomically marks the serial as valid and issues the key file.
+
+The [leaderboard backend](server-database.md) **takes no payments and stores no
+transactions** — it's free for everyone; entitlement lives in the key-file store, separate
+from the account DB. The signing endpoint folds into the same backend service as an
+**isolated, auth-gated, key-secured module** (see [License issuance](#license-issuance--the-signing-endpoint)).
 
 ## Entitlement model
 
@@ -232,40 +231,61 @@ Key contrasts with the generic SaaS template:
 > email is already the leaderboard auth + marketing list). Reconciled in the
 > [server spec](server-database.md#identity).
 
-## Activation flow
+## Activation & Verification Flow
 
-Intended behavior (numbers are our **policy targets** — validate the mechanics against the
-`juce_product_unlocking` API per the `TODO:` above before coding):
+🔒 **DECIDED (June 2026) — always-online verification model.** No offline activation; every
+plugin launch verifies the license with the server. This eliminates the risk of leaked keys
+being used indefinitely and allows instant revocation. The free browser build (fully playable,
+complete 20-level game) remains available for offline use.
 
-- **Online activation** — user signs in to their **[account](server-database.md#identity)**
-  (the same one used for the leaderboard) and enters the serial in the activation panel (off
-  the ATTRACT screen, never a blocking dialog at load). The plugin posts the serial + this
-  machine's ID to the [signing endpoint](#license-issuance--the-signing-endpoint), which binds
-  the serial to the account and returns a machine-bound signed key file; the plugin applies it
-  and caches the unlocked state. (No account yet? The panel creates one — the same lightweight
-  signup as the board.)
-- **Offline activation** — for studios with no internet on the audio machine: a
-  **request/response file exchange**. The plugin exports a request (machine ID + serial); the
-  user submits it from any connected machine to the endpoint and gets back a signed key file to
-  import. Because key files are **offline-verifiable by design**, this needs no live connection
-  on the audio machine.
-- **Re-validation cadence** — a perpetual key file is **valid offline indefinitely**; there is
-  no grace timer to expire. The plugin re-checks **opportunistically when online** only to honor
-  **revocation / seat deactivation** — if the endpoint reports the seat was deactivated, the next
-  online check clears the local key (falling back to the locked plugin). This is *simpler and
-  friendlier than a periodic offline-grace countdown* — a legitimately offline studio machine just
-  keeps working.
-- **No plugin trial** — there is **no time-limited trial key**. Trying-before-buying is the **free
-  browser build** (the full 20-level game) plus the **locked plugin download** (full game on pink
-  noise, BOOST only) — neither expires, and the endpoint never issues expiry-dated keys.
-- **Deactivation / seat moves** — **self-service** from within the plugin (deactivate here →
-  activate there); the endpoint frees the machine slot. No support ticket.
+**Activation (first-time setup):**
+
+1. Player opens plugin → **Activation Panel** (off the ATTRACT screen).
+2. User signs in to their **[account](server-database.md#identity)** (same account as leaderboard signup).
+3. User enters the **license serial** from the purchase confirmation email.
+4. Plugin sends to signing endpoint:
+   ```javascript
+   POST /licensing/activate
+   {
+     account_id: "...",
+     serial: "...",
+     machine_id: getLocalMachineID()
+   }
+   ```
+5. Signing endpoint validates serial, checks seat count (<3), generates RSA-signed key file (machine-bound, perpetual).
+6. Plugin applies key file → `OnlineUnlockStatus` verifies signature against embedded public key.
+7. If valid → key cached locally; at next launch, verification will check it online.
+
+**Verification (every launch):**
+
+1. Plugin loads cached key file.
+2. Verifies RSA signature locally (instant, offline-capable).
+3. If signature valid, sends to verification endpoint:
+   ```javascript
+   POST /licensing/verify
+   {
+     account_id: "...",
+     machine_id: "...",
+     key_hash: SHA256(keyFile)  // tamper detection
+   }
+   ```
+4. Server responds: `{ valid: true/false, reason: "..." }`
+5. **If valid** → UNLOCKED for this session (DAW insert + modes + cosmetics).
+6. **If invalid** → LOCKED (pink-noise, BOOST only). Reasons: `"revoked"`, `"seat_deactivated"`, `"machine_mismatch"`, `"not_found"`.
+
+**Network unreachable:**
+- Show error: "License verification requires internet. Please connect and try again."
+- User can click "Continue in locked mode" to use the plugin in locked state temporarily.
+- On next successful online check, the appropriate state (locked or unlocked) applies.
+
+**No plugin trial** — trying-before-buying happens on the **free browser build** (the full 20-level game) plus the **locked plugin download** (full game on pink noise, BOOST only) — neither expires. The plugin itself requires an online verification check at each launch after activation.
+
+**Deactivation / seat moves** — **self-service** from within the plugin (deactivate this machine → next launch fails verification; activate on a new machine → signing endpoint assigns a free seat). No support ticket.
 
 > 🔒 **RESOLVED — seat policy: 3 simultaneous machines per licence** (decided 2026-06, with
 > sign-off), with **self-service** seat moves. The de-facto indie-plugin norm: covers studio +
 > laptop + spare room without inviting casual sharing. The endpoint enforces the count at
-> issuance; machine binding in the key file makes a single key non-transferable without a
-> seat move.
+> activation; verification checks seat status on each launch.
 
 > **Clock tampering — a non-issue here.** FreqHunter issues only **perpetual** key files, so
 > there is **no expiry for a rolled-back clock to attack**. (This is a direct benefit of dropping
@@ -294,17 +314,24 @@ how the app shell **queries** entitlement at load (see
 
 ## Failure & edge cases (defined)
 
-- **Signing endpoint unreachable at activation** — clear error + retry, with the **offline
-  activation path offered immediately** as the alternative; never a hard wall, and the locked
-  plugin keeps running underneath regardless.
-- **Seat deactivated remotely mid-session** — the running instance **keeps the full plugin until
-  reload**; the downgrade to locked applies at next load. Never yank audio or switch game surface
-  mid-session.
+- **Signing endpoint unreachable at activation** — show error, offer retry. The user **must
+  connect online** to activate; if they can't, they can use the **free browser build instead**
+  (the full 20-level game, offline-capable). Never fall back to an unlocked plugin state.
+- **Verification endpoint unreachable at launch** — show error, offer retry. User can click
+  "Continue in locked mode" to use the plugin in locked state (pink-noise, BOOST only); at the
+  next successful online check, the correct state applies. Never crash or hard-block the host.
+- **Seat limit reached (3 machines)** — at activation, signing endpoint rejects with "seat
+  limit exceeded." User must deactivate an existing machine first (self-service in plugin
+  settings) or contact support for a reset.
+- **Seat deactivated remotely mid-session** — the running instance keeps the current unlock
+  state until reload. At the next launch, verification fails → downgrades to locked. Never yank
+  audio or switch game surface mid-session.
 - **Tampered / forged key file** — fails the RSA signature check → silently degrades to the
   **locked plugin** (never crash the host, never nag-loop); the activation panel shows the
   licence state for diagnosis.
-- **Machine mismatch** (key file copied to an unbound machine) — fails the machine check →
-  locked plugin; the user re-activates (using a seat) on the new machine.
+- **Machine mismatch** (key file copied to an unbound machine) — RSA signature includes machine
+  binding; mismatch fails verification → locked plugin. User re-activates on the new machine
+  (using a free seat).
 - **Per-format quirks** — the entitlement check must behave identically across VST3 / AU /
   AAX / AUv3 / CLAP. **AAX** needs Pro Tools-specific validation around signed bundles and
   install paths. **Sandboxed AUv3** may not reach the shared unlock store — same
