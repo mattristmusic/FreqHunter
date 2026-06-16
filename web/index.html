@@ -70,7 +70,7 @@
     background-size:42px 42px,42px 42px,100% 100%,100% 100%;
   }
 
-  .wrap{max-width:980px;margin:0 auto;padding:0 28px}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 28px}
 
   /* ===== HERO ===== */
   header.hero{
@@ -373,8 +373,9 @@
            Both controls overlay the scope now (BYPASS hero bottom-centre, MUTE icon top-right),
            so the old header transport bar is gone. -->
       <div class="scopewrap" id="scopeWrap">
-        <canvas id="scope" width="852" height="392"></canvas>
-        <!-- PRIMARY READOUTS — LEVEL / SCORE / STREAK, top-left -->
+        <canvas id="scope" width="852" height="426"></canvas>
+        <!-- READOUTS overlaid across the top of the scope (traded places with the transport):
+             LEVEL/BOOST/Q on the left, SCORE/STREAK to the right -->
         <div class="scope-hud">
           <div class="hstat level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
           <div class="hstat score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
@@ -557,6 +558,18 @@ function sfxVictory(){
 
 // ---------- frequency <-> x mapping ----------
 const cv=document.getElementById('scope'), ctx2=cv.getContext('2d');
+// Keep the canvas buffer matched to its CSS display width so the spectrum stays crisp
+// at any layout width. The buffer resets on resize but draw() repaints every frame anyway.
+function resizeCanvas(){
+  var w=cv.parentElement?cv.parentElement.clientWidth:cv.offsetWidth;
+  if(!w) return;
+  var h=Math.round(w*0.5);
+  if(cv.width===w&&cv.height===h) return;
+  cv.width=w; cv.height=h;
+}
+resizeCanvas();
+window.addEventListener('resize',resizeCanvas);
+if(window.ResizeObserver){try{new ResizeObserver(resizeCanvas).observe(cv.parentElement||cv);}catch(e){}}
 const PAD={l:8,r:8,t:64,b:26};   // big top inset: keep the trace clear of the readouts overlay
 function plotW(){return cv.width-PAD.l-PAD.r;}
 function freqToX(f){ const n=Math.log(f/FMIN_DRAW)/Math.log(FMAX_DRAW/FMIN_DRAW); return PAD.l+n*plotW(); }

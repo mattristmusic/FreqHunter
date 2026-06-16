@@ -54,7 +54,7 @@
     background-size:42px 42px,42px 42px,100% 100%,100% 100%;
   }
 
-  .wrap{max-width:980px;margin:0 auto;padding:0 28px}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 28px}
 
   /* ===== HERO (minimal: logo + tagline only; the game sits flush right below) ===== */
   header.hero{
@@ -63,7 +63,7 @@
   }
   h1.title{
     font-family:'Press Start 2P',monospace;
-    font-size:clamp(2rem,8vw,4.6rem);line-height:1.15;
+    font-size:clamp(2rem,8vw,7.5rem);line-height:1.15;
     color:var(--paper);letter-spacing:.02em;
     text-shadow:
       3px 3px 0 var(--magenta),
@@ -146,7 +146,7 @@
      the build's reported content height (see the #gameFrame handshake at the foot of this
      file + in web/index.html), so there is NO inner scrollbar. The static height below is
      just the pre-JS fallback. */
-  .game-frame{width:100%;height:600px;min-height:420px;border:2px solid var(--line);
+  .game-frame{width:100%;height:760px;min-height:420px;border:2px solid var(--line);
     border-radius:5px;background:var(--bg);display:block}
   /* Leaderboard board view — same flush-fit iframe as the game (shorter pre-JS
      fallback height; the fh:height handshake sizes it to the board's real height). */
