@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FreqHunter
+Comment=Gamified EQ ear-training audio plugin
+Exec=freqhunter
+Icon=freqhunter
+Categories=Audio;Music;Plugin;
+Keywords=audio;eq;training;ear;plugin;daw;
+Terminal=false
