@@ -41,6 +41,18 @@ usernames, submit scores, and see a ranked board.
 > lightweight (email + magic-link or password); the gate is a soft funnel step, not a wall in
 > front of *playing*.
 
+> ✅ **This account is also the plugin-purchase identity (🔄 decided June 2026).** Per the
+> [licensing spec](licensing.md#purchase--entitlement--unlock-end-to-end-flow), the two
+> identities are **collapsed into one user account**: the same email account a free player
+> makes to rank is the account a plugin purchase binds to — another conversion lever (already
+> signed in → buying is one step; an owner gets a board identity / "verified owner" badge).
+> **This does not move entitlement into this database:** the authoritative licence stays the
+> locally cached, RSA-signed key file
+> ([licensing → where entitlement is stored](licensing.md#where-entitlement-is-stored--separate-from-progression));
+> the most this store may carry is a lightweight **`owns_plugin` flag** for display, set by the
+> [signing endpoint](licensing.md#license-issuance--the-signing-endpoint) (which folds into
+> this same backend as an isolated, key-secured module). Enforcement is never a board call.
+
 ## Anti-cheat ⚠️
 
 - XP is computed **client-side → spoofable**.
@@ -285,8 +297,8 @@ Grouped as the worksheet had them:
 
 ### Product ownership & entitlement
 
-The **entitlement mechanism** (how a copy is licensed, via IndieKey) is owned by the
-[licensing spec](licensing.md) — license state is **not progression** and is stored
+The **entitlement mechanism** (how a copy is licensed — JUCE-native product unlocking) is
+owned by the [licensing spec](licensing.md) — license state is **not progression** and is stored
 separately from the global JSON profile
 ([app spec → persistence](app.md#persistence--progression--locked),
 [licensing → where entitlement is stored](licensing.md#where-entitlement-is-stored--separate-from-progression)).
@@ -295,7 +307,7 @@ local license artifact.
 
 | Field | Note |
 | --- | --- |
-| Serial no. | Ties to the activation/key scheme owned by the [licensing spec](licensing.md) (IndieKey). |
+| Serial no. | Ties to the activation/key scheme owned by the [licensing spec](licensing.md) (JUCE-native product unlocking). |
 | Date purchased (per product) | Implies a **multi-product** catalog — only meaningful if FreqHunter becomes one SKU among several. |
 | Date upgraded | Free→paid / version upgrade timestamp. |
 | Time before first use | Activation-funnel metric (purchase → first launch). |

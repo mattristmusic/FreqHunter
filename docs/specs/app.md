@@ -130,8 +130,8 @@ webView->goToURL(juce::WebBrowserComponent::getResourceProviderRoot()); // index
 > ✅ **No third-party runtime license needed.** The WebView is OS-native (WKWebView /
 > WebView2) and the host framework is JUCE (already licensed for distribution). There is
 > **no separate UI-framework distribution license** to clear — the *end-user product*
-> license is still owned by the [licensing spec](licensing.md) (IndieKey), and is a
-> distinct concern.
+> license is still owned by the [licensing spec](licensing.md) (JUCE-native product
+> unlocking), and is a distinct concern.
 
 ## Game ↔ DSP control contract
 
@@ -338,8 +338,9 @@ Whether this install has the **full plugin unlocked** (paid/trial) or is running
 the free tier is the **browser** build (the whole 20-level game); an installed plugin is the
 **paid** product — unlicensed it runs a limited **demo** (full game on pink noise, BOOST only),
 a license unlocks your own audio (DAW insert) + extra modes + cosmetics.
-The full mechanism — provider (**[IndieKey](https://indiekey.io/)**), activation flow, offline
-grace, and storage — is owned by the [licensing spec](licensing.md). The shell's job:
+The full mechanism — **JUCE-native [`juce_product_unlocking`](https://docs.juce.com/master/classjuce_1_1OnlineUnlockStatus.html)**
+(RSA-signed, offline-verifiable key files) + a storefront and small signing endpoint,
+activation flow, and storage — is owned by the [licensing spec](licensing.md). The shell's job:
 
 - **Check entitlement at load** and select the **demo vs. full-plugin** surface accordingly
   (unlicensed = the limited demo — the full game on pink noise, BOOST only; a license unlocks
@@ -420,7 +421,7 @@ backlog stays cheap.
 - **License & EULA** — the model is 🔄 [web-free / plugin-paid](monetization.md) (free
   browser build + paid plugin); still `TODO:` the EULA terms (legal review near launch) and
   the plugin trial length — the activation scheme itself is owned by the
-  [licensing spec](licensing.md) (IndieKey).
+  [licensing spec](licensing.md) (JUCE-native product unlocking).
 - **Installer (defined):** macOS **signed `.pkg`** (plugins install into system folders —
   a drag-and-drop DMG can't); Windows **signed Inno Setup/MSI** installing to the
   standard VST3/CLAP paths. Both offer per-format checkboxes.

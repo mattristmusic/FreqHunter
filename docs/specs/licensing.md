@@ -8,6 +8,12 @@ entitlement — other docs reference it rather than restating it.
 > `TODO:` marks decisions still to be made. The **business model** (what's free vs. paid,
 > price, channels) is a separate question owned by the [monetization spec](monetization.md);
 > this spec covers the **technical entitlement mechanism**, not the pricing strategy.
+>
+> 🔄 **Mechanism changed (June 2026): IndieKey dropped → JUCE-native product unlocking.**
+> The entitlement mechanism is now **JUCE's built-in [`juce_product_unlocking`](https://docs.juce.com/master/classjuce_1_1OnlineUnlockStatus.html)**
+> (RSA-signed, offline-verifiable key files) plus a **storefront** (merchant of record, TBD)
+> that sells the licence and a **small signing endpoint** we run to issue keys. No
+> third-party licensing vendor. *(Supersedes the prior "provider = IndieKey" selection.)*
 
 ## Why this spec exists (the gap it closes)
 
@@ -24,26 +30,74 @@ single owner:
 This spec is the resolution: **licensing/entitlement lives here**; the app shell, the
 leaderboard, and monetization link to it.
 
-## Provider — IndieKey 🔒 (selected)
+## Mechanism — JUCE product unlocking 🔒 (selected)
 
-FreqHunter uses **[IndieKey](https://indiekey.io/)** as the licensing backend
-(license-key automation, activation, and verification, with a C++/JUCE SDK and a hosted
-backend so there's no self-run license server).
+FreqHunter uses **JUCE's `juce_product_unlocking` module** as the licensing mechanism — no
+third-party licensing vendor. The plugin is already a JUCE app, so this is in-framework and
+free.
 
-- **Why IndieKey:** drop-in C++/JUCE SDK, hosted backend (zero server maintenance),
-  online **and** offline activation, trial support, and storefront integrations
-  (Paddle / FastSpring, with more e-commerce coming) so license issuance is automatic on
-  purchase. Fits a solo/indie release where standing up a license server is out of scope.
-- **Distinct from any runtime/framework licensing.** This is the *end-user product*
-  license — whether a copy is unlocked. It is **not** a framework-distribution question:
-  the UI stack (JUCE + the OS-native WebView) carries no separate UI-runtime license to
-  clear, so the only license that matters here is the end-user entitlement.
+What the module provides:
 
-> `TODO:` confirm IndieKey's exact integration surface against its current docs before
-> coding: SDK API shape, offline-activation file format, machine/seat binding model,
-> trial mechanism, and cryptographic verification (public-key signature so a license can
-> be validated offline without trusting the client clock alone). Several details below are
-> stated as *intended* behavior and must be validated against the provider.
+- **`OnlineUnlockStatus`** — the base entitlement object: applies a key file, verifies its
+  signature against an embedded public key, exposes unlocked state + expiry, and persists the
+  unlocked status locally.
+- **`KeyFileGeneration`** — generates an **RSA-signed key file** bound to a machine (and,
+  optionally, an expiry). Runs with the **private key**, so it lives on our **signing
+  endpoint**, never in the shipped plugin.
+- **`OnlineUnlockForm`** / `RSAKey` — a ready-made activation UI and the key types.
+
+The trust model:
+
+- We own one **RSA keypair**. The **private key stays secret** (only the signing endpoint
+  holds it); the **public key is embedded in the plugin binary**.
+- A **licence is an RSA-signed key file**. The plugin verifies it **offline** against the
+  embedded public key — no per-launch server call. A valid signature + machine match = unlocked.
+- A key file can carry the registered email, the bound **machine IDs** (seat binding), and an
+  optional **expiry** (used for trials / time-limited licences).
+
+> `TODO:` validate the exact `juce_product_unlocking` API surface against the current JUCE
+> docs before coding: key-file fields/limits, machine-ID derivation
+> (`OnlineUnlockStatus::getLocalMachineIDs`), expiry support in `KeyFileGeneration`, and how
+> the unlocked blob is persisted per platform. Details below are *intended* behavior to be
+> validated against the framework.
+
+### Alternatives considered (why native, not a vendor)
+
+Going JUCE-native is a **deliberate build-vs-buy choice** (decided June 2026). The landscape
+weighed — validate vendor specifics against current docs, this shifts:
+
+| Option | Shape | Why not (for us, now) |
+| --- | --- | --- |
+| **JUCE `juce_product_unlocking`** ✅ | In-framework RSA key files, offline verification, unlock UI | **Selected.** Free, native, fully offline-capable, no vendor lock-in or recurring fee, total control. Cost: we run a **small signing endpoint** (below). |
+| **IndieKey** *(dropped)* | Hosted backend + JUCE SDK + storefront hooks | Was selected; **dropped June 2026** — a third-party dependency + cost for what the framework already does. |
+| **Cryptlex (LexActivator)** | Mature hosted licensing, C++ SDK, offline activation | A paid licensing vendor; the native module covers our needs without one. |
+| **Keygen.sh** | API-first/REST licensing, self-integrated | More glue than native, no JUCE-specific SDK. |
+| **Storefront-native keys** (Paddle/FastSpring/Gumroad licence API) | Store sells AND verifies keys | Verification leans on a REST call (weaker offline story for studio machines); native key files verify offline. *(We still use a storefront for the **sale** — see below.)* |
+| **PACE / iLok** | Industry-standard heavyweight DRM | Costly, integration-heavy, iLok account/dongle friction — overkill for an indie arcade trainer. |
+
+The one cost of native is that **we must run the signing endpoint** that issues key files
+(holds the private key, validates storefront serials, binds seats). That's a small, isolated
+service — see [License issuance](#license-issuance--the-signing-endpoint).
+
+### Do we need Stripe to take payments?
+
+**No — no direct Stripe integration is required.** Dropping IndieKey does **not** change
+this: payment is still taken by a **merchant-of-record storefront** (Paddle / FastSpring /
+Gumroad — TBD), which runs checkout *and* **remits global sales tax / VAT on our behalf**. We
+integrate with the storefront for the **sale**, and the storefront hands the buyer a
+**serial** that our signing endpoint exchanges for a key file. We never touch card data,
+write payment webhooks, or store transactions.
+
+- **A raw Stripe integration would mean handling tax ourselves** (VAT registration,
+  per-jurisdiction rates, remittance) — avoided by using a merchant of record.
+- **Stripe may still be under the hood** of the storefront's checkout — their concern, behind
+  the MoR boundary, not ours.
+- **The [leaderboard backend](server-database.md) takes no payments and stores no
+  transactions** — it's free for everyone; entitlement lives in the key-file store, separate
+  from the account DB.
+- ❓ **Storefront: decide later.** Which merchant of record (Paddle / FastSpring / Gumroad) is
+  a launch-time call; the mechanism above is store-agnostic (it only needs the store to
+  deliver a serial we can validate).
 
 ## Entitlement model
 
@@ -55,110 +109,228 @@ the game's levels** — the full 20-level ladder is free everywhere:
 
 | State | Meaning | Source |
 | --- | --- | --- |
-| **Unlicensed (plugin demo)** | Plugin installed, not yet purchased. Runs a **limited demo**: the full 20-level game on the **pink-noise carrier, BOOST only** (mirroring the free web build) — your own audio (DAW insert), the extra modes, and cosmetics stay locked. A try-in-your-DAW taster, not the full product. | Default on a fresh plugin install before purchase. |
-| **Trial** | Time-limited access to the **full plugin** — your own audio (DAW insert) + all modes + cosmetics; reverts to the demo limits on expiry (never a hard crash — the demo keeps working). | IndieKey trial; carries an expiry. |
-| **Licensed** | Paid; the **full plugin unlocked** — host-insert source (your own audio), all additional modes (CUT, …), and cosmetics, on top of the already-free 20-level game. One-time purchase. | Activated IndieKey license. |
-| **Lapsed / Invalid** | A license now failing validation (expired trial, deactivated seat, tamper). **Falls back to the plugin demo limits — never a hard wall.** | Re-check on load. |
+| **Unlicensed (plugin demo)** | Plugin installed, no valid key file. Runs a **limited demo**: the full 20-level game on the **pink-noise carrier, BOOST only** (mirroring the free web build) — your own audio (DAW insert), the extra modes, and cosmetics stay locked. A try-in-your-DAW taster, not the full product. | No key file applied. |
+| **Trial** | Time-limited access to the **full plugin** — your own audio (DAW insert) + all modes + cosmetics; reverts to the demo limits when the key file's **expiry** passes (never a hard crash — the demo keeps working). | An **expiry-dated** signed key file. |
+| **Licensed** | Paid; the **full plugin unlocked** — host-insert source, all additional modes (CUT, …), and cosmetics, on top of the already-free 20-level game. One-time purchase. | A valid **perpetual** signed key file. |
+| **Lapsed / Invalid** | A key file failing validation (expired trial, deactivated seat, machine mismatch, tampered/forged signature). **Falls back to the plugin demo limits — never a hard wall.** | Signature/expiry/machine check fails at load. |
 
 > **Resolved (🔄, June 2026):** what's free vs. paid is the
-> [monetization free/paid boundary](monetization.md#open-business-model-questions), now the
-> **web-free / plugin-paid** model — and, after the June 2026 de-cap, the **free browser build
-> is the whole 20-level game**. A license unlocks the **paid capabilities** (your own audio +
-> modes + cosmetics), **not levels**. The **unlicensed plugin demo** mirrors the free web build
-> (full game, pink-noise, BOOST only). This spec only **enforces** the split; it does not pick
-> it. *(Supersedes the prior "unlicensed = capped levels, license = full game" mapping.)*
+> [monetization free/paid boundary](monetization.md#open-business-model-questions) — the
+> **web-free / plugin-paid** model — and the **free browser build is the whole 20-level game**.
+> A licence unlocks the **paid capabilities** (your own audio + modes + cosmetics), **not
+> levels**. The **unlicensed plugin demo** mirrors the free web build (full game, pink-noise,
+> BOOST only). This spec only **enforces** the split; it does not pick it.
+
+## License issuance & the signing endpoint
+
+This is the part the native mechanism makes ours to run — the equivalent of what IndieKey's
+hosted backend used to do. It is **small and isolated**:
+
+**What it does**
+
+- Holds the **RSA private key** (never shipped in the plugin).
+- Keeps a tiny store of **serial → { account, bound machine IDs, expiry, status }** so it can
+  enforce the **seat limit**, bind the serial to the buyer's
+  [account](server-database.md#identity), and offer self-service deactivation.
+- On activation, validates the storefront-issued **serial**, then calls `KeyFileGeneration` to
+  produce a **machine-bound signed key file** (perpetual for a paid serial; short-expiry for a
+  trial) and returns it. The plugin applies + caches it; **all later verification is offline**.
+
+**Why a server is needed at all (and why it's minimal):** machine-bound key files must be
+**signed with the private key**, which can't ship in the plugin — so issuance has to happen
+server-side. But it only runs **at activation / seat-move**, not per launch; a perpetual key
+file is then valid offline indefinitely.
+
+> ✅ **DECIDED (June 2026) — fold the signing endpoint into the existing
+> [`server/`](../../server/) backend**, as a **separate, auth-gated module** rather than its
+> own service. The ops win (one service, one Postgres, one deploy — it matters for a solo dev)
+> outweighs the coupling at this scale. **Required guardrails, because the private key is the
+> master secret** (a leak lets anyone forge licences, and since the public key is embedded in
+> every shipped plugin it can't be silently rotated — only a new build can):
+> - the **RSA private key lives in a managed secret store / KMS**, never in the repo or a
+>   plain env dump, and is readable only by the signing route;
+> - signing runs on a **dedicated, authenticated route** (ideally a separate process), not the
+>   public board paths;
+> - the serial→machine store is a separate table from the board's `accounts`/`runs`.
+>
+> **Disadvantage accepted:** co-locating the master key with the most internet-exposed service
+> raises blast radius, and licensing now shares the board's deploys. If licensing grows, the
+> stricter posture is to **extract it into its own minimal service** — the module boundary
+> above keeps that cheap. ❓ **[Storefront](#do-we-need-stripe-to-take-payments) (Paddle /
+> FastSpring / Gumroad) stays a documented TBD** — decided at licensing build time; the
+> mechanism is store-agnostic.
+
+**Simpler model rejected:** non-machine-bound key files the store delivers directly (no
+runtime signing) would drop the server — but also drop **seat binding**, making a single key
+trivially shareable. The [3-seat policy](#activation-flow) wants machine binding, so the
+activation exchange (and thus the endpoint) stays.
+
+## Purchase → entitlement → unlock (end-to-end flow)
+
+The single trace of how money becomes an unlocked plugin — a **one-time-purchase**
+downloadable plugin (no subscription, no server-side access gate; the unlock is verified
+**locally**):
+
+```
+Player (free web game, no account)
+   │  decides to buy — "Get the plugin" CTA (web spec)
+   ▼
+Storefront (TBD: Paddle / FastSpring / Gumroad) ── merchant of record: runs checkout, remits VAT/tax
+   │  payment captured → delivers a SERIAL to the buyer (email / post-purchase screen)
+   ▼
+Player installs the downloaded plugin, opens the activation panel, enters email + serial
+   │
+   ▼
+Our SIGNING ENDPOINT  ── validates the serial, binds this machine (seat ≤ 3), signs a key file
+   │  returns an RSA-signed, machine-bound key file (perpetual; or expiry-dated for a trial)
+   ▼
+Plugin applies the key file → OnlineUnlockStatus verifies signature against the EMBEDDED PUBLIC KEY
+   │  unlocked state cached locally, SEPARATE from the profile JSON (never progression)
+   ▼
+App shell reads entitlement at load (app.md → licensing & entitlement) and selects the surface:
+     Licensed  → DAW insert + modes + cosmetics unlocked  (verified OFFLINE thereafter, no phone-home)
+     Lapsed/invalid → demo limits (full game, pink-noise, BOOST only)
+```
+
+Key contrasts with the generic SaaS template:
+
+- **One-time purchase, not a subscription** — the storefront issues a serial **once**; the
+  key file is **perpetual**. No recurring billing webhook, no "subscription status" column.
+- **Access control is client-side and offline** — the plugin verifies a **locally cached,
+  RSA-signed key file** against an embedded public key. After activation it **doesn't phone
+  home**; the [leaderboard server](server-database.md) never checks entitlement.
+- **Merchant of record, not raw Stripe** — the storefront remits global tax; we write no
+  payment code (see [above](#do-we-need-stripe-to-take-payments)).
+- **One identity — the [user account](server-database.md#identity) is the purchase identity
+  too** (🔄 decided June 2026, below). The same account a free player makes to compete on the
+  leaderboard is the account a purchase is bound to; there is no separate "licence login."
+
+> ✅ **DECIDED (June 2026) — collapse the two identities into ONE user account.** A plugin
+> buyer and a leaderboard ranker are the **same account** (the email-gated
+> [leaderboard signup](server-database.md#identity)). Rationale: it's **another conversion
+> lever** — a free player already has the account, so buying is one logged-in step, and an
+> owner already has a board identity. The funnel runs both ways (play free → rank → buy; buy →
+> rank as a verified owner).
+>
+> **The hard rule survives intact.** Unifying the *identity* does **not** move *entitlement*
+> into the board database:
+> - the **authoritative entitlement stays the locally cached, RSA-signed key file**
+>   ([where entitlement is stored](#where-entitlement-is-stored--separate-from-progression)) —
+>   the plugin still verifies offline against the embedded public key, never a board call;
+> - the account may carry a lightweight **`owns_plugin` flag** for display (a "verified owner"
+>   badge) and to bind serials at issuance — a *convenience/marketing* record, **not** the
+>   enforcement mechanism and **not** progression;
+> - the [signing endpoint](#license-issuance--the-signing-endpoint) maps **serial → account**
+>   so activation can require login, but it still issues the same machine-bound key file.
+>
+> One account = **one consent / [privacy surface](server-database.md#privacy--legal)** (the
+> email is already the leaderboard auth + marketing list). Reconciled in the
+> [server spec](server-database.md#identity).
 
 ## Activation flow
 
-Intended behavior (numbers are our **policy targets** — validate each against IndieKey's
-actual capabilities per the provider `TODO:` above before coding):
+Intended behavior (numbers are our **policy targets** — validate the mechanics against the
+`juce_product_unlocking` API per the `TODO:` above before coding):
 
-- **Online activation** — user enters a license key (or it's delivered post-purchase);
-  SDK activates against the IndieKey backend and binds a seat/machine. Activation UI
-  lives in the plugin (a panel off the ATTRACT screen), never a blocking dialog at load.
+- **Online activation** — user signs in to their **[account](server-database.md#identity)**
+  (the same one used for the leaderboard) and enters the serial in the activation panel (off
+  the ATTRACT screen, never a blocking dialog at load). The plugin posts the serial + this
+  machine's ID to the [signing endpoint](#license-issuance--the-signing-endpoint), which binds
+  the serial to the account and returns a machine-bound signed key file; the plugin applies it
+  and caches the unlocked state. (No account yet? The panel creates one — the same lightweight
+  signup as the board.)
 - **Offline activation** — for studios with no internet on the audio machine: a
-  request/response file exchange or signed license file the SDK verifies locally
-  (whichever IndieKey provides — verification item).
-- **Re-validation cadence** — re-check **opportunistically** when online, with a
-  **30-day offline grace period**: a licensed copy that can't reach the backend keeps
-  the full plugin for 30 days since last successful validation, then downgrades to
-  **Lapsed → demo limits** (never a hard wall — the plugin demo always works). Generous on
-  purpose: studio machines are legitimately offline; the worst-case abuse is a shared
-  key working offline for a month, which the seat limit already bounds.
-- **Trial** — **14 days** of the full plugin (your own audio + all modes + cosmetics),
-  server-anchored expiry (see clock tampering below), reverting to the demo limits.
-- **Deactivation / seat moves** — **self-service** from within the plugin (deactivate
-  here → activate there), no support ticket required. Seat *count* is the ❓ below.
+  **request/response file exchange**. The plugin exports a request (machine ID + serial); the
+  user submits it from any connected machine to the endpoint and gets back a signed key file to
+  import. Because key files are **offline-verifiable by design**, this needs no live connection
+  on the audio machine.
+- **Re-validation cadence** — a perpetual key file is **valid offline indefinitely**; there is
+  no grace timer to expire. The plugin re-checks **opportunistically when online** only to honor
+  **revocation / seat deactivation** — if the endpoint reports the seat was deactivated, the next
+  online check clears the local key (falling back to demo). This is *simpler and friendlier than
+  a periodic offline-grace countdown* — a legitimately offline studio machine just keeps working.
+- **Trial** — **14 days** of the full plugin via an **expiry-dated** key file issued by the same
+  endpoint without purchase (email-gated + rate-limited). On expiry (`OnlineUnlockStatus`
+  reports the expiry passed), it reverts to the demo limits.
+- **Deactivation / seat moves** — **self-service** from within the plugin (deactivate here →
+  activate there); the endpoint frees the machine slot. No support ticket.
 
-> 🔒 **RESOLVED — seat policy: 3 simultaneous machines per license** (decided 2026-06,
-> with sign-off), with **self-service** seat moves (above). The de-facto indie-plugin
-> norm: covers studio + laptop + spare room without inviting casual sharing; the 30-day
-> offline grace bounds the worst-case abuse.
+> 🔒 **RESOLVED — seat policy: 3 simultaneous machines per licence** (decided 2026-06, with
+> sign-off), with **self-service** seat moves. The de-facto indie-plugin norm: covers studio +
+> laptop + spare room without inviting casual sharing. The endpoint enforces the count at
+> issuance; machine binding in the key file makes a single key non-transferable without a
+> seat move.
+
+> **Clock tampering.** Trial/expiry is embedded in the **signed** key file, so it can't be
+> *forged* — but a local clock rolled back can *delay* an offline expiry check. Mitigation:
+> the trial expiry is short, and the opportunistic online re-check uses server time to retire
+> an expired trial; a perpetual paid licence has no expiry to attack.
 
 ## Where entitlement is stored 🔒 (separate from progression)
 
-> **Hard rule:** **license entitlement is NOT progression.** It must be stored
-> **separately** from the global JSON profile so it can't be granted by hand-editing the
-> save file. This is the split the
-> [monetization cross-spec proposal](monetization.md#cross-spec-proposals--reconciliations)
-> calls for, made binding here.
+> **Hard rule:** **licence entitlement is NOT progression.** It must be stored **separately**
+> from the global JSON profile so it can't be granted by hand-editing the save file.
 
-- **Entitlement state** (licensed/trial/demo, key, seat binding, trial expiry) is owned by
-  the **IndieKey SDK's** local store / signed license artifact — *not* the FreqHunter
-  profile JSON.
+- **Entitlement state** (the applied key file + the unlocked status JUCE derives from it) is
+  owned by **`OnlineUnlockStatus`'s** own persisted store — *not* the FreqHunter profile JSON.
+  Because the key file is RSA-signed, editing or forging it fails the signature check.
 - The [global progression profile](app.md#persistence--progression--locked) (XP / level /
-  streak) stays **account-less and entitlement-free**. A demo player who later buys keeps
-  their progression; buying unlocks *content*, it does not reset the ear.
-- **Earned vs. purchased cosmetics:** *earned* unlocks may live with progression;
-  **purchased** entitlement (packs, paid themes) is entitlement data and lives here — the
+  streak) stays **account-less and entitlement-free**. A demo player who later buys keeps their
+  progression; buying unlocks *content*, it does not reset the ear.
+- **Earned vs. purchased cosmetics:** *earned* unlocks may live with progression; **purchased**
+  entitlement (packs, paid themes) is entitlement data and lives with the key-file store — the
   same earned-vs-purchased split flagged in
   [server-database → member profile](server-database.md#member-profile--mostly-future-cosmeticsocial--overlaps-the-f2p-spec).
 
-`TODO:` define the on-disk location and format of the IndieKey artifact per platform, and
+`TODO:` define the on-disk location/format of the `OnlineUnlockStatus` store per platform, and
 how the app shell **queries** entitlement at load (see
 [app.md → licensing & entitlement](app.md#licensing--entitlement)).
 
 ## Failure & edge cases (defined)
 
-- **Backend unreachable at activation** — clear error + retry, with the **offline
-  activation path offered immediately** as the alternative; never a hard wall on a paid
-  user, and the plugin demo keeps running underneath regardless.
+- **Signing endpoint unreachable at activation** — clear error + retry, with the **offline
+  activation path offered immediately** as the alternative; never a hard wall, and the plugin
+  demo keeps running underneath regardless.
 - **Trial expiry mid-session** — the running instance **keeps the full plugin until reload**;
-  the downgrade applies at next load. Never yank audio or switch game surface
-  mid-session.
-- **Clock tampering** — trial/grace expiry is anchored to the **provider's server time**
-  whenever a connection exists; the local clock alone is never sufficient to *extend*
-  an expiry (verification item against IndieKey).
-- **Tampered/invalid artifact** — silently degrade to the **plugin demo** (never crash the
-  host, never nag-loop); the activation panel shows the license state for diagnosis.
-- **Per-format quirks** — entitlement check must behave identically across VST3 / AU /
-  AUv3 / CLAP. **Sandboxed AUv3** may not reach the shared license artifact — same
+  the downgrade applies at next load. Never yank audio or switch game surface mid-session.
+- **Tampered / forged key file** — fails the RSA signature check → silently degrades to the
+  **plugin demo** (never crash the host, never nag-loop); the activation panel shows the
+  licence state for diagnosis.
+- **Machine mismatch** (key file copied to an unbound machine) — fails the machine check →
+  demo; the user re-activates (using a seat) on the new machine.
+- **Per-format quirks** — the entitlement check must behave identically across VST3 / AU /
+  AUv3 / CLAP. **Sandboxed AUv3** may not reach the shared unlock store — same
   app-group-container fallback as the profile
-  ([app.md → platform-specific details](app.md#platform-specific-details)); worst case
-  AUv3 requires its own activation (an accepted tier-2 quirk to verify).
+  ([app.md → platform-specific details](app.md#platform-specific-details)); worst case AUv3
+  requires its own activation (an accepted tier-2 quirk to verify).
 
 ## Privacy / legal
 
-- A license key + activation ties a machine to a purchase → personal-data surface. Folds
-  into the **single data-protection surface** with
+- A serial + email + bound machine IDs tie a machine to a purchase → personal-data surface.
+  Folds into the **single data-protection surface** with
   [server-database → privacy/legal](server-database.md#privacy--legal) and
   [telemetry](telemetry.md#privacy--legal--shared-surface-with-the-server-spec) — consent,
-  policy, deletion, export apply across all three. `TODO:` confirm what IndieKey stores and
-  for how long, and reflect it in the privacy policy.
+  policy, deletion, export apply across all three. `TODO:` document what the signing endpoint
+  stores (serial, machine IDs, email, timestamps) and for how long, and reflect it in the
+  privacy policy.
 
 ## Scope
 
 - **Not v1 build scope.** v1's free product is the **browser build** (the whole game), which
-  needs no activation at all (no install to license) — the pitch runs on it directly. Licensing
-  only becomes necessary once the **paid plugin** ships, since the plugin is the product a
-  license unlocks (DAW insert + modes + cosmetics).
+  needs no activation at all (no install to license) — the pitch runs on it directly.
 - Licensing lands at/just before **commercial launch**, alongside the
   [monetization](monetization.md) decisions and the
-  [app.md release & distribution](app.md#release--distribution) `TODO:`s.
+  [app.md release & distribution](app.md#release--distribution) `TODO:`s. The build work is now
+  **(a)** integrating `juce_product_unlocking` + the activation panel in the plugin, and
+  **(b)** standing up the **small signing endpoint** + storefront serial hookup — modest, and
+  ours to own end-to-end (no vendor integration to clear).
 
 ## Related
 
 - [Monetization spec](monetization.md) (business model, free/paid boundary — the *what*) ·
   [App spec](app.md) (shell, persistence, load-time check, distribution) ·
   [Server & database spec](server-database.md) (account entitlement fields, privacy) ·
-  [Overview](../overview.md)
+  [JUCE `OnlineUnlockStatus`](https://docs.juce.com/master/classjuce_1_1OnlineUnlockStatus.html)
+  (the framework module) · [Overview](../overview.md)
+</content>
+</invoke>

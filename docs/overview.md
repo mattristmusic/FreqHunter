@@ -149,4 +149,4 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
 
 - [Gameplay](specs/gameplay.md) (detailed mechanics) · [DSP](specs/dsp.md) · [App / plugin shell](specs/app.md) · [UX](specs/ux.md)
 - [Design system](design/design-system.md) · [Wireframes](design/wireframes/README.md)
-- [Web](specs/web.md) · [Server & database](specs/server-database.md) · [Monetization](specs/monetization.md) (business model — web-free / plugin-paid) · [Licensing](specs/licensing.md) (entitlement via IndieKey) · [Testing](specs/testing.md)
+- [Web](specs/web.md) · [Server & database](specs/server-database.md) · [Monetization](specs/monetization.md) (business model — web-free / plugin-paid) · [Licensing](specs/licensing.md) (entitlement via JUCE-native product unlocking) · [Testing](specs/testing.md)

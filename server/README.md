@@ -53,9 +53,9 @@ in `daily_seeds`).
 
 ## v1 simplifications (deliberate, flagged for pre-launch)
 
-> 🗺️ Closing these (plus deploy/CI scaffolding, ops hardening, and the `web/` client
-> wiring) is the **launch-readiness plan** in [`LAUNCH_READINESS.md`](LAUNCH_READINESS.md) —
-> prioritized, phased, with the open calls collected.
+> 🗺️ Closing these (plus deploy/CI scaffolding, ops hardening, the `web/` client wiring, and
+> the later commercial-launch **licence signing module**) is the **launch-readiness plan** in
+> [`LAUNCH_READINESS.md`](LAUNCH_READINESS.md) — prioritized, phased, with the open calls collected.
 
 - **In-memory rate limits** — correct for the spec's single-stateless-instance
   deployment; move buckets to a shared store before scaling out.
