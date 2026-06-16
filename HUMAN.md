@@ -10,7 +10,7 @@ source ~/.zshrc
 
 cmake --version
 
-cd /Users/mattrist/FreqHunter/app
+cd /Users/mattrist/FreqHunter/FreqHunter/app
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 

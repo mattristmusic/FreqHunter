@@ -106,6 +106,9 @@ private:
     std::atomic<float> pendingGainDb   { 18.0f };
     std::atomic<bool>  paramsDirty     { false };
     std::atomic<bool>  targetBoostActive { true };
+    std::atomic<bool>  masterMute      { false };
+
+    void setMasterMute (bool shouldMute) { masterMute.store (shouldMute); }
 
     // Source select (host insert <-> pink noise) + the pink trim. The default
     // trim (~ -19 dB, decision 7) gives the bed built-in headroom.

@@ -723,11 +723,12 @@ var PluginBridgeTransport = {
   setBedGain: function(target){ /* C++ controls carrier gain; no-op from JS */ },
   setMute: function(on){
     muted=on;
-    // Mute the SFX context output (the carrier is C++-controlled)
+    // Mute the SFX context output
     if(sfxBus && sfxCtx){
       sfxBus.gain.cancelScheduledValues(sfxCtx.currentTime);
       sfxBus.gain.setTargetAtTime(on?0:1,sfxCtx.currentTime,0.02);
     }
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setMute',on:on});
   },
   duck: function(dur){
     if(!running) return;

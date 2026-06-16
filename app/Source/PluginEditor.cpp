@@ -149,7 +149,7 @@ void GamifiedEQAudioProcessorEditor::handleControlEvent (const juce::var& payloa
     {
         // Parameter automation sets bypassing (active = false bypass).
         if (auto* param = processorRef.apvts.getParameter ("bypass"))
-            param->setValueNotifyingHost (param->convertTo0to1 ((bool) payload.getProperty ("on", true) ? 0.0f : 1.0f));
+            param->setValueNotifyingHost (param->convertTo0to1 ((bool) payload.getProperty ("active", true) ? 0.0f : 1.0f));
     }
     else if (cmd == "setSource")
     {
@@ -170,6 +170,10 @@ void GamifiedEQAudioProcessorEditor::handleControlEvent (const juce::var& payloa
     {
         if (auto* param = processorRef.apvts.getParameter ("autoGainEnabled"))
             param->setValueNotifyingHost (param->convertTo0to1 ((bool) payload.getProperty ("on", true) ? 1.0f : 0.0f));
+    }
+    else if (cmd == "setMute")
+    {
+        processorRef.setMasterMute ((bool) payload.getProperty ("on", false));
     }
     else if (cmd == "saveProfile")
     {
