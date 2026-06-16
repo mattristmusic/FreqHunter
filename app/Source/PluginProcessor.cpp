@@ -397,6 +397,9 @@ void GamifiedEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         if (g < 1.0f)
             buffer.applyGain (0, numSamples, g);
     }
+
+    if (masterMute.load())
+        buffer.clear();
 }
 
 void GamifiedEQAudioProcessor::pushAnalysis (const juce::AudioBuffer<float>& buffer,

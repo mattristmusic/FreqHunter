@@ -36,10 +36,9 @@ user-data folder is set in PluginEditor.cpp). **AAX builds are configured via JU
 bundled AAX SDK**, but Pro Tools loading/distribution still requires AAX signing and
 validation outside the normal VST3/AU build loop.
 
-**Tests:** `ctest --test-dir build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp`
-pins the JUCE-free `Source/GameLogic.h` against the
-[golden tables](../docs/specs/golden-tables.md)). ⚠️ **There is no CI yet** — run the build +
-`ctest` locally before merging.
+**Tests:** `/Applications/CMake.app/Contents/bin/ctest --test-dir app/build` runs the Catch2 unit tests (`Tests/GameLogicTests.cpp`
+pins the JUCE-free `Source/GameLogic.h` against the [golden tables](../docs/specs/golden-tables.md) and verifies `SurvivalRun` correctness).
+⚠️ **There is no CI yet** — run the build + tests locally before merging.
 
 ## The classes (as built)
 
@@ -49,10 +48,10 @@ front-end in [`web/`](../web/). The spec uses the conceptual names `PluginProces
 
 | File | Class | What it does |
 | --- | --- | --- |
-| `PluginProcessor.{h,cpp}` | **`GamifiedEQAudioProcessor`** | JUCE `AudioProcessor`. Runs a `dsp::ProcessorChain<peaking IIR filter, Limiter>`. `setBoostParameters(freq, Q, gainDb)` hands a set across a lock-free atomic boundary; the audio thread smooths (~20 ms) and rebuilds coefficients allocation-free per block; `setBoostActive` ramps the wet mix (~15 ms) for click-free A/B; pink source + equal-power crossfade. **Also feeds a RT-safe spectrum-analysis ring** (`copyLatestAnalysisSamples`) the editor drains for the scope. |
-| `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | Hosts a `juce::WebBrowserComponent` running the `web/` UI: a **resource provider** serves the bundled assets from a local origin; the **`fhControl` event** carries JS→C++ control (setBoost/active/source/trim, saveProfile) to the DSP; a 30 Hz timer windows+FFTs the analysis ring and pushes log-binned **`fhSpectrum`** frames C++→JS; startup data (sampleRate, fftSize, profile) goes via `initialisationData`. |
-| `GameLogic.h` | **`freqhunter::*`** (header-only, JUCE-free) | The pure spec'd rules: octave-distance scoring + tiers, streak/multiplier, XP bank, level curves, seeded target RNG, profile merge. Pinned by `Tests/GameLogicTests.cpp` against the [golden tables](../docs/specs/golden-tables.md). **The canonical rules — mirrored by `web/src/logic` (the UI) and `server/`, all pinned to the same `rng-v1.json` fixtures.** |
-| `ProfileStore.{h,cpp}` | **`ProfileStore`** | The global progression profile ([app spec contract](../docs/specs/app.md#persistence--progression--locked)): schema-v1 JSON, read-merge-write saves with atomic rename, `.bak` fallback, corrupt-aside recovery, never-write-back for newer-schema files. `loadProfileJson`/`saveProfileJson` bridge it to the WebView. |
+| `PluginProcessor.{h,cpp}` | **`GamifiedEQAudioProcessor`** | JUCE `AudioProcessor`. Runs a `dsp::ProcessorChain<peaking IIR filter, Limiter>`. `setBoostParameters(freq, Q, gainDb)` hands a set across a boundary; audio thread smooths (~20 ms); `setBoostActive` ramps wet mix (~15 ms); pink source + equal-power crossfade. Also supports **master muting** via `masterMute` atomic flag. Feeds a RT-safe spectrum-analysis ring for the scope. |
+| `PluginEditor.{h,cpp}` | **`GamifiedEQAudioProcessorEditor`** | Hosts a `juce::WebBrowserComponent` running the `web/` UI. The **`fhControl` event** carries JS→C++ control: sets boost parameters, active state, carrier source, trim, saves profile, and handles **`setMute`** (toggles processor muting) and **`bypass`** (using the new `"active"` key). Timer pushes **`fhSpectrum`** frames C++→JS. |
+| `GameLogic.h` | **`freqhunter::*`** (header-only, JUCE-free) | Pure gameplay rules: octave-distance scoring + tiers, streak/multiplier, XP bank, level curves, seeded target RNG, profile merge. Now includes the **`SurvivalRun` struct** (XP bank, streak, score, health tracking with distance-scaled damage, and `gameOver` flag). Tested against [golden tables](../docs/specs/golden-tables.md). |
+| `ProfileStore.{h,cpp}` | **`ProfileStore`** | The global progression profile: schema-v1 JSON, read-merge-write saves with atomic rename, `.bak` fallback, corrupt-aside recovery. `loadProfileJson`/`saveProfileJson` bridge it to the WebView. |
 
 *(The JUCE-native `SpectrumComponent` and `XPManager` were removed in the WebView swap —
 the scope is now an HTML5 `<canvas>` in `web/src/ui/scope.mjs` and XP/level/streak live in

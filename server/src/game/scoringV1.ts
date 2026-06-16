@@ -115,3 +115,73 @@ export function speedBonus(t: Tier, tCommitMs: number): number {
 export function speedRunTargetScore(t: Tier, level: number, tCommitMs: number): number {
   return boardTierPoints(t) * levelWeight(level) * (1.0 + speedBonus(t, tCommitMs));
 }
+
+//==============================================================================
+// Survival in-game economy (gameplay.md -> Health / survival bar; the values
+// the free build plays with — web/index.html). Formalised here so the server
+// can replay a survival run; mirrors the inline game and GameLogic.h exactly.
+// These are the same locked tier XP (100/50/10/-5) the in-game loop banks as
+// the player's SCORE (the survival ranking metric), plus the health/streak
+// layer. Health is never the ranking metric — the server simulates it only to
+// validate where a run legitimately ends (server-database.md -> survival-v1).
+
+export const HEALTH_MAX = 100;
+/** A streak of >= this many non-MISS tiers arms the XP/score multiplier. */
+export const STREAK_ARM = 3;
+export const STREAK_MULT = 1.5;
+
+/** Distance-scaled damage, quantised to tier: PERFECT/GOOD safe, CLOSE chips, MISS hits. */
+export function tierDamage(t: Tier): number {
+  switch (t) {
+    case 'perfect': return 0;
+    case 'good': return 0;
+    case 'close': return 10;
+    case 'miss': return 34;
+  }
+}
+
+/**
+ * One survival guess applied to the running state, mirroring
+ * web/index.html commitGuess() exactly (including ordering): score/xp gain with
+ * the streak multiplier, then health damage, then a level-up that refills
+ * health (which can rescue a lethal chip), then the GAME OVER test.
+ *
+ * `gameOver` is true once health has hit zero with no level-up rescue.
+ */
+export interface SurvivalState {
+  level: number;
+  xpIntoLevel: number;
+  score: number;
+  streak: number;
+  health: number;
+}
+
+export function survivalStep(state: SurvivalState, tier: Tier): SurvivalState {
+  let { level, xpIntoLevel: xp, score, streak, health } = state;
+
+  // streak: any non-MISS extends it; a MISS resets to zero
+  if (tier !== 'miss') streak += 1;
+  else streak = 0;
+  const mult = streak >= STREAK_ARM ? STREAK_MULT : 1.0;
+
+  let gained = baseXpForTier(tier);
+  if (gained > 0) gained = Math.round(gained * mult);
+  xp = Math.max(0, xp + gained);
+  score = Math.max(0, score + gained);
+
+  // health damage (orthogonal to XP) — applied before the level-up refill
+  health = Math.max(0, health - tierDamage(tier));
+
+  // level-up refills health to full (the only heal; can save a lethal chip)
+  if (xp >= xpThresholdForLevel(level)) {
+    if (level < MAX_LEVEL) {
+      xp -= xpThresholdForLevel(level); // surplus carries
+      level += 1;
+    } else {
+      xp = xpThresholdForLevel(level); // top of the ladder: park XP at the wall
+    }
+    health = HEALTH_MAX;
+  }
+
+  return { level, xpIntoLevel: xp, score, streak, health };
+}

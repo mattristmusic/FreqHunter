@@ -12,9 +12,14 @@ import pg from 'pg';
 import type { Guess } from '../game/recompute.js';
 import {
   Account,
+  AccountProgress,
   BoardEntry,
   ConflictError,
+  MagicLink,
+  maxProfile,
   NewRun,
+  PROFILE_FLOOR,
+  ProfileSnapshot,
   Repository,
   RunRecord,
   Window,
@@ -60,6 +65,18 @@ export class PostgresRepository implements Repository {
   constructor(private readonly db: Queryable) {}
 
   async createAccount(username: string, email: string, passwordHash: string): Promise<Account> {
+    return this.insertAccount(username, email, passwordHash);
+  }
+
+  async createAccountPasswordless(username: string, email: string): Promise<Account> {
+    return this.insertAccount(username, email, null);
+  }
+
+  private async insertAccount(
+    username: string,
+    email: string,
+    passwordHash: string | null
+  ): Promise<Account> {
     try {
       const res = await this.db.query(
         `INSERT INTO accounts (username, email, password_hash)
@@ -76,6 +93,97 @@ export class PostgresRepository implements Repository {
       }
       throw err;
     }
+  }
+
+  async createMagicLink(
+    tokenHash: string,
+    email: string,
+    username: string,
+    returnTo: string | null,
+    expiresAt: Date
+  ): Promise<void> {
+    await this.db.query(
+      `INSERT INTO magic_links (token_hash, email, username, return_to, expires_at)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [tokenHash, email, username, returnTo, expiresAt]
+    );
+  }
+
+  async consumeMagicLink(tokenHash: string, now: Date): Promise<MagicLink | null> {
+    // Burn atomically: the UPDATE only matches an unused, unexpired row.
+    const res = await this.db.query(
+      `UPDATE magic_links
+          SET used_at = $2
+        WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2
+       RETURNING email, username, return_to, expires_at, used_at`,
+      [tokenHash, now]
+    );
+    const row = res.rows[0];
+    return row == null
+      ? null
+      : {
+          email: row.email,
+          username: row.username,
+          returnTo: row.return_to,
+          expiresAt: row.expires_at,
+          usedAt: row.used_at,
+        };
+  }
+
+  async getProgress(accountId: string): Promise<AccountProgress> {
+    const res = await this.db.query(
+      `SELECT verified_level, verified_xp, display_level, display_xp
+       FROM account_progress WHERE account_id = $1`,
+      [accountId]
+    );
+    const row = res.rows[0];
+    if (row == null) return { verified: { ...PROFILE_FLOOR }, display: { ...PROFILE_FLOOR } };
+    return {
+      verified: { level: Number(row.verified_level), xpIntoLevel: Number(row.verified_xp) },
+      display: { level: Number(row.display_level), xpIntoLevel: Number(row.display_xp) },
+    };
+  }
+
+  async upsertProgress(
+    accountId: string,
+    update: { verified?: ProfileSnapshot; display?: ProfileSnapshot },
+    now: Date
+  ): Promise<AccountProgress> {
+    // Max-merge in app code (level/xp ordering is two-field), then write.
+    const current = await this.getProgress(accountId);
+    const merged: AccountProgress = {
+      verified: update.verified ? maxProfile(current.verified, update.verified) : current.verified,
+      display: update.display ? maxProfile(current.display, update.display) : current.display,
+    };
+    await this.db.query(
+      `INSERT INTO account_progress
+         (account_id, verified_level, verified_xp, display_level, display_xp, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (account_id) DO UPDATE SET
+         verified_level = EXCLUDED.verified_level,
+         verified_xp    = EXCLUDED.verified_xp,
+         display_level  = EXCLUDED.display_level,
+         display_xp     = EXCLUDED.display_xp,
+         updated_at     = EXCLUDED.updated_at`,
+      [
+        accountId,
+        merged.verified.level,
+        merged.verified.xpIntoLevel,
+        merged.display.level,
+        merged.display.xpIntoLevel,
+        now,
+      ]
+    );
+    return merged;
+  }
+
+  async consumeRunToken(jti: string, now: Date): Promise<boolean> {
+    const res = await this.db.query(
+      `INSERT INTO run_tokens (jti, consumed_at) VALUES ($1, $2)
+       ON CONFLICT (jti) DO NOTHING`,
+      [jti, now]
+    );
+    return res.rowCount! > 0;
   }
 
   async findAccountByEmail(email: string): Promise<Account | null> {

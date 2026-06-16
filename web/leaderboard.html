@@ -280,7 +280,12 @@
 
   var API_BASE = cfg('api', 'fh-api-base', 'FH_API_BASE');
   if(API_BASE) API_BASE = API_BASE.replace(/\/+$/,'');   // trim trailing slash
-  var API_TOKEN = cfg('token', 'fh-api-token', 'FH_API_TOKEN');
+  // Token: explicit config wins; otherwise reuse the access token the game
+  // build stored at sign-in (so a signed-in player gets their YOU highlight).
+  function lsToken(){
+    try{ var a=JSON.parse(localStorage.getItem('fh.auth.v1')); return a && a.accessToken || null; }catch(e){ return null; }
+  }
+  var API_TOKEN = cfg('token', 'fh-api-token', 'FH_API_TOKEN') || lsToken();
   var DEMO = !API_BASE;                                   // no backend configured -> preview
 
   var BOARD_LIMIT = 10;                                   // arcade high-score read: ~10 rows/column
@@ -501,6 +506,12 @@
 
   // ---- wire up & go ----------------------------------------------------------
   el.refresh.addEventListener('click', load);
+  // The host (site/) relays a refresh after a ranked run is submitted from the
+  // game build, so the board updates without a full reload. Re-read the token
+  // too — the player may have just signed in.
+  window.addEventListener('message', function(e){
+    if(e && e.data && e.data.type==='fh:refresh'){ API_TOKEN = API_TOKEN || lsToken(); load(); }
+  });
   window.addEventListener('resize', reportHeight);
   if(window.ResizeObserver){ try{ new ResizeObserver(reportHeight).observe(document.body); }catch(e){} }
   setTimeout(reportHeight,200); setTimeout(reportHeight,800);

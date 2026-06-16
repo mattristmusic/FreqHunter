@@ -13,22 +13,53 @@
     clock, so the route tests run on the in-memory fake with frozen time.
 */
 
+import { randomBytes, randomUUID } from 'node:crypto';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { dailySeed, dailySeedHex, dayStartUtc, isValidDay, resetsAtUtc, utcDay } from './daily.js';
 import {
   KNOWN_RNG_VERSIONS,
   KNOWN_RULESET_VERSIONS,
   RUN_SHAPES,
+  SURVIVAL_MAX_GUESSES,
+  SURVIVAL_RUN_SHAPE,
   recomputeRun,
+  recomputeSurvival,
+  RunRejected,
   type Guess,
+  type StartProfile,
 } from './game/recompute.js';
-import { RNG_VERSION } from './game/rngV1.js';
-import { RULESET_VERSION } from './game/scoringV1.js';
+import { RNG_VERSION, parseSeedHex, seedToHex } from './game/rngV1.js';
+import { RULESET_VERSION, clampLevel, xpThresholdForLevel } from './game/scoringV1.js';
 import { hashPassword, verifyPassword } from './auth/passwords.js';
-import { issueToken, verifyToken } from './auth/tokens.js';
+import { issueToken, signPayload, verifyPayload, verifyToken } from './auth/tokens.js';
 import { validateUsername } from './auth/username.js';
+import { ConsoleMailer, type Mailer } from './auth/mailer.js';
+import { hashMagicToken, MAGIC_LINK_TTL_MS, newMagicToken } from './auth/magic.js';
 import { accountSubmissionLimiter, ipSubmissionLimiter, type TokenBucketLimiter } from './ratelimit.js';
-import { ALL_TIME, ConflictError, type Repository, type Window } from './repo/types.js';
+import {
+  ALL_TIME,
+  ConflictError,
+  PROFILE_FLOOR,
+  type ProfileSnapshot,
+  type Repository,
+  type Window,
+} from './repo/types.js';
+
+/** Self-contained survival run-start token (HMAC-signed via signPayload). */
+interface RunStartToken {
+  jti: string;
+  shape: typeof SURVIVAL_RUN_SHAPE;
+  seed: string; // 16-char hex
+  rulesetVersion: number;
+  rngVersion: number;
+  startProfile: StartProfile;
+  accountId: string | null; // null = minted anonymously (web, pre-signup)
+  iat: number;
+  exp: number; // epoch seconds
+}
+
+/** A survival run can run long; give the token a generous life. */
+const RUN_TOKEN_TTL_SECONDS = 6 * 60 * 60;
 
 export interface AppConfig {
   serverSecret: string;
@@ -37,6 +68,12 @@ export interface AppConfig {
   boardLimit?: number;
   accountLimiter?: TokenBucketLimiter;
   ipLimiter?: TokenBucketLimiter;
+  /** Magic-link delivery; defaults to ConsoleMailer (logs the link). */
+  mailer?: Mailer;
+  /** Front-end page the magic link points at (reads ?token= and verifies). */
+  magicLinkBaseUrl?: string;
+  /** CORS allow-origin for the browser build's cross-origin fetches (default '*'). */
+  corsOrigin?: string;
 }
 
 const DAILY_RUN_SHAPE = 'timeattack-10';
@@ -59,13 +96,54 @@ function fail(res: Response, status: number, error: string, message?: string): v
   res.status(status).json({ error, ...(message ? { message } : {}) });
 }
 
+/**
+ * Per-guess sanity bounds shared by every run shape. Returns an error code or
+ * null. `minCommitMs` is the plausibility floor — the timed Speed Run enforces
+ * 1.5 s (its score is speed-weighted), but survival passes 0: its score is
+ * timing-independent, so quick clicks are legitimate.
+ */
+function validateGuessBounds(
+  guesses: unknown,
+  minCommitMs: number = T_COMMIT_MIN_MS
+): { code: string; message?: string } | null {
+  if (!Array.isArray(guesses)) return { code: 'bad_guesses' };
+  for (const g of guesses as Guess[]) {
+    if (typeof g?.hz !== 'number' || !Number.isFinite(g.hz) || g.hz < HZ_MIN || g.hz > HZ_MAX)
+      return { code: 'guess_out_of_range', message: `hz must be ${HZ_MIN}–${HZ_MAX}` };
+    if (typeof g.tCommitMs !== 'number' || !Number.isFinite(g.tCommitMs) || g.tCommitMs > T_COMMIT_MAX_MS)
+      return { code: 'invalid_commit_time' };
+    if (g.tCommitMs < minCommitMs)
+      return { code: 'sub_plausible_commit', message: `commits under ${minCommitMs} ms are rejected` };
+  }
+  return null;
+}
+
 export function createApp(repo: Repository, config: AppConfig): express.Express {
   const now = config.now ?? (() => new Date());
   const boardLimit = config.boardLimit ?? BOARD_LIMIT_DEFAULT;
   const accountLimiter = config.accountLimiter ?? accountSubmissionLimiter();
   const ipLimiter = config.ipLimiter ?? ipSubmissionLimiter();
+  const mailer = config.mailer ?? new ConsoleMailer();
+  const magicLinkBaseUrl = config.magicLinkBaseUrl ?? 'http://localhost:8080/verify';
 
   const app = express();
+
+  // CORS: the browser build fetches the API cross-origin (board reads + ranked
+  // submit + auth). Auth rides in the Authorization header (Bearer tokens, not
+  // cookies), so a wildcard origin is safe here — no credentialed requests.
+  const corsOrigin = config.corsOrigin ?? '*';
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', corsOrigin);
+    res.header('Vary', 'Origin');
+    res.header('Access-Control-Allow-Headers', 'authorization, content-type');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: '64kb' }));
 
   /** Bearer access-token auth; sets res.locals.accountId. */
@@ -138,8 +216,13 @@ export function createApp(repo: Repository, config: AppConfig): express.Express 
     if (typeof email !== 'string' || typeof password !== 'string')
       return fail(res, 400, 'invalid_credentials');
     const account = await repo.findAccountByEmail(email);
-    // Same failure either way — never reveal whether the email exists.
-    if (account == null || !(await verifyPassword(password, account.passwordHash)))
+    // Same failure either way — never reveal whether the email exists (or that
+    // it's a passwordless, magic-link-only account with no password set).
+    if (
+      account == null ||
+      account.passwordHash == null ||
+      !(await verifyPassword(password, account.passwordHash))
+    )
       return fail(res, 401, 'invalid_credentials');
     res.json({
       accessToken: issueToken(config.serverSecret, account.id, 'access', now()),
@@ -159,6 +242,100 @@ export function createApp(repo: Repository, config: AppConfig): express.Express 
     res.json({ accessToken: issueToken(config.serverSecret, accountId, 'access', now()) });
   });
 
+  //--------------------------------------------------- magic-link (passwordless)
+  // Start: stash a single-use token (stored hashed) and email the link. We
+  // always 202 the same way whether or not the email already has an account —
+  // never leak email existence. The username is only used when the link later
+  // CREATES a new account; a username already owned by someone else is rejected
+  // up front (usernames are public on the board anyway).
+  app.post('/v1/auth/magic/start', async (req, res) => {
+    const { email, username, returnTo } = req.body ?? {};
+    if (typeof email !== 'string' || !EMAIL_RE.test(email)) return fail(res, 400, 'invalid_email');
+    const usernameError = validateUsername(username);
+    if (usernameError != null) return fail(res, 400, `username_${usernameError}`);
+    if (returnTo != null && typeof returnTo !== 'string') return fail(res, 400, 'invalid_return_to');
+
+    if (await repo.usernameTaken(username)) {
+      const existing = await repo.findAccountByEmail(email);
+      if (existing == null || existing.username.toLowerCase() !== username.toLowerCase())
+        return fail(res, 409, 'username_taken');
+    }
+
+    const { token, tokenHash } = newMagicToken();
+    const expiresAt = new Date(now().getTime() + MAGIC_LINK_TTL_MS);
+    await repo.createMagicLink(tokenHash, email.toLowerCase(), username, returnTo ?? null, expiresAt);
+
+    // `magic=1` marks the link so the web build can distinguish this from a
+    // leaderboard API token in the same `token` query slot.
+    const params = new URLSearchParams({ token, magic: '1' });
+    if (returnTo) params.set('returnTo', returnTo);
+    await mailer.sendMagicLink(email, `${magicLinkBaseUrl}?${params.toString()}`);
+    res.status(202).json({ ok: true });
+  });
+
+  // Verify: burn the token (one-use, unexpired), then log into the existing
+  // account for that email, or create a fresh passwordless one with the handle.
+  app.post('/v1/auth/magic/verify', async (req, res) => {
+    const { token } = req.body ?? {};
+    if (typeof token !== 'string' || token.length === 0) return fail(res, 400, 'invalid_token');
+    const link = await repo.consumeMagicLink(hashMagicToken(token), now());
+    if (link == null) return fail(res, 400, 'invalid_or_used_token');
+
+    let account = await repo.findAccountByEmail(link.email);
+    if (account == null) {
+      try {
+        account = await repo.createAccountPasswordless(link.username, link.email.toLowerCase());
+      } catch (err) {
+        if (err instanceof ConflictError) return fail(res, 409, `${err.field}_taken`);
+        throw err;
+      }
+    }
+    res.json({
+      accessToken: issueToken(config.serverSecret, account.id, 'access', now()),
+      refreshToken: issueToken(config.serverSecret, account.id, 'refresh', now()),
+      username: account.username,
+    });
+  });
+
+  //-------------------------------------------------- survival run-start token
+  // A ranked survival run must begin with a server-signed token: it pins the
+  // seed AND the server-verified start profile, so a client cannot inflate its
+  // start level (which would earn easier level-ups / health refills -> higher
+  // score). Anonymous (web, pre-signup) starts from the floor; once signed in
+  // the start profile is the account's verified progression.
+  app.post('/v1/runs/start', optionalAuth, async (req, res) => {
+    const at = now();
+    const runShape = (req.body?.runShape as string) ?? SURVIVAL_RUN_SHAPE;
+    if (runShape !== SURVIVAL_RUN_SHAPE) return fail(res, 400, 'unknown_run_shape');
+
+    const accountId = res.locals.accountId as string | undefined;
+    const startProfile: ProfileSnapshot = accountId
+      ? (await repo.getProgress(accountId)).verified
+      : { ...PROFILE_FLOOR };
+
+    const seedHex = randomBytes(8).toString('hex');
+    const iat = Math.floor(at.getTime() / 1000);
+    const payload: RunStartToken = {
+      jti: randomUUID(),
+      shape: SURVIVAL_RUN_SHAPE,
+      seed: seedHex,
+      rulesetVersion: RULESET_VERSION,
+      rngVersion: RNG_VERSION,
+      startProfile,
+      accountId: accountId ?? null,
+      iat,
+      exp: iat + RUN_TOKEN_TTL_SECONDS,
+    };
+    res.status(201).json({
+      runStartToken: signPayload(config.serverSecret, payload),
+      seed: seedHex,
+      rulesetVersion: RULESET_VERSION,
+      rngVersion: RNG_VERSION,
+      runShape: SURVIVAL_RUN_SHAPE,
+      startProfile,
+    });
+  });
+
   //--------------------------------------------------------------- submissions
   app.post('/v1/runs', requireAuth, async (req, res) => {
     const accountId = res.locals.accountId as string;
@@ -168,6 +345,12 @@ export function createApp(repo: Repository, config: AppConfig): express.Express 
     const ip = req.ip ?? 'unknown';
     if (!ipLimiter.take(ip, at)) return fail(res, 429, 'ip_rate_limited');
     if (!accountLimiter.take(accountId, at)) return fail(res, 429, 'account_rate_limited');
+
+    // Branch: a survival run carries a signed run-start token; the daily
+    // time-attack path is unchanged (server seed, fixed shape).
+    if (typeof req.body?.runStartToken === 'string') {
+      return submitSurvival(req, res, accountId, at);
+    }
 
     const { rulesetVersion, rngVersion, runShape, day: dayRaw, guesses } = req.body ?? {};
 
@@ -185,14 +368,8 @@ export function createApp(repo: Repository, config: AppConfig): express.Express 
 
     if (!Array.isArray(guesses) || guesses.length !== shape.numTargets)
       return fail(res, 400, 'bad_guess_count', `${runShape} takes exactly ${shape.numTargets} guesses`);
-    for (const g of guesses as Guess[]) {
-      if (typeof g?.hz !== 'number' || !Number.isFinite(g.hz) || g.hz < HZ_MIN || g.hz > HZ_MAX)
-        return fail(res, 400, 'guess_out_of_range', `hz must be ${HZ_MIN}–${HZ_MAX}`);
-      if (typeof g.tCommitMs !== 'number' || !Number.isFinite(g.tCommitMs) || g.tCommitMs > T_COMMIT_MAX_MS)
-        return fail(res, 400, 'invalid_commit_time');
-      if (g.tCommitMs < T_COMMIT_MIN_MS)
-        return fail(res, 400, 'sub_plausible_commit', `commits under ${T_COMMIT_MIN_MS} ms are rejected`);
-    }
+    const boundsError = validateGuessBounds(guesses);
+    if (boundsError) return fail(res, 400, boundsError.code, boundsError.message);
 
     // The server's OWN seed for the day — a client seed is never trusted.
     const seed = dailySeed(config.serverSecret, day);
@@ -222,6 +399,77 @@ export function createApp(repo: Repository, config: AppConfig): express.Express 
     });
   });
 
+  /** Submit a ranked survival run: verify+consume the token, replay, record. */
+  async function submitSurvival(
+    req: Request,
+    res: Response,
+    accountId: string,
+    at: Date
+  ): Promise<void> {
+    const token = verifyPayload<RunStartToken>(config.serverSecret, req.body.runStartToken);
+    if (token == null || token.shape !== SURVIVAL_RUN_SHAPE)
+      return fail(res, 400, 'invalid_run_token');
+    if (at.getTime() / 1000 >= token.exp) return fail(res, 400, 'run_token_expired');
+    // A token minted for a specific account can only be spent by that account;
+    // an anonymous token (web pre-signup) is claimable by the now-signed-in user.
+    if (token.accountId != null && token.accountId !== accountId)
+      return fail(res, 403, 'run_token_account_mismatch');
+
+    const { guesses } = req.body ?? {};
+    if (!Array.isArray(guesses) || guesses.length === 0 || guesses.length > SURVIVAL_MAX_GUESSES)
+      return fail(res, 400, 'bad_guess_count');
+    const boundsError = validateGuessBounds(guesses, 0); // survival score is timing-independent
+    if (boundsError) return fail(res, 400, boundsError.code, boundsError.message);
+
+    // Single-use: burn the jti before recording (idempotency / replay guard).
+    if (!(await repo.consumeRunToken(token.jti, at))) return fail(res, 409, 'run_already_submitted');
+
+    let result;
+    try {
+      result = recomputeSurvival(
+        parseSeedHex(token.seed),
+        token.startProfile,
+        guesses as Guess[],
+        token.rulesetVersion,
+        token.rngVersion
+      );
+    } catch (err) {
+      if (err instanceof RunRejected) return fail(res, 400, `survival_${err.reason}`);
+      throw err;
+    }
+
+    await repo.insertRun({
+      accountId,
+      submittedAt: at,
+      rulesetVersion: token.rulesetVersion,
+      rngVersion: token.rngVersion,
+      seed: token.seed,
+      runShape: SURVIVAL_RUN_SHAPE,
+      guesses: guesses as Guess[],
+      serverScore: result.runScore,
+      flagged: result.flagged,
+    });
+
+    // Accepted run advances BOTH profiles (verified is now trustworthy here).
+    await repo.upsertProgress(
+      accountId,
+      { verified: result.finalProfile, display: result.finalProfile },
+      at
+    );
+
+    const allTimeRank = await repo.rankFor(accountId, ALL_TIME);
+    const today = utcDay(at);
+    res.status(201).json({
+      runScore: result.runScore,
+      finalProfile: result.finalProfile,
+      guessCount: result.guessCount,
+      dailyBest: await repo.bestScore(accountId, dailyWindow(today)),
+      allTimeBest: await repo.bestScore(accountId, ALL_TIME),
+      rank: allTimeRank?.rank ?? null,
+      flagged: result.flagged,
+    });
+  }
+
   //-------------------------------------------------------------------- boards
   // The two v1 board columns (spec -> Board view: DAILY | ALL-TIME, one screen).
   app.get('/v1/board/daily', optionalAuth, async (req, res) => {
@@ -247,12 +495,42 @@ export function createApp(repo: Repository, config: AppConfig): express.Express 
     const account = await repo.findAccountById(accountId);
     if (account == null) return fail(res, 401, 'unauthorized');
     const today = utcDay(now());
+    const progress = await repo.getProgress(accountId);
     res.json({
       username: account.username,
       createdAt: account.createdAt.toISOString(),
+      boardBests: {
+        daily: await repo.bestScore(accountId, dailyWindow(today)),
+        allTime: await repo.bestScore(accountId, ALL_TIME),
+      },
+      // back-compat: keep the flat fields the v1 clients already read
       dailyBest: await repo.bestScore(accountId, dailyWindow(today)),
       allTimeBest: await repo.bestScore(accountId, ALL_TIME),
+      verifiedProfile: progress.verified,
+      displayProfile: progress.display,
     });
+  });
+
+  // Local-first continuity: a client pushes its locally-tracked progression so
+  // it follows the account across devices. This advances ONLY the display
+  // profile (max-merge) — it can never raise the verified profile, so an
+  // imported local climb can't inflate a future ranked run's start level.
+  app.post('/v1/profile/sync', requireAuth, async (req, res) => {
+    const accountId = res.locals.accountId as string;
+    const profile = req.body?.profile;
+    const level = profile?.level;
+    const xpIntoLevel = profile?.xpIntoLevel;
+    if (
+      typeof level !== 'number' || !Number.isInteger(level) ||
+      typeof xpIntoLevel !== 'number' || !Number.isFinite(xpIntoLevel) || xpIntoLevel < 0
+    )
+      return fail(res, 400, 'invalid_profile');
+    const clamped: ProfileSnapshot = {
+      level: clampLevel(level),
+      xpIntoLevel: Math.min(Math.trunc(xpIntoLevel), xpThresholdForLevel(clampLevel(level)) - 1),
+    };
+    const merged = await repo.upsertProgress(accountId, { display: clamped }, now());
+    res.json({ displayProfile: merged.display, verifiedProfile: merged.verified });
   });
 
   app.get('/healthz', (_req, res) => {

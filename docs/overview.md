@@ -137,6 +137,18 @@ display font, a vector-scope spectrum that *is* the game screen, and juice
   [browser build](specs/web.md)** — one UI codebase for web and plugin. JUCE keeps the
   plugin shell + audio; the WebView UI loads bundled assets from a local origin and runs
   **offline**. No third-party UI-runtime license to clear. ([App spec](specs/app.md))
+- **Online leaderboard + accounts** — 🔄 **now in build (June 2026), promoted from post-pitch.**
+  The [backend](specs/server-database.md) is a working reference service (Node/TS + Postgres):
+  passwordless **magic-link** accounts, **daily-seed** Speed Run board, and a new **`survival-v1`**
+  ranked run. **GAME OVER is the conversion moment** — the run is claimed/ranked with an
+  email + handle, then a **"Get the plugin"** CTA. Ranked play is **server-replayed**: a run
+  begins with a server-signed token pinning the **server-verified start profile** (so a client
+  can't inflate its start level), and the board ranks by the **in-game survival score** at GAME
+  OVER (health is simulated server-side only to validate where the run ends — never the ranking
+  metric). Two profiles per account: **verified** (advances only from accepted recomputed runs,
+  gates ranked start) and **display** (local-first continuity, never feeds ranked trust).
+  Identity is unified with purchase but **entitlement stays separate** ([licensing](specs/licensing.md)).
+  ([Server & database](specs/server-database.md), [Web](specs/web.md))
 
 **❓ Open**
 

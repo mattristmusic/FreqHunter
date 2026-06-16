@@ -24,14 +24,24 @@ Node 20+ / TypeScript / Express / PostgreSQL. Deliberately boring, per the spec.
 
 ## API
 
-`GET /v1/daily` · `POST /v1/auth/register|login|refresh` · `POST /v1/runs` (auth) ·
-`GET /v1/board/daily?day=` · `GET /v1/board/alltime` · `GET /v1/me` (auth) · `GET /healthz`
+- **Core / Daily Run**:
+  - `GET /v1/daily` — Seed and shape details for today's daily seed.
+  - `POST /v1/runs` — Submit daily run guesses.
+- **Survival Runs (`survival-v1`)**:
+  - `POST /v1/runs/start` — Mint a signed single-use `runStartToken` and profile details.
+  - `POST /v1/runs` — Submit survival run guesses carrying a `runStartToken`.
+- **Identity & Auth**:
+  - Magic Link (passwordless): `POST /v1/auth/magic/start` (initiates verification link) and `POST /v1/auth/magic/verify` (verifies token, registers/logins).
+  - Credentials: `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/refresh`.
+  - Continuity & Profile: `POST /v1/profile/sync` (merges display progression) and `GET /v1/me` (returns account progression, daily/all-time bests).
+- **Leaderboards & Health**:
+  - `GET /v1/board/daily` · `GET /v1/board/alltime` · `GET /healthz`.
 
-Submission payload: `{ rulesetVersion, rngVersion, runShape: "timeattack-10",
-guesses: [{ hz, tCommitMs }] × 10 }`. The server recomputes targets from **its own**
-seed for the day (a client seed is never trusted), scores with the frozen versioned
-modules, and stores only the recomputed score. Unknown versions are rejected;
-sub-1.5 s commits are rejected; implausible PERFECT chains are **flagged**, not banned.
+Submission payload:
+- Daily: `{ rulesetVersion, rngVersion, runShape: "timeattack-10", guesses: [{ hz, tCommitMs }] }`
+- Survival: `{ runStartToken, guesses: [{ hz, tCommitMs }] }`
+
+The server recomputes targets from its seed (either derived daily or token-pinned), replays guesses, scores with frozen modules, and stores only recomputed scores. Unknown versions are rejected; sub-1.5s daily commits are rejected (0 ms allowed for survival); implausible PERFECT chains are **flagged**, not banned.
 
 ## Run
 
@@ -41,6 +51,7 @@ npm test                          # full suite — no database needed
 
 # database (managed Postgres or local)
 psql "$DATABASE_URL" -f migrations/001_init.sql
+psql "$DATABASE_URL" -f migrations/002_accounts_magic_progress.sql
 
 DATABASE_URL=postgres://… SERVER_SECRET=<long random string> npm run dev   # tsx
 npm run build && DATABASE_URL=… SERVER_SECRET=… npm start                  # compiled
@@ -61,7 +72,7 @@ in `daily_seeds`).
   deployment; move buckets to a shared store before scaling out.
 - **Placeholder profanity list** (`src/auth/username.ts`) — replace with a
   maintained deny-list + normalization before launch.
-- **No email verification / password reset** yet.
+- **No password reset flow yet** (Magic Link passwordless login verifies email and logs in directly, but credentialed accounts cannot reset passwords yet).
 - **No account deletion / data export endpoints** yet — required pre-launch by
   the spec's [privacy/legal section](../docs/specs/server-database.md#privacy--legal) (GDPR).
 - **Weekly/monthly/yearly windows** not exposed yet — they're one `Window` each

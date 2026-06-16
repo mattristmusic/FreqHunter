@@ -1,8 +1,7 @@
 # Server & Database Spec — Online Leaderboard
 
-> 🏁 **Post-pitch milestone — NOT v1.** The local global profile (see
-> [App spec](app.md)) carries the progression story for the pitch demo on its own.
-> The backend is the obvious next step, sketched here so it's clearly thought through.
+> ✅ **Implemented (v1 reference service).** The backend is fully functional, supporting
+> daily seeds, server-side anti-cheat recompute, magic-link auth, profile sync, and survival run support.
 
 The global leaderboard turns the plugin into a product with a backend: players claim
 usernames, submit scores, and see a ranked board.
@@ -393,7 +392,10 @@ excluded** (telemetry stays [anonymous and separate](telemetry.md); entitlement 
 
 | Table | Fields | Why |
 | --- | --- | --- |
-| `accounts` | `id`, `username` (unique, profanity-filtered), `email` (unique), `password_hash`, `created_at` | [Identity](#identity): claimed unique name + lightweight auth. Nothing else. |
+| `accounts` | `id`, `username` (unique, profanity-filtered), `email` (unique), `password_hash` (nullable), `created_at` | [Identity](#identity): claimed unique name + auth. `password_hash` is nullable to support passwordless magic-link accounts. |
+| `magic_links` | `token_hash` (PK, SHA-256), `email`, `username`, `return_to` (nullable), `created_at`, `expires_at`, `used_at` (nullable) | Passwordless login link tracker. Atomically consumed to prevent re-use. |
+| `account_progress` | `account_id` (PK), `verified_level`, `verified_xp`, `display_level`, `display_xp`, `updated_at` | Tracks both **verified** (recomputed-run validated) and **display** (display-only local sync) progression. |
+| `run_tokens` | `jti` (PK), `consumed_at` | Single-use ledger tracking spent survival run start tokens (idempotency guard). |
 | `runs` | `id`, `account_id`, `submitted_at`, `ruleset_version`, `rng_version`, `seed`, `run_shape`, `guesses` (JSONB: `[{hz, tCommitMs}]`), `server_score`, `flagged` | One row per verified submission — the submission *is* the replay ([scoring replay](#scope-flag)); `server_score` is the recomputed value, never client-reported; `flagged` carries the [plausibility review mark](#submission-integrity-beyond-recompute). |
 | `daily_seeds` | `day` (date, PK), `seed` | Audit copy of the [HMAC-derived seed](#daily-seed--the-natural-first-online-feature) actually served each day (derivable, stored for forensics). |
 
@@ -408,9 +410,15 @@ separate badge tables until badges ship.
   [window](#leaderboard-time-windows), and the versioning policy is just columns.
   Nothing here needs anything more exotic.
 - **API: REST + JSON** over HTTPS — matches the client's `fetch()` + `JSON.parse`
-  plumbing exactly. Endpoints sketch:
-  `POST /runs` (seed-claim + submission), `GET /board/{window}`, `GET /daily` (today's
-  seed), `GET /me`.
+  plumbing exactly. Endpoints list:
+  - `GET /v1/daily` — seed + run shape + versions for today.
+  - `POST /v1/auth/register` · `POST /v1/auth/login` · `POST /v1/auth/refresh` — standard credentials auth.
+  - `POST /v1/auth/magic/start` · `POST /v1/auth/magic/verify` — magic link passwordless path.
+  - `POST /v1/runs/start` — mints a token to start a verified survival run.
+  - `POST /v1/runs` — submits daily or survival guesses for recomputing and ranking.
+  - `POST /v1/profile/sync` — pushes display profile levels/XP.
+  - `GET /v1/board/daily` · `GET /v1/board/alltime` — windowed boards.
+  - `GET /v1/me` — account info + daily/all-time bests + verified/display progress.
 - **Hosting/runtime:** any small managed app platform (Fly.io / Railway-class) running
   one stateless service in front of the managed Postgres — pick by ops convenience when
   built; the spec only requires "stateless service + Postgres."
@@ -418,7 +426,7 @@ separate badge tables until badges ship.
   `{ rulesetVersion, rngVersion, seed, runShape, guesses: [{hz, tCommitMs}] }`; the
   server recomputes targets from the seed (versioned rng module) and scores with the
   frozen ruleset path. The same pure functions as the client
-  ([app → who draws the target](app.md#game--dsp-control-contract)).
+  (including survival step checks).
 - **Auth: email + password (or magic-link), opt-in account** — the lightweight
   registration [Identity](#identity) calls for; no social-login dependency at v1 of the
   backend. Sessions via short-lived tokens; the plugin stores a refresh token in the
@@ -428,7 +436,7 @@ separate badge tables until badges ship.
 > seed, run submission + server-side recompute, daily/all-time boards, the
 > [v1 schema](#v1-schema-defined--the-data-minimized-cut) as migrations). Its recompute
 > module is pinned against the prototype's `GameLogic.h` via shared fixtures
-> ([testing spec](testing.md)).
+> ([testing spec](testing.md)). Includes `002_accounts_magic_progress.sql` migration.
 
 ## Related
 

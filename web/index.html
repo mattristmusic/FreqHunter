@@ -174,7 +174,7 @@
   /* The whole game reads as ONE coin-op cabinet: an outer bezel frames the screen
      (scope), the transport row, and the stat deck (HUD) as a single machine — instead
      of three separately-bordered widgets stacked up. */
-  .cabinet{margin-top:10px;display:flex;flex-direction:column;gap:14px;
+  .cabinet{position:relative;margin-top:10px;display:flex;flex-direction:column;gap:14px;
     border:2px solid var(--line);border-radius:8px;padding:10px 16px 16px;
     background:linear-gradient(160deg,rgba(13,10,36,.55),rgba(7,6,18,.6));
     box-shadow:0 0 42px rgba(123,92,255,.14),inset 0 0 0 1px rgba(123,92,255,.05)}
@@ -263,6 +263,40 @@
     text-shadow:0 0 18px currentColor}
   .start-overlay .so-sub{font-size:clamp(.55rem,1.8vw,.78rem);color:var(--dim);letter-spacing:.1em}
   .start-overlay.gameover .so-head{color:var(--magenta)}
+  /* GAME OVER conversion panel */
+  .go-panel{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;
+    padding:14px;background:radial-gradient(ellipse at center,rgba(7,6,18,.55),rgba(4,3,12,.92))}
+  .go-panel[hidden]{display:none}
+  .go-card{width:min(420px,94%);max-height:96%;overflow:auto;display:flex;flex-direction:column;
+    align-items:stretch;gap:7px;padding:14px 16px;border:1px solid rgba(123,92,255,.4);border-radius:10px;
+    background:rgba(8,7,20,.86);box-shadow:0 0 40px rgba(123,92,255,.25),inset 0 0 30px rgba(123,92,255,.08);
+    text-align:center}
+  .go-title{font-family:'Press Start 2P',monospace;font-size:clamp(.8rem,2.8vw,1.15rem);color:var(--magenta);
+    text-shadow:0 0 18px var(--magenta);letter-spacing:.04em}
+  .go-score{font-family:'VT323',monospace;font-size:1.15rem;color:var(--dim);letter-spacing:.12em}
+  .go-score b{color:var(--green);font-size:1.5rem;text-shadow:0 0 14px var(--green)}
+  .go-rank{font-family:'VT323',monospace;font-size:1.05rem;color:var(--cyan);min-height:1.1em;letter-spacing:.06em}
+  .go-rank .big{color:#fff;font-size:1.4rem;text-shadow:0 0 14px var(--cyan)}
+  .go-form{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+  .go-form[hidden]{display:none}
+  .go-form-head{font-family:'VT323',monospace;font-size:.9rem;color:var(--dim);letter-spacing:.1em}
+  .go-form input{font-family:'VT323',monospace;font-size:1.05rem;padding:7px 10px;border-radius:6px;
+    border:1px solid rgba(123,92,255,.4);background:rgba(4,3,12,.7);color:#fff;text-align:center}
+  .go-form input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 2px rgba(25,240,212,.3)}
+  .go-msg{font-family:'VT323',monospace;font-size:.9rem;color:var(--dim);min-height:1em;letter-spacing:.04em}
+  .go-msg.err{color:var(--magenta)}
+  .go-msg.ok{color:var(--green)}
+  .go-actions{display:flex;gap:8px;margin-top:5px}
+  .go-actions .go-btn{flex:1}
+  .go-btn{font-family:'Press Start 2P',monospace;font-size:.55rem;line-height:1.3;letter-spacing:.02em;padding:10px 8px;
+    border-radius:7px;border:1px solid rgba(123,92,255,.5);background:rgba(123,92,255,.12);color:#fff;
+    cursor:pointer;transition:transform .08s,box-shadow .15s,background .15s}
+  .go-btn:hover{transform:translateY(-1px);background:rgba(123,92,255,.22)}
+  .go-btn.primary{border-color:var(--cyan);background:rgba(25,240,212,.14);color:var(--cyan)}
+  .go-btn.cta{border-color:var(--green);background:rgba(57,255,20,.14);color:var(--green);
+    box-shadow:0 0 18px rgba(57,255,20,.25)}
+  .go-btn.cta:hover{background:rgba(57,255,20,.24)}
+  .go-btn[disabled]{opacity:.5;cursor:default;transform:none}
   .shake{animation:shake .32s}
   @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
     30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
@@ -516,6 +550,29 @@
           <div class="hptext" id="hpText">100 / 100</div>
         </div>
       </div>
+      <!-- GAME OVER conversion panel (web build, online play): run summary →
+           rank/claim → get-the-plugin CTA. Covers the whole cabinet so the form
+           + CTA always fit. Hidden until a ranked-capable run ends; the classic
+           INSERT COIN overlay covers the offline case. -->
+      <div class="go-panel" id="goPanel" hidden>
+        <div class="go-card">
+          <div class="go-title">GAME OVER</div>
+          <div class="go-score">SCORE <b id="goScore">0</b></div>
+          <div class="go-rank" id="goRank" aria-live="polite"></div>
+          <form class="go-form" id="goForm" hidden autocomplete="on">
+            <div class="go-form-head">CLAIM YOUR RANK · JOIN THE BOARD</div>
+            <input id="goEmail" type="email" placeholder="email" autocomplete="email" required>
+            <input id="goHandle" type="text" placeholder="handle (A–Z 0–9 _)" maxlength="16"
+              pattern="[A-Za-z0-9_]{3,16}" autocomplete="username" required>
+            <button type="submit" class="go-btn primary" id="goSubmitBtn">CLAIM MY RANK</button>
+            <div class="go-msg" id="goFormMsg"></div>
+          </form>
+          <div class="go-actions">
+            <button type="button" class="go-btn cta" id="goPlugin">★ GET THE PLUGIN</button>
+            <button type="button" class="go-btn" id="goAgain">▶ PLAY AGAIN</button>
+          </div>
+        </div>
+      </div>
     </div>
 </main>
 <script>
@@ -548,12 +605,96 @@ function xpToAdvance(l){ return Math.round(150 * Math.pow(2500/150,(l-1)/19)); }
 const S = {
   started:false, level:1, xp:0, score:0, streak:0, health:HEALTH_MAX,
   target:null, guess:null, phase:'idle', // idle|playing|revealed|gameover
-  prevTarget:null, mastered:false, firstRound:true
+  prevTarget:null, mastered:false, firstRound:true,
+  // ranked survival (web build only): a server-seeded draw + the recorded
+  // guesses that the server replays to score & rank the run on GAME OVER.
+  ranked:false, runToken:null, seq:null, guesses:[], roundStartMs:null
 };
 let advanceTimer=null;   // auto-advance / game-over timer (cancellable on a skip-click)
 let introTimer=null;     // first-round clean→boost intro timer
 let bypassBtn=null, muteBtn=null;   // live refs to the header transport buttons
 let running=false, bypassed=false, muted=false;
+
+// ==========================================================================
+//  SEEDED TARGET RNG (inline mirror of web/src/logic/rng.mjs / GameLogic.h).
+//  Ranked survival runs draw their targets from a server-supplied seed so the
+//  server can replay them; pinned against the same rng-v1 fixtures. Keep this
+//  in lockstep with rng.mjs — the parity gate is the guard.
+// ==========================================================================
+const FH_MASK64=(1n<<64n)-1n, FH_GOLDEN=0x9e3779b97f4a7c15n;
+function fhSplitmix64(state){
+  const next=(state+FH_GOLDEN)&FH_MASK64;
+  let z=next;
+  z=((z^(z>>30n))*0xbf58476d1ce4e5b9n)&FH_MASK64;
+  z=((z^(z>>27n))*0x94d049bb133111ebn)&FH_MASK64;
+  z=(z^(z>>31n))&FH_MASK64;
+  return {value:z,state:next};
+}
+function fhParseSeedHex(hex){ const s=(''+hex).replace(/^0x/i,''); return BigInt('0x'+s)&FH_MASK64; }
+function fhMakeSequence(seedBig,minHz,maxHz){
+  let state=(seedBig&FH_MASK64); if(state===0n) state=FH_GOLDEN;
+  let prev=0.0; const minLog2=Math.log2(minHz), maxLog2=Math.log2(maxHz);
+  return { next:function(){
+    let freq=0.0;
+    for(let a=0;a<64;a++){
+      const r=fhSplitmix64(state); state=r.state;
+      const u=Number(r.value>>11n)*Math.pow(2,-53);
+      freq=Math.pow(2, minLog2+u*(maxLog2-minLog2));
+      if(prev<=0.0 || Math.abs(Math.log2(freq/prev))>=1/3) break;
+    }
+    prev=freq; return freq;
+  }};
+}
+
+// ==========================================================================
+//  FH ONLINE — accounts + ranked survival for the WEB build (no-op in plugin
+//  mode and when no API base is configured). Magic-link auth, local-first
+//  profile, and the run-start-token prefetch live here.
+// ==========================================================================
+const FH=(function(){
+  function qp(n){ try{return new URLSearchParams(location.search).get(n);}catch(e){return null;} }
+  function metaC(n){ const m=document.querySelector('meta[name="'+n+'"]'); return m?m.getAttribute('content'):null; }
+  function cfg(q,m,g){ return qp(q)||metaC(m)||(window[g]||null); }
+  let base=cfg('api','fh-api-base','FH_API_BASE'); if(base) base=base.replace(/\/+$/,'');
+  const pluginUrl=cfg('plugin','fh-plugin-url','FH_PLUGIN_URL');
+  const LS_AUTH='fh.auth.v1', LS_PROFILE='fh.profile.v1', LS_PENDING='fh.pendingRun.v1';
+  function load(k){ try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;} }
+  function store(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} }
+  function drop(k){ try{localStorage.removeItem(k);}catch(e){} }
+  let auth=load(LS_AUTH);   // {accessToken, refreshToken, username} | null
+  let next=null;            // prefetched run-start token: {runStartToken, seed, startProfile}
+  function api(method,path,body){
+    const headers={'content-type':'application/json'};
+    if(auth&&auth.accessToken) headers['authorization']='Bearer '+auth.accessToken;
+    return fetch(base+path,{method:method,headers:headers,body:body?JSON.stringify(body):undefined})
+      .then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ return {status:r.status,json:j}; }); });
+  }
+  return {
+    enabled:!!base, pluginUrl:pluginUrl,
+    authed:function(){ return !!(auth&&auth.accessToken); },
+    username:function(){ return auth&&auth.username; },
+    setAuth:function(a){ auth=a; store(LS_AUTH,a); },
+    clearAuth:function(){ auth=null; drop(LS_AUTH); },
+    api:api,
+    loadProfile:function(){ return load(LS_PROFILE); },
+    saveProfile:function(p){ store(LS_PROFILE,p); },
+    pendingGet:function(){ return load(LS_PENDING); },
+    pendingSet:function(v){ store(LS_PENDING,v); },
+    pendingClear:function(){ drop(LS_PENDING); },
+    nextRun:function(){ return next; },
+    takeNextRun:function(){ const n=next; next=null; return n; },
+    // Pre-fetch a run-start token so the next run can begin ranked with no
+    // latency. The server pins the start profile (verified progress), so a
+    // ranked run starts from there — not the local display level.
+    prefetchRun:function(){
+      if(!base) return Promise.resolve(null);
+      return api('POST','/v1/runs/start',{runShape:'survival-v1'}).then(function(r){
+        if(r.status===201&&r.json.runStartToken){ next=r.json; return next; }
+        return null;
+      }).catch(function(){ return null; });
+    }
+  };
+})();
 
 // ==========================================================================
 //  TRANSPORT SEAM — two swappable implementations selected at boot.
@@ -723,11 +864,12 @@ var PluginBridgeTransport = {
   setBedGain: function(target){ /* C++ controls carrier gain; no-op from JS */ },
   setMute: function(on){
     muted=on;
-    // Mute the SFX context output (the carrier is C++-controlled)
+    // Mute the SFX context output
     if(sfxBus && sfxCtx){
       sfxBus.gain.cancelScheduledValues(sfxCtx.currentTime);
       sfxBus.gain.setTargetAtTime(on?0:1,sfxCtx.currentTime,0.02);
     }
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setMute',on:on});
   },
   duck: function(dur){
     if(!running) return;
@@ -779,6 +921,13 @@ if(isPlugin()){
   }
 } else {
   transport = WebAudioTransport;
+  // web build: restore local progression from localStorage (works offline; the
+  // online/ranked layer only kicks in when an API base is configured).
+  var savedWeb = FH.loadProfile();
+  if(savedWeb){
+    if(savedWeb.level) S.level=Math.max(1,Math.min(MAX_LEVEL,savedWeb.level|0));
+    if(savedWeb.xpIntoLevel!=null) S.xp=Math.max(0,savedWeb.xpIntoLevel|0);
+  }
 }
 
 // ---------- frequency <-> x mapping ----------
@@ -943,11 +1092,18 @@ function newRound(){
   // near-repeats through. Bounded redraw (max 64) so it can never spin, mirroring the
   // canonical SeededTargetSequence.
   let f=FMIN_TGT;
-  for(let attempt=0;attempt<64;attempt++){
-    f=FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT,Math.random());
-    if(!S.prevTarget || Math.abs(Math.log2(f/S.prevTarget))>=1/3) break;
+  if(S.ranked && S.seq){
+    // ranked: targets come from the server-seeded sequence (replayable). The
+    // sequence applies the same log-uniform draw + 1/3-octave de-dup itself.
+    f=S.seq.next();
+  } else {
+    for(let attempt=0;attempt<64;attempt++){
+      f=FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT,Math.random());
+      if(!S.prevTarget || Math.abs(Math.log2(f/S.prevTarget))>=1/3) break;
+    }
   }
   S.target=f; S.prevTarget=f; S.guess=null; S.phase='playing';
+  S.roundStartMs=Date.now();   // commit-time clock for this round (recorded per guess)
   // HIDE snapshot: send all three params together so the C++ applies them atomically
   transport.setBoost(f, levelQ(S.level), levelGain(S.level));
   banner.classList.remove('show');
@@ -972,6 +1128,8 @@ function commitGuess(f){
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   if(introTimer){clearTimeout(introTimer);introTimer=null;}
   S.guess=f; S.phase='revealed';
+  // record the guess for server replay (hz + how long this round took to commit)
+  if(S.ranked) S.guesses.push({hz:f, tCommitMs: Math.max(0, Date.now()-(S.roundStartMs||Date.now()))});
   const oct=Math.abs(Math.log2(f/S.target));
   const tier=TIERS.find(t=>oct<=t.oct);
 
@@ -1048,25 +1206,54 @@ function gameOver(){
   sfxGameOver();
   scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
   scopeWrap.style.boxShadow='inset 0 0 90px rgba(255,46,136,.5)';
+  // capture the run BEFORE the reset — the banked SCORE is the ranking metric
+  const finalScore=S.score;
+  const ranked=S.ranked && S.runToken && S.guesses.length>0;
+  const runPayload = ranked ? {runStartToken:S.runToken, guesses:S.guesses.slice()} : null;
+
   // reset the RUN (volatile), keep the CLIMB (level + XP persist)
   S.health=HEALTH_MAX; S.streak=0; S.score=0;
+  S.ranked=false; S.runToken=null; S.seq=null; S.guesses=[];
   // save profile on game over (a save-point)
   transport.saveProfile(JSON.stringify({schemaVersion:1,level:S.level,xpIntoLevel:S.xp,
     lifetime:{totalXpEarned:0,roundsPlayed:0,bestStreak:0,tierCounts:{perfect:0,good:0,close:0,miss:0}}}));
+  if(!isPlugin()) FH.saveProfile({level:S.level,xpIntoLevel:S.xp});   // localStorage (offline-friendly)
   syncHud();
   scopeTransport.innerHTML=''; scopeMute.innerHTML='';
-  showStartOverlay('gameover');
+
+  // GAME OVER as the conversion moment: rank the run + offer the plugin.
+  // Falls back to the classic INSERT COIN overlay when online play is off.
+  if(!isPlugin() && FH.enabled) showGoPanel(finalScore, runPayload);
+  else showStartOverlay('gameover');
 }
 
 // INSERT COIN — fired by clicking the scope overlay (first start OR restart after a game over)
 function startGame(){
   hideStartOverlay();
+  if(typeof hideGoPanel==='function') hideGoPanel();
   banner.classList.remove('show');
   scopeWrap.style.boxShadow='inset 0 0 60px rgba(123,92,255,.12)';
   if(!S.started){ transport.buildAudio(); S.started=true; }
   transport.resumeAudio();
+
+  // ranked survival setup (web build): consume a prefetched run-start token so
+  // this run is server-replayable. A ranked run begins from the server-verified
+  // start profile (anti-cheat); without a token we play locally, unranked.
+  S.ranked=false; S.runToken=null; S.seq=null; S.guesses=[]; S.prevTarget=null;
+  if(!isPlugin() && FH.enabled){
+    const nx=FH.takeNextRun();
+    if(nx){
+      S.ranked=true; S.runToken=nx.runStartToken;
+      S.seq=fhMakeSequence(fhParseSeedHex(nx.seed), FMIN_TGT, FMAX_TGT);
+      S.level=Math.max(1,Math.min(MAX_LEVEL, nx.startProfile.level|0));
+      S.xp=Math.max(0, nx.startProfile.xpIntoLevel|0);
+    }
+    FH.prefetchRun();   // queue a token for the next run
+  }
+
   running=true; transport.setBedGain(0.5);   // ramp the bed up
   sfxStart();
+  syncHud();
   newRound();
 }
 
@@ -1205,6 +1392,125 @@ if (isPlugin()) {
 }
 
 syncHud();
+</script>
+<script>
+// ==========================================================================
+//  GAME OVER conversion panel (web build + online play): rank the survival run,
+//  claim an account via magic link, then offer the plugin. No-op in the plugin
+//  build or when no API base is configured (the classic INSERT COIN overlay
+//  covers that case).
+// ==========================================================================
+(function(){
+  if(isPlugin() || !FH.enabled) return;
+  const goPanel=$('goPanel'), goScore=$('goScore'), goRank=$('goRank'),
+        goForm=$('goForm'), goEmail=$('goEmail'), goHandle=$('goHandle'),
+        goSubmitBtn=$('goSubmitBtn'), goFormMsg=$('goFormMsg'),
+        goPlugin=$('goPlugin'), goAgain=$('goAgain');
+
+  function setRank(html){ goRank.innerHTML=html; }
+  function setMsg(text,cls){ goFormMsg.textContent=text||''; goFormMsg.className='go-msg'+(cls?' '+cls:''); }
+  function notifyParent(type,data){
+    if(window.parent===window) return;
+    try{ window.parent.postMessage(Object.assign({type:type},data||{}),'*'); }catch(e){}
+  }
+  window.fhNotifyParent=notifyParent;
+
+  function submitRun(payload){
+    setRank('Submitting run…');
+    return FH.api('POST','/v1/runs',{runStartToken:payload.runStartToken, guesses:payload.guesses}).then(function(r){
+      if(r.status===201){
+        FH.pendingClear();
+        const rank=r.json.rank;
+        setRank(rank!=null ? 'YOU RANK <span class="big">#'+rank+'</span>' : 'RUN BANKED');
+        if(r.json.finalProfile) FH.saveProfile(r.json.finalProfile);
+        notifyParent('fh:leaderboard-updated',{rank:rank, score:r.json.runScore});
+      } else {
+        setRank('Couldn’t rank this run'+(r.json&&r.json.error?' ('+r.json.error+')':'')+'.');
+      }
+    }).catch(function(){ setRank('Offline — run saved to submit later.'); });
+  }
+
+  window.hideGoPanel=function(){ goPanel.hidden=true; };
+  window.showGoPanel=function(finalScore, runPayload){
+    goScore.textContent=finalScore;
+    setRank(''); goForm.hidden=true; setMsg('');
+    goPanel.hidden=false;
+    notifyParent('fh:gameover',{score:finalScore});
+
+    if(!runPayload){
+      setRank(FH.authed() ? 'Run not ranked — play on to climb.' : 'Sign in to rank your runs.');
+      if(!FH.authed()) goForm.hidden=false;
+      FH.pendingClear();
+      return;
+    }
+    if(FH.authed()){
+      submitRun(runPayload);
+    } else {
+      FH.pendingSet({runStartToken:runPayload.runStartToken, guesses:runPayload.guesses, score:finalScore});
+      setRank('Claim a free account to lock in your rank.');
+      goForm.hidden=false; goEmail.focus();
+    }
+  };
+
+  goForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    const email=goEmail.value.trim(), handle=goHandle.value.trim();
+    if(!email || !handle){ setMsg('Email and handle required','err'); return; }
+    goSubmitBtn.disabled=true; setMsg('Sending link…');
+    FH.api('POST','/v1/auth/magic/start',{email:email, username:handle, returnTo:location.href}).then(function(r){
+      goSubmitBtn.disabled=false;
+      if(r.status===202) setMsg('Check your email for a sign-in link — your run is saved.','ok');
+      else if(r.json&&r.json.error==='username_taken') setMsg('Handle taken — try another.','err');
+      else if(r.json&&String(r.json.error||'').indexOf('username')===0) setMsg('Handle must be 3–16 of A–Z 0–9 _','err');
+      else if(r.json&&r.json.error==='invalid_email') setMsg('Enter a valid email.','err');
+      else setMsg('Couldn’t send link'+(r.json&&r.json.error?' ('+r.json.error+')':''),'err');
+    }).catch(function(){ goSubmitBtn.disabled=false; setMsg('Network error — try again.','err'); });
+  });
+
+  goAgain.addEventListener('click', function(){ goPanel.hidden=true; startGame(); });
+  goPlugin.addEventListener('click', function(){
+    notifyParent('fh:get-plugin',{});
+    if(FH.pluginUrl){ try{ window.open(FH.pluginUrl,'_blank','noopener'); }catch(e){} }
+  });
+
+  // ---------- boot: magic-link verify / profile sync / queue a ranked run ----------
+  function qp(n){ try{return new URLSearchParams(location.search).get(n);}catch(e){return null;} }
+  function ahead(a,b){ return a.level>b.level || (a.level===b.level && a.xpIntoLevel>b.xpIntoLevel); }
+  // Push local progress for continuity (display only) and adopt the server's
+  // display profile back if it's further along (cross-device).
+  function syncLocal(){
+    const p=FH.loadProfile()||{level:1,xpIntoLevel:0};
+    return FH.api('POST','/v1/profile/sync',{profile:p}).then(function(r){
+      const d=r.json&&r.json.displayProfile;
+      if(r.status===200 && d && ahead(d, FH.loadProfile()||{level:1,xpIntoLevel:0})){
+        FH.saveProfile(d);
+        if(!isPlugin() && !running){ S.level=d.level; S.xp=d.xpIntoLevel; syncHud(); }
+      }
+    }).catch(function(){});
+  }
+
+  const magicToken=qp('token');
+  if(qp('magic')==='1' && magicToken){
+    FH.api('POST','/v1/auth/magic/verify',{token:magicToken}).then(function(r){
+      // strip the one-use token from the URL either way
+      try{ const u=new URL(location.href); u.searchParams.delete('token'); u.searchParams.delete('magic'); u.searchParams.delete('returnTo'); history.replaceState(null,'',u.toString()); }catch(e){}
+      if(r.status===200){
+        FH.setAuth(r.json);
+        syncLocal();
+        const pending=FH.pendingGet();
+        if(pending){
+          goPanel.hidden=false; goScore.textContent=pending.score!=null?pending.score:'';
+          goForm.hidden=true; setMsg('');
+          submitRun(pending);
+        }
+        FH.prefetchRun();
+      }
+    });
+  } else {
+    if(FH.authed()) syncLocal();
+    FH.prefetchRun();   // anonymous ranked runs start from the floor
+  }
+})();
 </script>
 <script>
 // ---------- embed handshake: when this build runs inside a hosting <iframe> (site/),

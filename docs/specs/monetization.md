@@ -43,6 +43,11 @@
   - **Email-gated leaderboard.** Submitting to / appearing on the [free
     leaderboard](server-database.md) needs a **lightweight email signup** — which is also the
     launch/marketing list. Play anonymously for free; give an email to compete.
+    - 🔄 **Now wired (June 2026): GAME OVER is the conversion moment.** When a survival run ends,
+      the browser build claims/ranks it with a passwordless **magic-link** account (email +
+      handle), shows the player their **rank**, then surfaces a **"Get the plugin"** CTA — the
+      funnel runs both ways (play free → rank → buy; buy → rank as a verified owner). The
+      signup is the soft funnel step; it never gates *playing*. ([server spec](server-database.md), [web spec](web.md))
 - **Paid plugin = the product (one-time purchase).** The downloadable **VST3/AU/AAX/AUv3/CLAP
   plugin** is the paid SKU. The 20-level game itself is already free in the browser; a single
   one-time purchase adds **capability + content + identity**:

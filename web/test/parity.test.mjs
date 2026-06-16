@@ -16,11 +16,14 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { splitmix64, SeededTargetSequence, targetSequence, parseSeedHex } from '../src/logic/rng.mjs';
-import { speedRunLevelForTarget, speedRunTargetScore } from '../src/logic/scoring.mjs';
+import { speedRunLevelForTarget, speedRunTargetScore, survivalStep, HEALTH_MAX } from '../src/logic/scoring.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(
   readFileSync(join(here, '../../server/test/fixtures/rng-v1.json'), 'utf8')
+);
+const survivalFixture = JSON.parse(
+  readFileSync(join(here, '../../server/test/fixtures/survival-v1.json'), 'utf8')
 );
 
 let checks = 0;
@@ -88,4 +91,16 @@ if (fixture.speedRun) {
   });
 }
 
-console.log(`web/logic parity vs rng-v1.json: OK (${checks} assertions)`);
+// 4) Survival scoring loop — score / streak / level-up / health, per case.
+for (const c of survivalFixture.cases) {
+  let state = { level: c.start.level, xpIntoLevel: c.start.xpIntoLevel, score: 0, streak: 0, health: HEALTH_MAX };
+  for (const tier of c.tiers) state = survivalStep(state, tier);
+  assert.equal(state.score, c.expect.score, `survival "${c.label}" score`);
+  assert.equal(state.level, c.expect.level, `survival "${c.label}" level`);
+  assert.equal(state.xpIntoLevel, c.expect.xpIntoLevel, `survival "${c.label}" xpIntoLevel`);
+  assert.equal(state.health, c.expect.health, `survival "${c.label}" health`);
+  assert.equal(state.health <= 0, c.expect.gameOver, `survival "${c.label}" gameOver`);
+  checks += 5;
+}
+
+console.log(`web/logic parity vs rng-v1.json + survival-v1.json: OK (${checks} assertions)`);
