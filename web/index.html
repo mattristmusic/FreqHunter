@@ -350,7 +350,7 @@
       <div class="game-header">
         <div class="hstat level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
         <div class="hstat gain"><span class="lab">BOOST</span><span class="val" id="hudGain">+18.0 dB</span></div>
-        <div class="hstat q"><span class="lab">Q FACTOR</span><span class="val" id="hudQ">0.50</span></div>
+        <div class="hstat q"><span class="lab">Q</span><span class="val" id="hudQ">0.50</span></div>
         <div class="hstat score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
         <div class="hstat streak"><span class="lab">STREAK</span><span class="val" id="hudStreak">—</span></div>
       </div>
@@ -377,7 +377,7 @@
         </div>
         <div class="hpwrap"><span class="lab">HEALTH</span>
           <div class="hpbar"><div class="hpfill" id="hpFill"></div></div>
-          <div class="hptext" id="hpText">100</div>
+          <div class="hptext" id="hpText">100 / 100</div>
         </div>
       </div>
     </div>
@@ -632,7 +632,7 @@ function syncHud(){
     : hpPct>25 ? 'linear-gradient(90deg,#ffb627,#ff7b00)'
     : 'linear-gradient(90deg,#ff2e88,#ff0040)';
   hpFill.classList.toggle('low', hpPct>0 && hpPct<=25);
-  hpText.textContent=Math.round(S.health);
+  hpText.textContent=Math.round(S.health)+' / '+HEALTH_MAX;
 }
 
 // reveal + glow the GET THE PLUGIN section (the conversion moment)
