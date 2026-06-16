@@ -117,17 +117,18 @@ The whole game reads as **one coin-op cabinet** — a single bezel framing the s
 deck, not separately-boxed widgets. Three zones:
 
 - **The header strip (marquee), atop the cabinet:** LEVEL · **BOOST** (this level's boost
-  gain, dB) · **Q** (this level's filter Q). The boost/Q pair is the per-level **difficulty
-  readout** — the [difficulty knobs](dsp.md), not the hidden target — so it tells the player
-  how big/narrow the boost is this level without spoiling *where* it is (the locked vague
-  reveal still holds). It updates only on level-up.
+  gain, dB) · **Q** (this level's filter Q) on the left, with **SCORE · STREAK** aligned to
+  the **top-right**. The boost/Q pair is the per-level **difficulty readout** — the
+  [difficulty knobs](dsp.md), not the hidden target — so it tells the player how big/narrow
+  the boost is this level without spoiling *where* it is (the locked vague reveal still
+  holds). It updates only on level-up.
 - **The scope (the playfield + its chrome).** Log-frequency axis, glowing carrier trace,
   click/drag crosshair — and everything transient is **overlaid on it**: the **INSERT COIN /
   GAME OVER** prompt (click the scope to start / restart — there is no separate start button),
   the **result banner** (two rows: tier + XP/HP), and the **transport** — a single compact
   **BYPASS A/B** pill docked **top-right**, shown only while a round is live (it collapses to
   nothing when idle / game-over). Out-of-guess-range regions are shown by **shading**, not text.
-- **The stat deck (HUD), below the scope:** XP BAR · **HEALTH BAR** · SCORE · STREAK.
+- **The stat deck (HUD), below the scope:** XP BAR · **HEALTH BAR** (the two progress/resource bars).
 
 There is **no COMMIT button** (guessing is [one-click](#open-questions) on the scope), **no
 NEXT ROUND button** (the SCORE beat [auto-advances](#reveal--auto-advance-defined)), and **no
@@ -139,9 +140,10 @@ volume or audition controls** (audio plays continuously; the BYPASS pill is the 
 > the **INSERT COIN / GAME OVER** prompt moved **onto the scope**, the result moved to a
 > **two-row banner on the scope** (the separate hint/readout strip was removed), and the
 > standalone **FREQ / SRC / OUT-OF-RANGE** scope labels were dropped (range is shown by
-> shading). **LEVEL moved up into a new header strip** alongside a **BOOST + Q difficulty
-> readout** (the per-level gain/Q knobs surfaced for the player). The plugin runs this same
-> front-end; the source/input drawer below is the insert-only path the browser build doesn't show.
+> shading). **LEVEL, SCORE and STREAK moved up into a new header strip** (SCORE/STREAK
+> top-right) alongside a **BOOST + Q difficulty readout** (the per-level gain/Q knobs surfaced
+> for the player), leaving the bottom deck as just the XP + HEALTH bars. The plugin runs this
+> same front-end; the source/input drawer below is the insert-only path the browser build doesn't show.
 
 **Health bar (🔄 added — second playtest, June 2026).** A **Street-Fighter-style health bar**
 sits in the top bar beside the XP bar. It is the [survival/fail-state

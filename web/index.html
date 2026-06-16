@@ -191,14 +191,17 @@
   .game-header .level .val{font-size:2.2rem;color:var(--cyan);text-shadow:0 0 12px rgba(25,240,212,.5)}
   .game-header .gain .val{color:var(--amber)}
   .game-header .q .val{color:var(--violet)}
+  .game-header .score .val{color:var(--amber)}
+  .game-header .streak .val{color:var(--magenta)}
+  /* SCORE + STREAK ride to the top-right of the marquee (the difficulty trio stays left) */
+  .game-header .score{margin-left:auto}
+  .game-header .score,.game-header .streak{text-align:right}
   /* stat deck — sits inside the cabinet bezel, parted from the transport by a divider
      (no own card border/background; it's one face of the machine, not a separate panel) */
-  .game-hud{display:grid;grid-template-columns:1fr 1fr auto auto;gap:18px;align-items:center;
+  .game-hud{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center;
     border-top:1px solid var(--line);padding:14px 4px 2px}
   .game-hud .lab{font-family:'Press Start 2P',monospace;font-size:.5rem;color:var(--dim);display:block;margin-bottom:6px;letter-spacing:.08em}
   .game-hud .val{font-family:'VT323',monospace;font-size:1.7rem;line-height:1}
-  .game-hud .score .val{color:var(--amber)}
-  .game-hud .streak .val{color:var(--magenta)}
   .xpwrap,.hpwrap{min-width:120px}
   .xpbar{height:16px;border:2px solid var(--line);border-radius:3px;background:#05040f;overflow:hidden;position:relative}
   .xpfill{height:100%;width:0%;background:linear-gradient(90deg,var(--violet),var(--cyan));
@@ -339,11 +342,14 @@
 <div class="bg-grid" aria-hidden="true"></div>
 <main class="wrap" style="padding:18px 0">
   <div class="cabinet">
-      <!-- HEADER — marquee status strip: LEVEL + this level's difficulty readout (BOOST gain + Q) -->
+      <!-- HEADER — marquee status strip: LEVEL + this level's difficulty readout (BOOST gain
+           + Q) on the left; SCORE + STREAK ride to the top-right -->
       <div class="game-header">
         <div class="hstat level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
         <div class="hstat gain"><span class="lab">BOOST</span><span class="val" id="hudGain">+18.0 dB</span></div>
         <div class="hstat q"><span class="lab">Q FACTOR</span><span class="val" id="hudQ">0.50</span></div>
+        <div class="hstat score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
+        <div class="hstat streak"><span class="lab">STREAK</span><span class="val" id="hudStreak">—</span></div>
       </div>
 
       <!-- SCOPE — the start / game-over prompt AND the transport are overlaid here -->
@@ -360,7 +366,7 @@
         <div class="controls" id="controls"></div>
       </div>
 
-      <!-- HUD (XP / Health / Score / Streak) — LEVEL moved up to the header -->
+      <!-- HUD bars (XP / Health) — LEVEL/SCORE/STREAK moved up to the header -->
       <div class="game-hud">
         <div class="xpwrap"><span class="lab">XP</span>
           <div class="xpbar"><div class="xpfill" id="xpFill"></div></div>
@@ -370,8 +376,6 @@
           <div class="hpbar"><div class="hpfill" id="hpFill"></div></div>
           <div class="hptext" id="hpText">100</div>
         </div>
-        <div class="score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
-        <div class="streak"><span class="lab">STREAK</span><span class="val" id="hudStreak">—</span></div>
       </div>
     </div>
 </main>
