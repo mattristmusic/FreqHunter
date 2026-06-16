@@ -267,7 +267,8 @@
     text-shadow:0 0 10px rgba(57,255,20,.5);
   }
   .includes strong{color:var(--green)}
-  .buy-row{display:flex;gap:12px;flex-wrap:wrap}
+  .buy-row{display:grid;gap:12px;margin-top:4px}
+  .buy-row .bigbtn{width:100%;text-align:center}
   .bigbtn.ghost{
     color:var(--cyan);background:transparent;border:2px solid var(--cyan);
     box-shadow:0 0 16px rgba(25,240,212,.15);
@@ -372,29 +373,15 @@
          at launch. The button copy is intentionally ship-ready; the wiring is the placeholder. -->
 <section id="get-the-plugin" aria-labelledby="h-plugin">
   <div class="wrap">
-    <span class="sec-num">01 / GET THE PLUGIN</span>
-    <h2 id="h-plugin">Take the Hunt Into Your DAW</h2>
-    <p>You've just played the whole game free, right here in the browser. The <strong>plugin</strong> turns that same hunt loose on the one thing a web page can't touch — <em>your own mixes</em>. Drop it on a track, chase the mud and harshness in real session audio, and go further than BOOST ever could.</p>
+    <h2 id="h-plugin">Plugin</h2>
 
-    <div class="grid two">
-      <div class="card"><h4>YOUR OWN AUDIO</h4><ul>
-        <li>Insert on any track — VST3 / AU / AUv3 / CLAP</li>
-        <li>Hunt boxiness, mud &amp; harshness in real mixes</li>
-        <li>Or flip to the built-in noise bed for clean reps</li>
-      </ul></div>
-      <div class="card"><h4>MORE WAYS TO HUNT</h4><ul>
-        <li><strong>CUT</strong> — hunt a notch instead of a boost</li>
-        <li>Shelves, pass filters &amp; the COMBO match-the-curve boss</li>
-        <li>Scope &amp; HUD skins to make the cabinet yours</li>
-      </ul></div>
-    </div>
-
-    <!-- The offer + the action. Buttons look ship-ready; pre-launch they route to the #compete
-         launch-list (see the section comment above for the swap-at-launch checklist).
-         TODO(social proof): no rating/review count here yet — it would be fabricated for an
-         unreleased product. Wire a real rating (e.g. ★ + count) beside the title at launch. -->
+    <!-- Streamlined buy box: price + the three value pillars + two stacked buttons. The buttons
+         look ship-ready; pre-launch they route to the #compete launch-list (swap-at-launch
+         checklist in the section comment above). All the detail (formats, licence, demo/trial)
+         lives in the collapsed accordions below — not in the card.
+         TODO(social proof): no rating/review count yet — it'd be fabricated pre-launch; wire a
+         real one beside the heading at launch. -->
     <div class="pricing">
-      <span class="tag">▶ FREQ HUNTER — THE PLUGIN</span>
       <div class="price-now">
         <span class="amt">£35</span>
         <span class="terms">one-time<br>no subscription</span>
@@ -403,21 +390,17 @@
         <li>Hunt <strong>your own audio</strong> as a DAW insert</li>
         <li>Every mode — <strong>CUT</strong>, shelves, passes &amp; COMBO</li>
         <li>Scope &amp; HUD cosmetics</li>
-        <li>Your XP &amp; levels follow you across every instance</li>
-        <li>3 machines per licence &middot; activates offline</li>
       </ul>
       <div class="buy-row">
         <a class="bigbtn play" href="#compete" data-cta="buy">▶ Buy Now — £35</a>
-        <a class="bigbtn ghost" href="#compete" data-cta="trial">Try free for 14 days</a>
+        <a class="bigbtn ghost" href="#compete" data-cta="trial">Try Free for 14 Days</a>
       </div>
-      <p class="trial-note">Includes a <strong>fully featured 14-day trial</strong> — the whole plugin, no card needed.</p>
+      <p class="trial-note">Fully featured 14-day trial — no card needed.</p>
       <div class="badges">
         <span class="badge">VST3</span><span class="badge">AU</span>
         <span class="badge">AUv3</span><span class="badge">CLAP</span>
-        <span class="badge">Standalone</span>
         <span class="badge">macOS</span><span class="badge">Windows</span>
       </div>
-      <p class="reassure">Secure checkout, tax included &middot; the free browser game stays free forever.</p>
     </div>
 
     <!-- Product-detail accordions (Kazrog-style), grounded in the specs: System Requirements
@@ -474,7 +457,6 @@
        privacy.html. -->
 <section id="compete" aria-labelledby="h-board">
   <div class="wrap">
-    <span class="sec-num">02 / LEADERBOARD</span>
     <h2 id="h-board">Climb the Board</h2>
     <p>Anonymous play stays open forever — but drop your email to be <strong>first on the board when it opens</strong>, and you'll get the launch link the day the plugin ships. One email, one list, no newsletter-of-the-week.</p>
     <!-- Read-only board view = the shared web/ leaderboard client, embedded like the game
