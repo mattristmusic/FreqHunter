@@ -332,18 +332,18 @@ in a single user-level profile rather than baked into each plugin instance's sta
 
 ## Licensing & entitlement
 
-Whether this install has the **full plugin unlocked** (paid/trial) or is running the
-**plugin demo** is checked at load. Under the revised
+Whether this install has the **full plugin unlocked** (paid) or is running the **locked plugin**
+is checked at load. Under the revised
 [web-free / plugin-paid model](monetization.md#the-model-web-free-plugin-paid-skill-honest)
-the free tier is the **browser** build (the whole 20-level game); an installed plugin is the
-**paid** product — unlicensed it runs a limited **demo** (full game on pink noise, BOOST only),
-a license unlocks your own audio (DAW insert) + extra modes + cosmetics.
-The full mechanism — **JUCE-native [`juce_product_unlocking`](https://docs.juce.com/master/classjuce_1_1OnlineUnlockStatus.html)**
+the free tier is the **browser** build (the whole 20-level game, and the trial); an installed plugin
+is the **paid** product — unlicensed it runs **locked** (full game on pink noise, BOOST only),
+a license unlocks your own audio (DAW insert) + extra modes + cosmetics. **There is no time-limited
+plugin trial** — the browser build is the trial. The full mechanism — **JUCE-native [`juce_product_unlocking`](https://docs.juce.com/master/classjuce_1_1OnlineUnlockStatus.html)**
 (RSA-signed, offline-verifiable key files) + a storefront and small signing endpoint,
 activation flow, and storage — is owned by the [licensing spec](licensing.md). The shell's job:
 
-- **Check entitlement at load** and select the **demo vs. full-plugin** surface accordingly
-  (unlicensed = the limited demo — the full game on pink noise, BOOST only; a license unlocks
+- **Check entitlement at load** and select the **locked vs. full-plugin** surface accordingly
+  (unlicensed = locked — the full game on pink noise, BOOST only; a license unlocks
   your own audio + modes + cosmetics —
   the [monetization free/paid boundary](monetization.md#the-model-in-detail-revised),
   now revised).
@@ -419,8 +419,9 @@ backlog stays cheap.
   [testing spec](testing.md); signed/notarized artifacts out of CI; a release checklist
   (host-matrix smoke pass, pluginval/auval green, golden tables current) gates every tag.
 - **License & EULA** — the model is 🔄 [web-free / plugin-paid](monetization.md) (free
-  browser build + paid plugin); still `TODO:` the EULA terms (legal review near launch) and
-  the plugin trial length — the activation scheme itself is owned by the
+  browser build + paid plugin; **no time-limited plugin trial** — the browser build is the trial,
+  and the locked download is the in-DAW taster); still `TODO:` the EULA terms (legal review near
+  launch) — the activation scheme itself is owned by the
   [licensing spec](licensing.md) (JUCE-native product unlocking).
 - **Installer (defined):** macOS **signed `.pkg`** (plugins install into system folders —
   a drag-and-drop DMG can't); Windows **signed Inno Setup/MSI** installing to the

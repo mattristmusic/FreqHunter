@@ -62,18 +62,20 @@ anything. The only external dependency is Google Fonts.
   section) posts to `https://buttondown.com/api/emails/embed-subscribe/REPLACE-ME`.
   Pick a hosted provider (Buttondown/Mailchimp-class per the spec), replace the form
   action, and fill in the provider TODO in `privacy.html`.
-- **Plugin buy link + price** — the *Get the plugin* CTA is a **minimal buy box** (one-time price,
-  three value pillars, and a Buy + a 14-day free-trial button — formats, trial terms and licence
-  detail live in the accordions, not the card) with **collapsible product-detail sections** below
-  it (native `<details>`: *System Requirements*, *Authorization*, *Demo & Trial*) — modelled on
-  real plugin storefronts (Kazrog, oeksound). But
-  the plugin isn't purchasable yet: the **price (`£35`) is a representative placeholder** shown in
-  GBP (price + currency are illustrative — the storefront localises; pricing is open —
-  [monetization Q10](../docs/specs/monetization.md#open-business-model-questions)), and **both
-  buttons route to the email capture** (`#compete`) until a storefront + trial issuance exist.
-  There's deliberately **no fabricated star-rating** (a commented hook marks where a real one
-  goes post-launch). At launch, point Buy at the real store/checkout and Trial at the trial
-  download/activation ([licensing](../docs/specs/licensing.md)), and set the real price.
+- **Plugin buy link + price** — the *Plugin — take the hunt to your DAW* CTA is a **minimal buy box**
+  (one-time price, three value pillars, and a **Buy** + a free **Download** button — formats and
+  licence detail live in the accordions, not the card) with **collapsible product-detail sections**
+  below it (native `<details>`: *System Requirements*, *Authorization*, *Try Before You Buy*) —
+  modelled on real plugin storefronts (Kazrog, oeksound). There is **no time-limited plugin trial**
+  — the **free browser build is the trial**, and **Download** grabs the plugin in its **locked**
+  state (full game on pink noise, BOOST only; your own audio + extra modes + cosmetics stay locked
+  until purchase). But the plugin isn't purchasable yet: the **price (`£35`) is a representative
+  placeholder** shown in GBP (price + currency are illustrative — the storefront localises; pricing
+  is open — [monetization Q10](../docs/specs/monetization.md#open-business-model-questions)), and
+  **both buttons route to the email capture** (`#compete`) until a storefront + locked installer
+  exist. There's deliberately **no fabricated star-rating** (a commented hook marks where a real one
+  goes post-launch). At launch, point Buy at the real store/checkout and Download at the locked
+  installer ([licensing](../docs/specs/licensing.md)), and set the real price.
 - **Contact email** — `hello@example.com` appears in the `index.html` footer and in
   `privacy.html`; replace with the real address.
 - **Social links** — none yet; placeholder comments mark the spot in the `index.html`

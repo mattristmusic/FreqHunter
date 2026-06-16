@@ -1,8 +1,13 @@
 # Licensing & Entitlement Spec — How a Copy Is Unlocked
 
-How a FreqHunter install proves it's a **paid copy** (or a demo/trial), where that
-entitlement is stored, and how it's checked at load. This is the **owning spec** for
+How a FreqHunter install proves it's a **paid copy** (or an unlicensed, locked download), where
+that entitlement is stored, and how it's checked at load. This is the **owning spec** for
 entitlement — other docs reference it rather than restating it.
+
+> 🔄 **No time-limited plugin trial (June 2026).** Trying-before-buying happens on the **free
+> browser build** (the whole 20-level game) — that *is* the trial. The downloadable plugin has
+> just two states: **unlicensed (locked)** and **licensed (paid)**. There is no expiry-dated
+> trial key.
 
 > Status: spec stage. No licensing code exists yet. This doc specifies intended behavior;
 > `TODO:` marks decisions still to be made. The **business model** (what's free vs. paid,
@@ -52,8 +57,9 @@ The trust model:
   holds it); the **public key is embedded in the plugin binary**.
 - A **licence is an RSA-signed key file**. The plugin verifies it **offline** against the
   embedded public key — no per-launch server call. A valid signature + machine match = unlocked.
-- A key file can carry the registered email, the bound **machine IDs** (seat binding), and an
-  optional **expiry** (used for trials / time-limited licences).
+- A key file can carry the registered email and the bound **machine IDs** (seat binding). The
+  format also supports an optional **expiry**, but FreqHunter issues only **perpetual** keys —
+  there is no time-limited plugin trial (the free browser build is the trial).
 
 > `TODO:` validate the exact `juce_product_unlocking` API surface against the current JUCE
 > docs before coding: key-file fields/limits, machine-ID derivation
@@ -109,17 +115,16 @@ the game's levels** — the full 20-level ladder is free everywhere:
 
 | State | Meaning | Source |
 | --- | --- | --- |
-| **Unlicensed (plugin demo)** | Plugin installed, no valid key file. Runs a **limited demo**: the full 20-level game on the **pink-noise carrier, BOOST only** (mirroring the free web build) — your own audio (DAW insert), the extra modes, and cosmetics stay locked. A try-in-your-DAW taster, not the full product. | No key file applied. |
-| **Trial** | Time-limited access to the **full plugin** — your own audio (DAW insert) + all modes + cosmetics; reverts to the demo limits when the key file's **expiry** passes (never a hard crash — the demo keeps working). | An **expiry-dated** signed key file. |
+| **Unlicensed (locked plugin)** | Plugin downloaded + installed, no valid key file. Runs **locked**: the full 20-level game on the **pink-noise carrier, BOOST only** (mirroring the free web build) — your own audio (DAW insert), the extra modes, and cosmetics stay locked until purchase. A try-in-your-DAW taster, not the full product; the **free browser build is the trial**. | No key file applied. |
 | **Licensed** | Paid; the **full plugin unlocked** — host-insert source, all additional modes (CUT, …), and cosmetics, on top of the already-free 20-level game. One-time purchase. | A valid **perpetual** signed key file. |
-| **Lapsed / Invalid** | A key file failing validation (expired trial, deactivated seat, machine mismatch, tampered/forged signature). **Falls back to the plugin demo limits — never a hard wall.** | Signature/expiry/machine check fails at load. |
+| **Lapsed / Invalid** | A key file failing validation (deactivated seat, machine mismatch, tampered/forged signature). **Falls back to the locked-plugin limits — never a hard wall.** | Signature/machine check fails at load. |
 
 > **Resolved (🔄, June 2026):** what's free vs. paid is the
 > [monetization free/paid boundary](monetization.md#open-business-model-questions) — the
 > **web-free / plugin-paid** model — and the **free browser build is the whole 20-level game**.
 > A licence unlocks the **paid capabilities** (your own audio + modes + cosmetics), **not
-> levels**. The **unlicensed plugin demo** mirrors the free web build (full game, pink-noise,
-> BOOST only). This spec only **enforces** the split; it does not pick it.
+> levels**. The **unlicensed (locked) plugin** mirrors the free web build (full game, pink-noise,
+> BOOST only), which is also the trial. This spec only **enforces** the split; it does not pick it.
 
 ## License issuance & the signing endpoint
 
@@ -133,8 +138,8 @@ hosted backend used to do. It is **small and isolated**:
   enforce the **seat limit**, bind the serial to the buyer's
   [account](server-database.md#identity), and offer self-service deactivation.
 - On activation, validates the storefront-issued **serial**, then calls `KeyFileGeneration` to
-  produce a **machine-bound signed key file** (perpetual for a paid serial; short-expiry for a
-  trial) and returns it. The plugin applies + caches it; **all later verification is offline**.
+  produce a **machine-bound, perpetual signed key file** (no expiry — there is no plugin trial)
+  and returns it. The plugin applies + caches it; **all later verification is offline**.
 
 **Why a server is needed at all (and why it's minimal):** machine-bound key files must be
 **signed with the private key**, which can't ship in the plugin — so issuance has to happen
@@ -182,14 +187,14 @@ Player installs the downloaded plugin, opens the activation panel, enters email 
    │
    ▼
 Our SIGNING ENDPOINT  ── validates the serial, binds this machine (seat ≤ 3), signs a key file
-   │  returns an RSA-signed, machine-bound key file (perpetual; or expiry-dated for a trial)
+   │  returns an RSA-signed, machine-bound, PERPETUAL key file (no trial expiry)
    ▼
 Plugin applies the key file → OnlineUnlockStatus verifies signature against the EMBEDDED PUBLIC KEY
    │  unlocked state cached locally, SEPARATE from the profile JSON (never progression)
    ▼
 App shell reads entitlement at load (app.md → licensing & entitlement) and selects the surface:
      Licensed  → DAW insert + modes + cosmetics unlocked  (verified OFFLINE thereafter, no phone-home)
-     Lapsed/invalid → demo limits (full game, pink-noise, BOOST only)
+     Unlicensed/invalid → locked limits (full game, pink-noise, BOOST only)
 ```
 
 Key contrasts with the generic SaaS template:
@@ -247,11 +252,12 @@ Intended behavior (numbers are our **policy targets** — validate the mechanics
 - **Re-validation cadence** — a perpetual key file is **valid offline indefinitely**; there is
   no grace timer to expire. The plugin re-checks **opportunistically when online** only to honor
   **revocation / seat deactivation** — if the endpoint reports the seat was deactivated, the next
-  online check clears the local key (falling back to demo). This is *simpler and friendlier than
-  a periodic offline-grace countdown* — a legitimately offline studio machine just keeps working.
-- **Trial** — **14 days** of the full plugin via an **expiry-dated** key file issued by the same
-  endpoint without purchase (email-gated + rate-limited). On expiry (`OnlineUnlockStatus`
-  reports the expiry passed), it reverts to the demo limits.
+  online check clears the local key (falling back to the locked plugin). This is *simpler and
+  friendlier than a periodic offline-grace countdown* — a legitimately offline studio machine just
+  keeps working.
+- **No plugin trial** — there is **no time-limited trial key**. Trying-before-buying is the **free
+  browser build** (the full 20-level game) plus the **locked plugin download** (full game on pink
+  noise, BOOST only) — neither expires, and the endpoint never issues expiry-dated keys.
 - **Deactivation / seat moves** — **self-service** from within the plugin (deactivate here →
   activate there); the endpoint frees the machine slot. No support ticket.
 
@@ -261,10 +267,10 @@ Intended behavior (numbers are our **policy targets** — validate the mechanics
 > issuance; machine binding in the key file makes a single key non-transferable without a
 > seat move.
 
-> **Clock tampering.** Trial/expiry is embedded in the **signed** key file, so it can't be
-> *forged* — but a local clock rolled back can *delay* an offline expiry check. Mitigation:
-> the trial expiry is short, and the opportunistic online re-check uses server time to retire
-> an expired trial; a perpetual paid licence has no expiry to attack.
+> **Clock tampering — a non-issue here.** FreqHunter issues only **perpetual** key files, so
+> there is **no expiry for a rolled-back clock to attack**. (This is a direct benefit of dropping
+> the time-limited trial: trying-before-buying lives in the never-expiring browser build and locked
+> download instead.)
 
 ## Where entitlement is stored 🔒 (separate from progression)
 
@@ -275,8 +281,8 @@ Intended behavior (numbers are our **policy targets** — validate the mechanics
   owned by **`OnlineUnlockStatus`'s** own persisted store — *not* the FreqHunter profile JSON.
   Because the key file is RSA-signed, editing or forging it fails the signature check.
 - The [global progression profile](app.md#persistence--progression--locked) (XP / level /
-  streak) stays **account-less and entitlement-free**. A demo player who later buys keeps their
-  progression; buying unlocks *content*, it does not reset the ear.
+  streak) stays **account-less and entitlement-free**. A locked-plugin player who later buys keeps
+  their progression; buying unlocks *content*, it does not reset the ear.
 - **Earned vs. purchased cosmetics:** *earned* unlocks may live with progression; **purchased**
   entitlement (packs, paid themes) is entitlement data and lives with the key-file store — the
   same earned-vs-purchased split flagged in
@@ -289,15 +295,16 @@ how the app shell **queries** entitlement at load (see
 ## Failure & edge cases (defined)
 
 - **Signing endpoint unreachable at activation** — clear error + retry, with the **offline
-  activation path offered immediately** as the alternative; never a hard wall, and the plugin
-  demo keeps running underneath regardless.
-- **Trial expiry mid-session** — the running instance **keeps the full plugin until reload**;
-  the downgrade applies at next load. Never yank audio or switch game surface mid-session.
+  activation path offered immediately** as the alternative; never a hard wall, and the locked
+  plugin keeps running underneath regardless.
+- **Seat deactivated remotely mid-session** — the running instance **keeps the full plugin until
+  reload**; the downgrade to locked applies at next load. Never yank audio or switch game surface
+  mid-session.
 - **Tampered / forged key file** — fails the RSA signature check → silently degrades to the
-  **plugin demo** (never crash the host, never nag-loop); the activation panel shows the
+  **locked plugin** (never crash the host, never nag-loop); the activation panel shows the
   licence state for diagnosis.
 - **Machine mismatch** (key file copied to an unbound machine) — fails the machine check →
-  demo; the user re-activates (using a seat) on the new machine.
+  locked plugin; the user re-activates (using a seat) on the new machine.
 - **Per-format quirks** — the entitlement check must behave identically across VST3 / AU /
   AUv3 / CLAP. **Sandboxed AUv3** may not reach the shared unlock store — same
   app-group-container fallback as the profile

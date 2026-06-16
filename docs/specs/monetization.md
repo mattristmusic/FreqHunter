@@ -224,9 +224,10 @@ playtest's web-free / plugin-paid pivot re-opens two that the prior free-core mo
 - **Entitlement mechanism → owned by the [licensing spec](licensing.md)** (JUCE-native
   product unlocking — RSA key files + a storefront/signing endpoint; IndieKey dropped June
   2026). **Applied (re-mapped):** the entitlement states now key off **plugin purchase** —
-  *unlicensed plugin* = a limited demo surface (or pushes to buy), *licensed plugin* = **your
-  own audio (insert) + modes + cosmetics**; the free **web** build is unlicensed by construction (no install
-  to license). The [app shell checks entitlement at load](app.md#licensing--entitlement) to
+  *unlicensed plugin* = a **locked** surface (full game on pink noise, BOOST only — or pushes to
+  buy), *licensed plugin* = **your own audio (insert) + modes + cosmetics**; the free **web** build
+  is unlicensed by construction (no install to license) and **is the trial** — there is no
+  time-limited plugin trial. The [app shell checks entitlement at load](app.md#licensing--entitlement) to
   select the surface, and the
   [licensing spec](licensing.md#where-entitlement-is-stored--separate-from-progression)
   owns the rule that **entitlement is not progression** and is stored separately from the
