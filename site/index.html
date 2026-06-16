@@ -240,9 +240,9 @@
   #get-the-plugin.flash{animation:secflash 1.4s ease-out 2}
   @keyframes secflash{0%,100%{box-shadow:none}40%{box-shadow:inset 0 0 0 2px var(--green),0 0 40px rgba(57,255,20,.3)}}
 
-  /* The offer — a ship-ready pricing card (Buy + free trial), grounded in the LOCKED
-     one-time-purchase model (monetization.md / licensing.md): DAW insert + modes + cosmetics,
-     3 seats, offline key files. The dollar figure is a representative placeholder (Q10). */
+  /* The offer — a ship-ready pricing card (Buy + free Download of the locked plugin), grounded in
+     the LOCKED one-time-purchase model (monetization.md / licensing.md): DAW insert + modes +
+     cosmetics, 3 seats, offline key files. The dollar figure is a representative placeholder (Q10). */
   .pricing{
     margin-top:30px;max-width:560px;
     border:2px solid var(--cyan);border-radius:6px;padding:28px 26px;
@@ -282,11 +282,11 @@
     color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:5px 10px;
   }
   .reassure{font-size:.76rem;color:var(--dim);margin:16px 0 0;line-height:1.6}
-  /* Plain trial reassurance under the buttons (oeksound-style "includes a trial" line). */
+  /* Plain reassurance line under the buttons (oeksound-style "try it free" line). */
   .trial-note{font-family:'VT323',monospace;font-size:1.2rem;color:var(--paper);margin:14px 0 0}
   .trial-note strong{color:var(--green)}
-  /* Product-detail accordions (Kazrog-style: System Requirements / Authorization / Demo),
-     native <details> so they work with no JS and over file://. */
+  /* Product-detail accordions (Kazrog-style: System Requirements / Authorization / Try Before You
+     Buy), native <details> so they work with no JS and over file://. */
   .specs{max-width:none;margin:28px 0 0;border-top:1px solid var(--line)}
   .specs details{border-bottom:1px solid var(--line)}
   .specs summary{
@@ -367,21 +367,26 @@
 <!-- ===== 01 / GET THE PLUGIN — the conversion section (CTA) =====
      Moved ABOVE the leaderboard (site reorder, June 2026): lead with the conversion offer, then
      the community/leaderboard hook below it. This presents the paid plugin AS IF it were on sale
-     today — a real pricing card with Buy + free-trial actions, format badges, and trust signals,
+     today — a real pricing card with Buy + Download actions, format badges, and trust signals,
      all grounded in the LOCKED model (one-time purchase; DAW insert + modes + cosmetics; 3 seats;
      offline RSA key files; merchant-of-record checkout — see monetization.md + licensing.md).
+
+     NO time-limited plugin trial (June 2026): the FREE BROWSER BUILD is the trial — the whole
+     20-level game in the browser. Download here installs the plugin in its LOCKED state (it needs a
+     purchased key to unlock your own audio + extra modes + cosmetics); Buy unlocks it.
 
      ⚠️ NOT actually purchasable yet — placeholders to swap at commercial launch:
        • PRICE (£35) is a representative figure, pending the open pricing decision
          (monetization.md Q10 — distribution channel & price). Currency is illustrative too — the
          merchant-of-record storefront localises per visitor. Set the real number at launch.
-       • The BUY / TRIAL buttons route to the launch-list email capture (#compete, directly below)
-         until a real storefront exists (licensing.md: Paddle / FastSpring / Gumroad TBD) and the
-         signing endpoint can issue trial keys. Point them at the real checkout + trial activation
-         at launch. The button copy is intentionally ship-ready; the wiring is the placeholder. -->
+       • BUY routes to the launch-list email capture (#compete, directly below) until a real
+         storefront exists (licensing.md: Paddle / FastSpring / Gumroad TBD); DOWNLOAD routes there
+         too until the locked installer is hosted. Point Buy at the real checkout and Download at the
+         locked installer at launch. The button copy is intentionally ship-ready; the wiring is the
+         placeholder. -->
 <section id="get-the-plugin" aria-labelledby="h-plugin">
   <div class="wrap">
-    <h2 id="h-plugin">Plugin</h2>
+    <h2 id="h-plugin">Plugin — take the hunt to your DAW</h2>
 
     <!-- Two-column row: a product video (left) + the buy box (right). Wraps to stacked on
          narrow screens. -->
@@ -399,10 +404,11 @@
         </div>
       </div>
 
-      <!-- Streamlined buy box: price + the three value pillars + two stacked buttons. The buttons
-           look ship-ready; pre-launch they route to the #compete launch-list (swap-at-launch
-           checklist in the section comment above). All the detail (formats, licence, demo/trial)
-           lives in the collapsed accordions below — not in the card.
+      <!-- Streamlined buy box: price + the three value pillars + two stacked buttons (Buy + a free
+           Download of the locked plugin — no time-limited trial; the browser build is the trial).
+           The buttons look ship-ready; pre-launch they route to the #compete launch-list
+           (swap-at-launch checklist in the section comment above). All the detail (formats, licence,
+           locked-vs-unlocked) lives in the collapsed accordions below — not in the card.
            TODO(social proof): no rating/review count yet — it'd be fabricated pre-launch; wire a
            real one beside the heading at launch. -->
       <div class="pricing">
@@ -417,15 +423,16 @@
         </ul>
         <div class="buy-row">
           <a class="bigbtn play" href="#compete" data-cta="buy">▶ Buy Now — £35</a>
-          <a class="bigbtn ghost" href="#compete" data-cta="trial">Try Free for 14 Days</a>
+          <a class="bigbtn ghost" href="#compete" data-cta="download">⬇ Download — Locked</a>
         </div>
       </div>
     </div>
 
     <!-- Product-detail accordions (Kazrog-style), grounded in the specs: System Requirements
          (app.md formats/platforms), Authorization (licensing.md — offline RSA key, 3 seats),
-         and Demo & Trial (licensing.md entitlement states). Collapsed by default; native
-         <details>, no JS. ⚠️ Exact min-OS versions are placeholders — pin at launch. -->
+         and Try Before You Buy (licensing.md entitlement states — browser build + locked download,
+         no time-limited trial). Collapsed by default; native <details>, no JS. ⚠️ Exact min-OS
+         versions are placeholders — pin at launch. -->
     <div class="specs">
       <details>
         <summary>System Requirements</summary>
@@ -446,11 +453,11 @@
         </ul></div>
       </details>
       <details>
-        <summary>Demo &amp; Trial</summary>
+        <summary>Try Before You Buy</summary>
         <div class="body"><ul>
-          <li><strong>Free demo:</strong> the full 20-level game on the pink-noise bed, BOOST only — same as the browser build (your own audio, extra modes &amp; cosmetics stay locked)</li>
-          <li><strong>14-day trial:</strong> unlocks the whole plugin — DAW insert, every mode &amp; cosmetics; <strong>no card needed</strong></li>
-          <li>On expiry it falls back to the demo — <strong>never a hard wall, never a crash</strong></li>
+          <li><strong>The browser build is the trial:</strong> the whole 20-level game, free, in your browser — <strong>no time-limited plugin trial</strong></li>
+          <li><strong>Free Download:</strong> installs the plugin in its <strong>locked</strong> state — the full game on the pink-noise bed, BOOST only (your own audio as a DAW insert, the extra modes &amp; cosmetics stay locked)</li>
+          <li><strong>Buy</strong> applies a signed key that unlocks everything — <strong>no card needed to download</strong>, and the locked plugin <strong>never hard-walls or crashes</strong></li>
         </ul></div>
       </details>
     </div>
