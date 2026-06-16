@@ -174,8 +174,8 @@
   /* The whole game reads as ONE coin-op cabinet: an outer bezel frames the screen
      (scope), the transport row, and the stat deck (HUD) as a single machine — instead
      of three separately-bordered widgets stacked up. */
-  .cabinet{margin-top:24px;display:flex;flex-direction:column;gap:14px;
-    border:2px solid var(--line);border-radius:8px;padding:16px;
+  .cabinet{margin-top:10px;display:flex;flex-direction:column;gap:14px;
+    border:2px solid var(--line);border-radius:8px;padding:10px 16px 16px;
     background:linear-gradient(160deg,rgba(13,10,36,.55),rgba(7,6,18,.6));
     box-shadow:0 0 42px rgba(123,92,255,.14),inset 0 0 0 1px rgba(123,92,255,.05)}
   /* header transport bar — the BYPASS A/B + MUTE controls live up here now. They traded
@@ -183,7 +183,7 @@
      (see .scope-hud). Populated only while a round is live; hidden — no empty strip — when
      idle / game-over. */
   .game-header{display:flex;flex-wrap:nowrap;gap:10px;align-items:center;justify-content:flex-end;
-    border-bottom:1px solid var(--line);padding:8px 4px 12px}
+    border-bottom:1px solid var(--line);padding:2px 4px 10px}
   .game-header:empty{display:none}
   .game-header .btn{flex:0 0 auto;font-size:.58rem;padding:10px 14px;letter-spacing:.05em;
     line-height:1.4;text-shadow:0 0 8px currentColor}
@@ -344,7 +344,7 @@
 </head>
 <body>
 <div class="bg-grid" aria-hidden="true"></div>
-<main class="wrap" style="padding:18px 0">
+<main class="wrap" style="padding:10px 0">
   <div class="cabinet">
       <!-- HEADER — transport bar: the BYPASS A/B + MUTE controls (traded places with the
            readouts, which now overlay the scope). Populated only while a round is live;
@@ -353,7 +353,7 @@
 
       <!-- SCOPE — the readouts AND the start / game-over prompt are overlaid here -->
       <div class="scopewrap" id="scopeWrap">
-        <canvas id="scope" width="852" height="300"></canvas>
+        <canvas id="scope" width="852" height="330"></canvas>
         <!-- READOUTS overlaid across the top of the scope (traded places with the transport):
              LEVEL/BOOST/Q on the left, SCORE/STREAK to the right -->
         <div class="scope-hud">
@@ -529,7 +529,7 @@ function sfxVictory(){
 
 // ---------- frequency <-> x mapping ----------
 const cv=document.getElementById('scope'), ctx2=cv.getContext('2d');
-const PAD={l:8,r:8,t:8,b:26};
+const PAD={l:8,r:8,t:64,b:26};   // big top inset: keep the trace clear of the readouts overlay
 function plotW(){return cv.width-PAD.l-PAD.r;}
 function freqToX(f){ const n=Math.log(f/FMIN_DRAW)/Math.log(FMAX_DRAW/FMIN_DRAW); return PAD.l+n*plotW(); }
 function xToFreq(x){ const n=(x-PAD.l)/plotW(); return FMIN_DRAW*Math.pow(FMAX_DRAW/FMIN_DRAW,n); }
