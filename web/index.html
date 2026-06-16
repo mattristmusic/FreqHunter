@@ -178,15 +178,33 @@
     border:2px solid var(--line);border-radius:8px;padding:16px;
     background:linear-gradient(160deg,rgba(13,10,36,.55),rgba(7,6,18,.6));
     box-shadow:0 0 42px rgba(123,92,255,.14),inset 0 0 0 1px rgba(123,92,255,.05)}
+  /* game header — marquee status strip atop the cabinet: LEVEL (moved up from the stat
+     deck) sits beside this level's difficulty readout — BOOST gain (dB) and filter Q.
+     Those are the per-level difficulty KNOBS, not the hidden target, so showing them tells
+     the player how big/narrow the boost is this level without spoiling WHERE it is (the
+     locked vague reveal still holds). */
+  /* one row, never wraps — the readouts stay pinned and the type scales with the screen
+     (clamp caps at the desktop sizes, shrinks down on narrow / embedded widths) */
+  .game-header{display:flex;align-items:baseline;flex-wrap:nowrap;gap:clamp(8px,2.4vw,26px);
+    border-bottom:1px solid var(--line);padding:2px 4px 12px}
+  .game-header .hstat{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .game-header .lab{font-family:'Press Start 2P',monospace;font-size:clamp(.4rem,1.3vw,.5rem);
+    color:var(--dim);letter-spacing:.05em;white-space:nowrap}
+  .game-header .val{font-family:'VT323',monospace;font-size:clamp(.78rem,3.9vw,1.7rem);line-height:1;white-space:nowrap}
+  .game-header .level .val{font-size:clamp(1rem,5.2vw,2.2rem);color:var(--cyan);text-shadow:0 0 12px rgba(25,240,212,.5)}
+  .game-header .gain .val{color:var(--amber)}
+  .game-header .q .val{color:var(--violet)}
+  .game-header .score .val{color:var(--amber)}
+  .game-header .streak .val{color:var(--magenta)}
+  /* SCORE + STREAK ride to the top-right of the marquee (the difficulty trio stays left) */
+  .game-header .score{margin-left:auto}
+  .game-header .score,.game-header .streak{text-align:right}
   /* stat deck — sits inside the cabinet bezel, parted from the transport by a divider
      (no own card border/background; it's one face of the machine, not a separate panel) */
-  .game-hud{display:grid;grid-template-columns:auto 1fr 1fr auto auto;gap:18px;align-items:center;
+  .game-hud{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center;
     border-top:1px solid var(--line);padding:14px 4px 2px}
   .game-hud .lab{font-family:'Press Start 2P',monospace;font-size:.5rem;color:var(--dim);display:block;margin-bottom:6px;letter-spacing:.08em}
   .game-hud .val{font-family:'VT323',monospace;font-size:1.7rem;line-height:1}
-  .game-hud .level .val{color:var(--cyan);text-shadow:0 0 12px rgba(25,240,212,.5)}
-  .game-hud .score .val{color:var(--amber)}
-  .game-hud .streak .val{color:var(--magenta)}
   .xpwrap,.hpwrap{min-width:120px}
   .xpbar{height:16px;border:2px solid var(--line);border-radius:3px;background:#05040f;overflow:hidden;position:relative}
   .xpfill{height:100%;width:0%;background:linear-gradient(90deg,var(--violet),var(--cyan));
@@ -317,8 +335,7 @@
   }
 
   @media(max-width:560px){
-    .game-hud{grid-template-columns:auto 1fr;gap:12px}
-    .game-hud .score,.game-hud .streak{grid-column:span 1}
+    .game-hud{grid-template-columns:1fr 1fr;gap:12px}
     /* keep the BYPASS pill from crowding a narrow screen */
     .controls{top:8px;right:8px;gap:6px}
   }
@@ -328,6 +345,16 @@
 <div class="bg-grid" aria-hidden="true"></div>
 <main class="wrap" style="padding:18px 0">
   <div class="cabinet">
+      <!-- HEADER — marquee status strip: LEVEL + this level's difficulty readout (BOOST gain
+           + Q) on the left; SCORE + STREAK ride to the top-right -->
+      <div class="game-header">
+        <div class="hstat level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
+        <div class="hstat gain"><span class="lab">BOOST</span><span class="val" id="hudGain">+18.0 dB</span></div>
+        <div class="hstat q"><span class="lab">Q</span><span class="val" id="hudQ">0.50</span></div>
+        <div class="hstat score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
+        <div class="hstat streak"><span class="lab">STREAK</span><span class="val" id="hudStreak">—</span></div>
+      </div>
+
       <!-- SCOPE — the start / game-over prompt AND the transport are overlaid here -->
       <div class="scopewrap" id="scopeWrap">
         <canvas id="scope" width="852" height="300"></canvas>
@@ -342,19 +369,16 @@
         <div class="controls" id="controls"></div>
       </div>
 
-      <!-- HUD (Level / XP / Health / Score / Streak) -->
+      <!-- HUD bars (XP / Health) — LEVEL/SCORE/STREAK moved up to the header -->
       <div class="game-hud">
-        <div class="level"><span class="lab">LEVEL</span><span class="val" id="hudLevel">1</span></div>
         <div class="xpwrap"><span class="lab">XP</span>
           <div class="xpbar"><div class="xpfill" id="xpFill"></div></div>
           <div class="xptext" id="xpText">0 / 150</div>
         </div>
         <div class="hpwrap"><span class="lab">HEALTH</span>
           <div class="hpbar"><div class="hpfill" id="hpFill"></div></div>
-          <div class="hptext" id="hpText">100</div>
+          <div class="hptext" id="hpText">100 / 100</div>
         </div>
-        <div class="score"><span class="lab">SCORE</span><span class="val" id="hudScore">0</span></div>
-        <div class="streak"><span class="lab">STREAK</span><span class="val" id="hudStreak">—</span></div>
       </div>
     </div>
 </main>
@@ -574,7 +598,7 @@ draw();
 
 // ---------- UI refs ----------
 const $=id=>document.getElementById(id);
-const hudLevel=$('hudLevel'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
+const hudLevel=$('hudLevel'),hudGain=$('hudGain'),hudQ=$('hudQ'),hudScore=$('hudScore'),hudStreak=$('hudStreak'),
   xpFill=$('xpFill'),xpText=$('xpText'),hpFill=$('hpFill'),hpText=$('hpText'),
   banner=$('banner'),
   controls=$('controls'),scopeWrap=$('scopeWrap'),
@@ -593,6 +617,9 @@ function hideStartOverlay(){ startOverlay.hidden=true; }
 
 function syncHud(){
   hudLevel.textContent=S.level;
+  // this level's difficulty knobs (boost gain + Q) — change only on level-up
+  hudGain.textContent='+'+levelGain(S.level).toFixed(1)+' dB';
+  hudQ.textContent=levelQ(S.level).toFixed(2);
   hudScore.textContent=S.score;
   hudStreak.textContent = S.streak>=3 ? 'x'+S.streak+' (1.5x)' : (S.streak>0?'x'+S.streak:'—');
   const need=xpToAdvance(S.level);
@@ -605,7 +632,7 @@ function syncHud(){
     : hpPct>25 ? 'linear-gradient(90deg,#ffb627,#ff7b00)'
     : 'linear-gradient(90deg,#ff2e88,#ff0040)';
   hpFill.classList.toggle('low', hpPct>0 && hpPct<=25);
-  hpText.textContent=Math.round(S.health);
+  hpText.textContent=Math.round(S.health)+' / '+HEALTH_MAX;
 }
 
 // reveal + glow the GET THE PLUGIN section (the conversion moment)
