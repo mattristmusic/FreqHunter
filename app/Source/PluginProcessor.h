@@ -38,6 +38,12 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
+    // APVTS bypass integration so the host bypass button is linked to our internal param
+    juce::AudioProcessorParameter* getBypassParameter() const override;
+
+    juce::AudioProcessorValueTreeState apvts;
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
     // Message-thread API: hand the audio thread a new (target, Q, gain) set.
     // The audio thread picks it up at the next block boundary and smooths toward it
     // (~20 ms), rebuilding coefficients allocation-free per block while ramping.
@@ -61,14 +67,23 @@ public:
     // source: "own trim so monitoring stays sane"), in dB.
     void setPinkNoiseTrimDb (float trimDb);
 
+    // Message-thread API: carrier-output duck for SFX ducking in plugin mode
+    // (decision 5). The duck is a brief gain dip on the active carrier output,
+    // applied AFTER the pre-peaking analysis capture so the scope doesn't dip.
+    // SFX-triggered; outside an active round the carrier passes unducked.
+    void setDuckGain (float linearGain);
+
     // Spectrum analyzer feed (visualization parity with the web build's
-    // AnalyserNode). The audio thread writes the post-filter mono mix into a
+    // AnalyserNode). The audio thread writes the pre-peaking carrier into a
     // preallocated ring with an atomic write index (RT-safe: no alloc, no lock);
     // the editor copies the most recent window off the audio thread and runs the
     // FFT there. `dest` must hold `numSamples` floats (<= ring size).
     void copyLatestAnalysisSamples (float* dest, int numSamples) const noexcept;
     int  getAnalysisRingSize() const noexcept { return (int) analysisRing.size(); }
     double getCurrentSampleRate() const noexcept { return currentSampleRate; }
+
+    // Peak follower value for UI headroom meter (read by PluginEditor on message thread)
+    std::atomic<float> inputPeakDb { -100.0f };
 
     // Game-side state (message thread only; the audio thread never reads this —
     // it works from the atomics/smoothers below).
@@ -93,10 +108,16 @@ private:
     std::atomic<bool>  targetBoostActive { true };
 
     // Source select (host insert <-> pink noise) + the pink trim. The default
-    // trim (~ -18 dB) gives the bed built-in headroom (dsp.md -> input gain
-    // staging: pink is "generated with built-in headroom").
+    // trim (~ -19 dB, decision 7) gives the bed built-in headroom.
     std::atomic<bool>  targetPinkActive { false };
-    std::atomic<float> pinkTrimGain     { 0.1259f };   // ~ -18 dB, linear
+    std::atomic<float> pinkTrimGain     { 0.1122f };   // ~ -19 dB, linear
+
+    // Input trim (applies to host insert ONLY, before analysis/peak-following)
+    juce::dsp::Gain<float> inputTrimGain;
+
+    // Input peak follower (BallisticsFilter) -> UI meter. Only measures the
+    // host insert (pink noise level is deterministic and has no meter).
+    juce::dsp::BallisticsFilter<float> inputPeakFollower;
 
     // Audio-thread smoothing state (dsp.md -> smoothing & transitions, ~20 ms).
     // Frequency ramps multiplicatively so a sweep is even on the log axis.
@@ -126,7 +147,7 @@ private:
     // Advance one channel's pink generator by a sample, returning ~[-1, 1].
     static float nextPinkSample (PinkChannel& c);
 
-    // Spectrum analyzer ring (post-filter mono mix). Single-producer (audio
+    // Spectrum analyzer ring (pre-peaking carrier). Single-producer (audio
     // thread) / single-consumer (editor timer). Preallocated in prepareToPlay;
     // the audio thread only writes + publishes the index. Power-of-two length.
     void pushAnalysis (const juce::AudioBuffer<float>& buffer, int numChannels, int numSamples) noexcept;
@@ -134,6 +155,20 @@ private:
     std::atomic<int>   analysisWritePos { 0 };
 
     double currentSampleRate = 44100.0;
+
+    // Carrier-output duck (SFX ducking, decision 5). The atomic is written by
+    // the message thread (triggered by fhControl:{cmd:"duck"}); the audio thread
+    // reads + smooths it. Applied AFTER pushAnalysis so the scope doesn't dip.
+    std::atomic<float> duckGainTarget { 1.0f };
+    juce::SmoothedValue<float> duckGainSmoothed { 1.0f };
+
+    // Pink-only highpass (decision 6 footnote): a fixed 60 Hz biquad on the
+    // pink generator output. NEVER applied to the host insert — it would alter
+    // the user's real audio. The web build has an equivalent carrier highpass
+    // that's acceptable there because the carrier is always generated pink.
+    using PinkHPFilter = juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>,
+                                                         juce::dsp::IIR::Coefficients<float>>;
+    PinkHPFilter pinkHighpass;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GamifiedEQAudioProcessor)
 };

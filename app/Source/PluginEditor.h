@@ -41,11 +41,11 @@ private:
     std::optional<juce::WebBrowserComponent::Resource> provideResource (const juce::String& path) const;
     static const char* mimeForExtension (const juce::String& ext);
 
-    GamifiedEQAudioProcessor& processor;
+    GamifiedEQAudioProcessor& processorRef;
     ProfileStore profileStore;
 
     // Spectrum analysis on the message thread (the audio thread only fills the
-    // processor's ring; we read + FFT here). Grid matches web/src/logic/spectrum.mjs.
+    // processorRef's ring; we read + FFT here). Grid matches web/src/logic/spectrum.mjs.
     static constexpr int kFftOrder    = 12;          // 4096-point
     static constexpr int kFftSize     = 1 << kFftOrder;
     static constexpr int kDisplayBins = 256;         // == DISPLAY_BINS in the web UI
@@ -58,7 +58,13 @@ private:
                                                  juce::dsp::WindowingFunction<float>::hann };
     std::vector<float> fftTime;    // kFftSize windowed samples
     std::vector<float> fftWork;    // 2*kFftSize FFT scratch (magnitudes in first half)
-    std::vector<float> displayDb;  // kDisplayBins, pushed to JS
+    std::vector<float> displayDb;  // kDisplayBins display-ready magnitudes
+
+    // Parameter reconciliation cache for fhParams
+    float lastInputTrim = -1000.0f;
+    float lastNoiseTrim = -1000.0f;
+    bool  lastSourcePink = false;
+    bool  lastAutoGain = false;
 
     std::unique_ptr<juce::WebBrowserComponent> webView;
 

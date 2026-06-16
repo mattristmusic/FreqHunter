@@ -368,12 +368,112 @@
   @media(max-width:560px){
     .game-hud{grid-template-columns:1fr 1fr;gap:12px}
   }
+  /* ===== PHASE E: PLUGIN CHROME ===== */
+  /* Hidden in web mode */
+  body.web-mode .plugin-only { display: none !important; }
+
+  /* Attract Screen overlay (covers cabinet content) */
+  #attractScreen {
+    position: absolute; inset: 0; z-index: 10;
+    background: radial-gradient(ellipse at center, rgba(13,10,36,0.95), rgba(7,6,18,0.98));
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+    text-align: center; border-radius: 6px;
+  }
+  #attractScreen.hidden { display: none; }
+  #attractScreen h2 { font-family: 'Press Start 2P', monospace; font-size: 2.2rem; color: var(--paper); margin: 0; text-shadow: 3px 3px 0 var(--magenta); }
+
+  /* Settings Drawer (slide from left) */
+  #settingsDrawer {
+    position: absolute; top: 0; bottom: 0; left: -320px; width: 300px; z-index: 15;
+    background: var(--bg); border-right: 2px solid var(--line);
+    padding: 20px; transition: left 0.3s cubic-bezier(0.2,0.8,0.2,1);
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  #settingsDrawer.open { left: 0; }
+  #settingsDrawer .close-btn { position: absolute; top: 10px; right: 10px; background: none; border: none; color: var(--dim); cursor: pointer; font-size: 1.5rem; }
+
+  /* Gear Icon */
+  #gearBtn {
+    position: absolute; top: 10px; right: 10px; z-index: 9;
+    background: none; border: none; color: var(--dim); cursor: pointer; font-size: 1.5rem;
+  }
+  #gearBtn:hover { color: var(--cyan); }
+
+  /* Controls inside drawer/attract */
+  .ctrl-group { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .ctrl-group label { font-family: 'Press Start 2P', monospace; font-size: 0.6rem; color: var(--dim); }
+  .ctrl-group select, .ctrl-group input[type=range] { width: 100%; background: #05040f; color: var(--paper); border: 1px solid var(--line); padding: 8px; font-family: 'VT323', monospace; font-size: 1.2rem; }
+
+  /* Headroom meter */
+  .meter-wrap { height: 16px; background: #05040f; border: 1px solid var(--line); border-radius: 2px; position: relative; }
+  .meter-fill { height: 100%; width: 0%; background: var(--cyan); transition: width 0.1s; }
+  .meter-green-zone { position: absolute; left: 66%; right: 15%; top: 0; bottom: 0; background: rgba(57,255,20,0.3); pointer-events: none; }
+
 </style>
 </head>
 <body>
 <div class="bg-grid" aria-hidden="true"></div>
 <main class="wrap" style="padding:10px 0">
   <div class="cabinet">
+      <!-- Plugin Chrome (hidden in web mode) -->
+      <button class="plugin-only" id="gearBtn" aria-label="Settings">⚙</button>
+      
+      <div id="settingsDrawer" class="plugin-only">
+        <button id="drawerCloseBtn" class="close-btn" aria-label="Close">×</button>
+        <h3 style="margin-top:0">SETTINGS</h3>
+        
+        <div class="ctrl-group">
+          <label for="dsSource">AUDIO SOURCE</label>
+          <select id="dsSource">
+            <option value="insert">DAW INSERT</option>
+            <option value="pink">PINK NOISE</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <label for="dsInputTrim">INPUT TRIM (<span id="dsInputTrimVal">0.0</span> dB)</label>
+          <input type="range" id="dsInputTrim" min="-36" max="12" step="0.1" value="0.0">
+          <div class="meter-wrap">
+            <div class="meter-fill" id="dsInputMeter"></div>
+            <div class="meter-green-zone"></div>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <label for="dsNoiseTrim">NOISE TRIM (<span id="dsNoiseTrimVal">-19.0</span> dB)</label>
+          <input type="range" id="dsNoiseTrim" min="-36" max="0" step="0.1" value="-19.0">
+        </div>
+
+        <div class="ctrl-group">
+          <label for="dsAutoGain">
+            <input type="checkbox" id="dsAutoGain" checked style="vertical-align:middle;margin-right:6px;">
+            AUTO-GAIN
+          </label>
+        </div>
+      </div>
+
+      <div id="attractScreen" class="plugin-only">
+        <h1 class="title" style="font-size:2.8rem;">FREQ<br>HUNTER</h1>
+        <div class="kicker" style="margin-bottom:0">ARCADE EQ TRAINER</div>
+        
+        <div class="ctrl-group" style="width:240px;margin:20px auto">
+          <label for="asSource" style="text-align:center">AUDIO SOURCE</label>
+          <select id="asSource" style="text-align:center">
+            <option value="insert">DAW INSERT</option>
+            <option value="pink">PINK NOISE</option>
+          </select>
+        </div>
+
+        <button class="bigbtn play blink" id="btnCareer" style="font-size:1rem;padding:24px 32px;">
+          INSERT COIN<br><span style="font-size:0.6rem;color:var(--bg);opacity:0.7">→ CAREER</span>
+        </button>
+        
+        <div class="grid two" style="margin-top:10px;gap:8px">
+          <div class="card" style="padding:12px;opacity:0.5"><h4 style="margin:0;color:var(--dim)">PRACTICE</h4><span style="font-size:0.6rem;color:var(--dim)">COMING SOON</span></div>
+          <div class="card" style="padding:12px;opacity:0.5"><h4 style="margin:0;color:var(--dim)">SPEED RUN</h4><span style="font-size:0.6rem;color:var(--dim)">COMING SOON</span></div>
+        </div>
+      </div>
+
       <!-- SCOPE — the readouts, transport AND the start / game-over prompt are overlaid here.
            Both controls overlay the scope now (BYPASS hero bottom-centre, MUTE icon top-right),
            so the old header transport bar is gone. -->
@@ -419,6 +519,10 @@
     </div>
 </main>
 <script>
+// ---------- plugin detection (isPlugin is also used by the Phase B proof script below) ----------
+function isPlugin(){ return typeof window.__JUCE__ === 'object' && !!window.__JUCE__.initialisationData; }
+(function(){ document.body.classList.add(isPlugin() ? 'plugin-mode' : 'web-mode'); })();
+
 // ---------- config from the locked spec ----------
 const FMIN_DRAW = 20, FMAX_DRAW = 20000;     // scope axis
 const FMIN_TGT = 60,  FMAX_TGT = 14000;      // target/guess range (log-uniform); subs below FMIN_TGT are rolled off
@@ -449,116 +553,232 @@ const S = {
 let advanceTimer=null;   // auto-advance / game-over timer (cancellable on a skip-click)
 let introTimer=null;     // first-round clean→boost intro timer
 let bypassBtn=null, muteBtn=null;   // live refs to the header transport buttons
+let running=false, bypassed=false, muted=false;
 
-// ---------- audio ----------
-let actx, noiseSrc, hp, peaking, master, outGain, sfxBus, analyser, freqData, running=false, bypassed=false, muted=false;
-function makePink(ctx, secs){
-  const len=ctx.sampleRate*secs, buf=ctx.createBuffer(1,len,ctx.sampleRate), o=buf.getChannelData(0);
-  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
-  for(let i=0;i<len;i++){
-    const w=Math.random()*2-1;
-    b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.96900*b2+w*0.1538520;
-    b3=0.86650*b3+w*0.3104856; b4=0.55000*b4+w*0.5329522; b5=-0.7616*b5-w*0.0168980;
-    o[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11; b6=w*0.115926;
-  }
-  return buf;
-}
-function buildAudio(){
-  actx = new (window.AudioContext||window.webkitAudioContext)();
-  noiseSrc = actx.createBufferSource();
-  noiseSrc.buffer = makePink(actx, 3); noiseSrc.loop = true;
-  analyser = actx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.82;
-  freqData = new Uint8Array(analyser.frequencyBinCount);
-  peaking = actx.createBiquadFilter(); peaking.type='peaking';
-  peaking.frequency.value=1000; peaking.Q.value=1; peaking.gain.value=0;
-  // range-gate high-pass: roll off the carrier below the lowest guessable target so the
-  // out-of-guess-range subs are gone from BOTH the audio and the displayed trace (dsp.md)
-  hp = actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=FMIN_TGT; hp.Q.value=0.707;
-  master = actx.createGain(); master.gain.value=0; // bed gain — ramps up on START, down on game-over
-  // master output node so MUTE silences everything (bed + SFX) at one point, click-free
-  outGain = actx.createGain(); outGain.gain.value = muted?0:1; outGain.connect(actx.destination);
-  // dedicated SFX bus so result/level/start sounds ride OVER the (ducked) noise bed at full level
-  sfxBus = actx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(outGain);
-  // tap analyser POST-highpass, PRE-peaking so the trace is the (gated) carrier, never the boost
-  noiseSrc.connect(hp);
-  hp.connect(analyser);
-  hp.connect(peaking); peaking.connect(master); master.connect(outGain);
-  noiseSrc.start();
-}
-// Bed gain — fixed level now that the volume control is gone (SFX ride over it on the
-// dedicated, ducked sfxBus). Ramps up on START, down to ~silence on game-over.
-function bedTarget(){ return running ? 0.5 : 0.0001; }
-function applyBed(){
-  if(!actx) return;
-  const t=actx.currentTime;
-  master.gain.cancelScheduledValues(t);
-  master.gain.setTargetAtTime(bedTarget(), t, 0.02);          // click-free
-}
-function setBypass(on){
-  bypassed = on;
-  const g = on ? 0 : levelGain(S.level);
-  peaking.gain.cancelScheduledValues(actx.currentTime);
-  peaking.gain.setTargetAtTime(g, actx.currentTime, 0.02);
-}
-// MUTE — silence the whole machine (bed + SFX) at the master output, click-free. The flag
-// persists across rounds; if toggled before the audio graph exists it applies on build.
-function setMute(on){
-  muted = on;
-  if(!outGain) return;
-  outGain.gain.cancelScheduledValues(actx.currentTime);
-  outGain.gain.setTargetAtTime(on?0:1, actx.currentTime, 0.02);
-}
-// quick synth sfx — run hot AND duck the noise bed underneath, or they drown
-// (June 2026 playtest: result SFX were liked but inaudible over the pink noise)
-function duckBed(dur){
-  if(!actx || !running) return;
-  const t=actx.currentTime, bed=0.5;
-  master.gain.cancelScheduledValues(t);
-  master.gain.setValueAtTime(master.gain.value,t);
-  master.gain.linearRampToValueAtTime(bed*0.2,t+0.03);  // drop the bed fast (keep ~20%)
-  master.gain.setTargetAtTime(bed,t+dur,0.06);          // ease it back after the SFX
-}
+// ==========================================================================
+//  TRANSPORT SEAM — two swappable implementations selected at boot.
+//  The round engine, HUD, scope, and SFX call `transport.*` everywhere;
+//  the transport routes to either Web Audio (browser) or the C++ DSP bridge
+//  (plugin). The game code above/below this seam is identical on both.
+// ==========================================================================
+let transport = null; // set below after both impls are defined
+
+// Shared SFX primitives — these synthesize the arcade bleeps; they need an
+// AudioContext with an sfxBus gain node (provided by both transports).
+let sfxCtx = null, sfxBus = null;
 function blip(freq,dur,type,vol){
-  if(!actx) return;
-  const o=actx.createOscillator(), g=actx.createGain();
+  if(!sfxCtx) return;
+  const o=sfxCtx.createOscillator(), g=sfxCtx.createGain();
   o.type=type||'sine'; o.frequency.value=freq;
-  g.gain.value=0; o.connect(g); g.connect(sfxBus||actx.destination);
-  const t=actx.currentTime;
+  g.gain.value=0; o.connect(g); g.connect(sfxBus||sfxCtx.destination);
+  const t=sfxCtx.currentTime;
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||0.18,t+0.01);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.start(t); o.stop(t+dur+0.02);
 }
-function sfxChime(){ duckBed(0.5); blip(880,0.12,'square',0.3); setTimeout(()=>blip(1320,0.16,'square',0.3),90); setTimeout(()=>blip(1760,0.2,'square',0.25),190); }
-function sfxGood(){ duckBed(0.35); blip(660,0.12,'triangle',0.32); setTimeout(()=>blip(990,0.16,'triangle',0.28),90); }
-function sfxClose(){ duckBed(0.25); blip(440,0.14,'sine',0.32); }
-// MISS = a harsh "wrong answer" game-show buzzer: two descending low tones, each a
-// pair of detuned square/saw oscillators beating against each other for that nasty
-// error rasp (was a single soft saw blip — read as a thud, not an error).
+function sfxChime(){ transport.duck(0.5); blip(880,0.12,'square',0.3); setTimeout(()=>blip(1320,0.16,'square',0.3),90); setTimeout(()=>blip(1760,0.2,'square',0.25),190); }
+function sfxGood(){ transport.duck(0.35); blip(660,0.12,'triangle',0.32); setTimeout(()=>blip(990,0.16,'triangle',0.28),90); }
+function sfxClose(){ transport.duck(0.25); blip(440,0.14,'sine',0.32); }
 function sfxBuzz(){
-  duckBed(0.5);
+  transport.duck(0.5);
   blip(196,0.16,'square',0.30); blip(185,0.16,'sawtooth',0.26);
   setTimeout(()=>{ blip(147,0.34,'square',0.32); blip(138,0.34,'sawtooth',0.28); },150);
 }
-function sfxLevel(){ duckBed(0.65); [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.18,'square',0.3),i*110)); }
-// pronounced game-start: coin-insert chirp then a power-up rise
+function sfxLevel(){ transport.duck(0.65); [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.18,'square',0.3),i*110)); }
 function sfxStart(){
-  duckBed(0.85);
+  transport.duck(0.85);
   blip(988,0.07,'square',0.32); setTimeout(()=>blip(1319,0.09,'square',0.32),70);
   [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>blip(f,0.12,'square',0.3),170+i*70));
 }
-// pronounced game-over: a descending sawtooth fall to a low thud (more than one buzz)
 function sfxGameOver(){
-  duckBed(1.2);
+  transport.duck(1.2);
   blip(440,0.18,'sawtooth',0.34); setTimeout(()=>blip(330,0.20,'sawtooth',0.34),170);
   setTimeout(()=>blip(247,0.24,'sawtooth',0.34),350);
   setTimeout(()=>blip(165,0.55,'sawtooth',0.42),580);
 }
-// triumphant "tada" for clearing the final available level
 function sfxVictory(){
-  duckBed(1.5);
+  transport.duck(1.5);
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,0.13,'square',0.3),i*90));
   setTimeout(()=>{ blip(1047,0.16,'square',0.3); blip(1319,0.16,'square',0.26); },430);
   setTimeout(()=>{ blip(1319,0.55,'square',0.3); blip(1568,0.55,'square',0.28); blip(2093,0.55,'square',0.22); },650);
+}
+
+// ---------- WebAudioTransport (browser build — full carrier graph) ----------
+var WebAudioTransport = {
+  _actx:null, _noiseSrc:null, _hp:null, _peaking:null, _master:null, _outGain:null,
+  _analyser:null, _freqData:null,
+  buildAudio: function(){
+    var a = new (window.AudioContext||window.webkitAudioContext)();
+    this._actx=a;
+    this._noiseSrc=a.createBufferSource();
+    this._noiseSrc.buffer=WebAudioTransport._makePink(a,3); this._noiseSrc.loop=true;
+    this._analyser=a.createAnalyser(); this._analyser.fftSize=2048; this._analyser.smoothingTimeConstant=0.82;
+    this._freqData=new Uint8Array(this._analyser.frequencyBinCount);
+    this._peaking=a.createBiquadFilter(); this._peaking.type='peaking';
+    this._peaking.frequency.value=1000; this._peaking.Q.value=1; this._peaking.gain.value=0;
+    this._hp=a.createBiquadFilter(); this._hp.type='highpass'; this._hp.frequency.value=FMIN_TGT; this._hp.Q.value=0.707;
+    this._master=a.createGain(); this._master.gain.value=0;
+    this._outGain=a.createGain(); this._outGain.gain.value=muted?0:1; this._outGain.connect(a.destination);
+    sfxBus=a.createGain(); sfxBus.gain.value=1; sfxBus.connect(this._outGain);
+    sfxCtx=a;
+    this._noiseSrc.connect(this._hp);
+    this._hp.connect(this._analyser);
+    this._hp.connect(this._peaking); this._peaking.connect(this._master); this._master.connect(this._outGain);
+    this._noiseSrc.start();
+  },
+  _makePink: function(ctx, secs){
+    var len=ctx.sampleRate*secs, buf=ctx.createBuffer(1,len,ctx.sampleRate), o=buf.getChannelData(0);
+    var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for(var i=0;i<len;i++){
+      var w=Math.random()*2-1;
+      b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.96900*b2+w*0.1538520;
+      b3=0.86650*b3+w*0.3104856; b4=0.55000*b4+w*0.5329522; b5=-0.7616*b5-w*0.0168980;
+      o[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11; b6=w*0.115926;
+    }
+    return buf;
+  },
+  resumeAudio: function(){ if(this._actx && this._actx.state==='suspended') this._actx.resume(); },
+  setBoost: function(freq,q,gain){
+    if(!this._actx) return;
+    var t=this._actx.currentTime;
+    this._peaking.frequency.setTargetAtTime(freq,t,0.02);
+    this._peaking.Q.setTargetAtTime(q,t,0.02);
+  },
+  setBoostActive: function(on){
+    bypassed=!on;
+    if(!this._actx) return;
+    var g=on? levelGain(S.level) : 0;
+    this._peaking.gain.cancelScheduledValues(this._actx.currentTime);
+    this._peaking.gain.setTargetAtTime(g,this._actx.currentTime,0.02);
+  },
+  setSource: function(kind){ /* browser build is pink-only; no-op */ },
+  setPinkTrim: function(db){ /* browser build has no user-facing trim */ },
+  setInputTrim: function(db){ /* browser build has no insert path */ },
+  setAutoGain: function(on){ /* browser build has no insert path */ },
+  setBedGain: function(target){
+    if(!this._actx) return;
+    var t=this._actx.currentTime;
+    this._master.gain.cancelScheduledValues(t);
+    this._master.gain.setTargetAtTime(target,t,0.02);
+  },
+  setMute: function(on){
+    muted=on;
+    if(!this._outGain) return;
+    this._outGain.gain.cancelScheduledValues(this._actx.currentTime);
+    this._outGain.gain.setTargetAtTime(on?0:1,this._actx.currentTime,0.02);
+  },
+  duck: function(dur){
+    if(!this._actx || !running) return;
+    var t=this._actx.currentTime, bed=0.5;
+    this._master.gain.cancelScheduledValues(t);
+    this._master.gain.setValueAtTime(this._master.gain.value,t);
+    this._master.gain.linearRampToValueAtTime(bed*0.2,t+0.03);
+    this._master.gain.setTargetAtTime(bed,t+dur,0.06);
+  },
+  getSpectrumData: function(){
+    if(!this._analyser) return null;
+    this._analyser.getByteFrequencyData(this._freqData);
+    return { data:this._freqData, normalize:function(i){ return this.data[i]/255; },
+             nyquist:this._actx.sampleRate/2, bins:this._freqData.length };
+  },
+  saveProfile: function(json){ /* browser build has no persistence in v1 */ },
+  loadProfile: function(){ return null; }
+};
+
+// ---------- PluginBridgeTransport (plugin build — C++ DSP via JUCE bridge) ----------
+var PluginBridgeTransport = {
+  _spectrumCache: null,  // latest fhSpectrum frame from the editor's 30 Hz timer
+  _sampleRate: 44100,
+  buildAudio: function(){
+    // SFX-only AudioContext — no carrier graph (the C++ DSP owns the carrier).
+    // Just an sfxBus → outGain → destination so arcade SFX play from the WebView.
+    var a = new (window.AudioContext||window.webkitAudioContext)();
+    sfxCtx=a;
+    var out=a.createGain(); out.gain.value=1; out.connect(a.destination);
+    sfxBus=a.createGain(); sfxBus.gain.value=1; sfxBus.connect(out);
+    // Read sampleRate from the C++ side if available
+    var init = window.__JUCE__.initialisationData;
+    if(init && init.sampleRate) this._sampleRate=init.sampleRate;
+  },
+  resumeAudio: function(){ if(sfxCtx && sfxCtx.state==='suspended') sfxCtx.resume(); },
+  setBoost: function(freq,q,gain){
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setBoost',targetHz:freq,q:q,gainDb:gain});
+  },
+  setBoostActive: function(on){
+    bypassed=!on;
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setBoostActive',active:on});
+  },
+  setSource: function(kind){
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setSource',kind:kind});
+  },
+  setPinkTrim: function(db){
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setPinkTrim',db:db});
+  },
+  setInputTrim: function(db){
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setInputTrim',db:db});
+  },
+  setAutoGain: function(on){
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setAutoGain',on:on});
+  },
+  setBedGain: function(target){ /* C++ controls carrier gain; no-op from JS */ },
+  setMute: function(on){
+    muted=on;
+    // Mute the SFX context output (the carrier is C++-controlled)
+    if(sfxBus && sfxCtx){
+      sfxBus.gain.cancelScheduledValues(sfxCtx.currentTime);
+      sfxBus.gain.setTargetAtTime(on?0:1,sfxCtx.currentTime,0.02);
+    }
+  },
+  duck: function(dur){
+    if(!running) return;
+    // Tell C++ to duck the carrier output (SFX ducking, decision 5)
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'duck',durMs:dur*1000});
+  },
+  getSpectrumData: function(){
+    if(!this._spectrumCache) return null;
+    var db=this._spectrumCache.db;
+    var minDb=-100, maxDb=-30;
+    return { data:db, normalize:function(i){ return Math.max(0,Math.min(1,(this.data[i]-minDb)/(maxDb-minDb))); },
+             nyquist:this._sampleRate/2, bins:db.length };
+  },
+  saveProfile: function(json){
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'saveProfile',json:json});
+  },
+  loadProfile: function(){
+    var init = window.__JUCE__.initialisationData;
+    if(init && init.profile){
+      try{ return JSON.parse(init.profile); }catch(e){ return null; }
+    }
+    return null;
+  }
+};
+
+// ---------- select transport at boot ----------
+if(isPlugin()){
+  transport = PluginBridgeTransport;
+  // Wire the fhSpectrum listener so the scope has data
+  window.__JUCE__.backend.addEventListener('fhSpectrum', function(e){
+    if(e && e.db) {
+      if(!PluginBridgeTransport._spectrumCache || !PluginBridgeTransport._spectrumCache.db) {
+        PluginBridgeTransport._spectrumCache = e;
+      } else {
+        const smooth = 0.82; // match WebAudio smoothingTimeConstant
+        for(let i=0; i<e.db.length; i++) {
+          PluginBridgeTransport._spectrumCache.db[i] = smooth * PluginBridgeTransport._spectrumCache.db[i] + (1.0 - smooth) * e.db[i];
+        }
+      }
+    }
+    if(e && e.sampleRate) PluginBridgeTransport._sampleRate = e.sampleRate;
+  });
+  // Load saved profile from C++ initialisationData
+  var saved = transport.loadProfile();
+  if(saved){
+    if(saved.level) S.level=Math.max(1,Math.min(MAX_LEVEL,saved.level));
+    if(saved.xpIntoLevel!=null) S.xp=Math.max(0,saved.xpIntoLevel);
+    if(saved.lifetime && saved.lifetime.totalXpEarned!=null) S.score=0; // run score resets
+  }
+} else {
+  transport = WebAudioTransport;
 }
 
 // ---------- frequency <-> x mapping ----------
@@ -609,14 +829,14 @@ function draw(){
   ctx2.strokeStyle='rgba(123,92,255,.3)'; ctx2.beginPath(); ctx2.moveTo(PAD.l,base); ctx2.lineTo(cv.width-PAD.r,base); ctx2.stroke();
 
   // live carrier trace (pre-filter, glowing cyan) — playfield, no boost leak
-  if(analyser){
-    analyser.getByteFrequencyData(freqData);
-    const nyq=actx.sampleRate/2, bins=freqData.length;
+  var spec = transport.getSpectrumData();
+  if(spec){
+    var nyq=spec.nyquist, bins=spec.bins;
     ctx2.beginPath();
     let started=false;
     for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
       const f=xToFreq(x); const bin=Math.round(f/nyq*bins);
-      const v=freqData[Math.min(bins-1,Math.max(0,bin))]/255;
+      const v=spec.normalize(Math.min(bins-1,Math.max(0,bin)));
       const y=base-(v*(base-PAD.t))*0.92;
       if(!started){ctx2.moveTo(x,y);started=true;} else ctx2.lineTo(x,y);
     }
@@ -667,12 +887,27 @@ const hudLevel=$('hudLevel'),hudGain=$('hudGain'),hudQ=$('hudQ'),hudScore=$('hud
 // the INSERT COIN / GAME OVER prompt that sits over the scope — click it (the spectrum) to play
 function showStartOverlay(mode){
   const over = mode==='gameover';
+  if(isPlugin()){
+    if(over) {
+      $('attractScreen').querySelector('.kicker').textContent = 'GAME OVER';
+      $('attractScreen').querySelector('.kicker').style.color = 'var(--magenta)';
+    } else {
+      $('attractScreen').querySelector('.kicker').textContent = 'ARCADE EQ TRAINER';
+      $('attractScreen').querySelector('.kicker').style.color = '';
+    }
+    $('attractScreen').classList.remove('hidden');
+    S.screen = 'attract';
+    return;
+  }
   startOverlay.classList.toggle('gameover',over);
   soHead.textContent = over ? 'GAME OVER' : '▶ INSERT COIN';
   soSub.textContent  = over ? '▶ INSERT COIN · CLICK TO PLAY AGAIN' : 'CLICK THE SCOPE TO START';
   startOverlay.hidden=false;
 }
-function hideStartOverlay(){ startOverlay.hidden=true; }
+function hideStartOverlay(){ 
+  startOverlay.hidden=true; 
+  if(isPlugin()) $('attractScreen').classList.add('hidden');
+}
 
 function syncHud(){
   hudLevel.textContent=S.level;
@@ -713,7 +948,8 @@ function newRound(){
     if(!S.prevTarget || Math.abs(Math.log2(f/S.prevTarget))>=1/3) break;
   }
   S.target=f; S.prevTarget=f; S.guess=null; S.phase='playing';
-  peaking.frequency.setTargetAtTime(f, actx.currentTime, 0.02);
+  // HIDE snapshot: send all three params together so the C++ applies them atomically
+  transport.setBoost(f, levelQ(S.level), levelGain(S.level));
   banner.classList.remove('show');
   renderControls('playing');
   if(S.firstRound){
@@ -721,14 +957,14 @@ function newRound(){
     // beat later so the BYPASS (?) A/B button explains itself. (The scope shows the
     // carrier either way — the boost is HEARD, never drawn; this is an audible reveal.)
     S.firstRound=false;
-    setBypass(true); updateBypassBtn();
+    transport.setBoostActive(false); updateBypassBtn();
     introTimer=setTimeout(()=>{
       introTimer=null;
       if(S.phase!=='playing') return;
-      setBypass(false); updateBypassBtn(); pulseBypass();
+      transport.setBoostActive(true); updateBypassBtn(); pulseBypass();
     }, 1900);
   } else {
-    setBypass(false); updateBypassBtn();
+    transport.setBoostActive(true); updateBypassBtn();
   }
 }
 
@@ -807,16 +1043,19 @@ function commitGuess(f){
 function gameOver(){
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
   S.phase='gameover';
-  running=false; applyBed();   // kill the pink-noise bed on game over (SFX bus is separate, so the buzzer still plays)
-  banner.classList.remove('show');  // the GAME OVER headline now lives in the scope's start overlay
+  running=false; transport.setBedGain(0.0001);   // kill the bed on game over (SFX bus is separate)
+  banner.classList.remove('show');
   sfxGameOver();
   scopeWrap.classList.add('shake'); setTimeout(()=>scopeWrap.classList.remove('shake'),340);
   scopeWrap.style.boxShadow='inset 0 0 90px rgba(255,46,136,.5)';
   // reset the RUN (volatile), keep the CLIMB (level + XP persist)
   S.health=HEALTH_MAX; S.streak=0; S.score=0;
+  // save profile on game over (a save-point)
+  transport.saveProfile(JSON.stringify({schemaVersion:1,level:S.level,xpIntoLevel:S.xp,
+    lifetime:{totalXpEarned:0,roundsPlayed:0,bestStreak:0,tierCounts:{perfect:0,good:0,close:0,miss:0}}}));
   syncHud();
-  scopeTransport.innerHTML=''; scopeMute.innerHTML='';   // hide the transport until the next coin
-  showStartOverlay('gameover');     // click the scope to play again
+  scopeTransport.innerHTML=''; scopeMute.innerHTML='';
+  showStartOverlay('gameover');
 }
 
 // INSERT COIN — fired by clicking the scope overlay (first start OR restart after a game over)
@@ -824,10 +1063,10 @@ function startGame(){
   hideStartOverlay();
   banner.classList.remove('show');
   scopeWrap.style.boxShadow='inset 0 0 60px rgba(123,92,255,.12)';
-  if(!S.started){ buildAudio(); S.started=true; }   // build the audio graph on first coin
-  if(actx.state==='suspended') actx.resume();        // browsers gate audio on a user gesture
-  running=true; applyBed();   // ramp the pink-noise bed up
-  sfxStart();                    // pronounced coin-insert / power-up
+  if(!S.started){ transport.buildAudio(); S.started=true; }
+  transport.resumeAudio();
+  running=true; transport.setBedGain(0.5);   // ramp the bed up
+  sfxStart();
   newRound();
 }
 
@@ -839,8 +1078,8 @@ function renderControls(phase){
   // (they empty — and hide — on idle / game-over). The A/B BYPASS switch is the hero, centred
   // on the bottom of the scope (.scope-transport); MUTE is the speaker icon top-right
   // (.scope-mute). (No NEXT ROUND button — the SCORE beat auto-advances; click to skip.)
-  bypassBtn=mk(scopeTransport,'bypass hero',()=>{ setBypass(!bypassed); updateBypassBtn(); });
-  muteBtn  =mk(scopeMute,     'mute icon',  ()=>{ setMute(!muted);     updateMuteBtn();   });
+  bypassBtn=mk(scopeTransport,'bypass hero',()=>{ transport.setBoostActive(bypassed); updateBypassBtn(); });
+  muteBtn  =mk(scopeMute,     'mute icon',  ()=>{ transport.setMute(!muted);     updateMuteBtn();   });
   updateBypassBtn(); updateMuteBtn();
 }
 
@@ -891,6 +1130,79 @@ cv.addEventListener('touchend',e=>{
 // ---------- start ----------
 // click the scope's INSERT COIN overlay (the spectrum itself) to play — first start or restart
 startOverlay.addEventListener('click',startGame);
+
+// ===== PHASE E: PLUGIN CHROME LOGIC =====
+if (isPlugin()) {
+  const attractScreen = $('attractScreen');
+  const settingsDrawer = $('settingsDrawer');
+  const asSource = $('asSource');
+  const dsSource = $('dsSource');
+  const dsInputTrim = $('dsInputTrim');
+  const dsInputTrimVal = $('dsInputTrimVal');
+  const dsInputMeter = $('dsInputMeter');
+  const dsNoiseTrim = $('dsNoiseTrim');
+  const dsNoiseTrimVal = $('dsNoiseTrimVal');
+  const dsAutoGain = $('dsAutoGain');
+  
+  // Fix the meter green zone CSS via JS for accuracy (-30 to -19 dBFS on a -60 to +6 scale)
+  const meterZone = document.querySelector('.meter-green-zone');
+  if(meterZone){
+    meterZone.style.left = (( -30 - -60 ) / 66 * 100) + '%';
+    meterZone.style.right = (100 - (( -19 - -60 ) / 66 * 100)) + '%';
+  }
+
+  S.screen = 'attract';
+  
+  // Drawer open/close
+  $('gearBtn').addEventListener('click', () => { settingsDrawer.classList.add('open'); });
+  $('drawerCloseBtn').addEventListener('click', () => { settingsDrawer.classList.remove('open'); });
+  
+  // Attract Screen CAREER button starts the game
+  $('btnCareer').addEventListener('click', () => {
+    S.screen = 'inround';
+    startGame();
+  });
+  
+  // Sync sources
+  asSource.addEventListener('change', e => { dsSource.value=e.target.value; transport.setSource(e.target.value); });
+  dsSource.addEventListener('change', e => { asSource.value=e.target.value; transport.setSource(e.target.value); });
+  
+  dsInputTrim.addEventListener('input', e => { 
+    dsInputTrimVal.textContent = parseFloat(e.target.value).toFixed(1);
+    transport.setInputTrim(parseFloat(e.target.value)); 
+  });
+  
+  dsNoiseTrim.addEventListener('input', e => { 
+    dsNoiseTrimVal.textContent = parseFloat(e.target.value).toFixed(1);
+    transport.setPinkTrim(parseFloat(e.target.value)); 
+  });
+
+  dsAutoGain.addEventListener('change', e => {
+    transport.setAutoGain(e.target.checked);
+  });
+  
+  // Listen for C++ updates
+  window.addEventListener('fhParams', e => {
+    if(e.detail.source !== undefined) { asSource.value=e.detail.source; dsSource.value=e.detail.source; }
+    if(e.detail.inputTrim !== undefined) { dsInputTrim.value=e.detail.inputTrim; dsInputTrimVal.textContent=parseFloat(e.detail.inputTrim).toFixed(1); }
+    if(e.detail.noiseTrim !== undefined) { dsNoiseTrim.value=e.detail.noiseTrim; dsNoiseTrimVal.textContent=parseFloat(e.detail.noiseTrim).toFixed(1); }
+    if(e.detail.autoGain !== undefined) { dsAutoGain.checked=e.detail.autoGain; }
+  });
+  
+  window.addEventListener('fhSpectrum', e => {
+    if(e.detail.peakDb !== undefined) {
+      let p = Math.max(-60, Math.min(6, e.detail.peakDb));
+      let pct = ((p - -60) / 66) * 100;
+      dsInputMeter.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      if(p > -19 && p < -6) dsInputMeter.style.background = '#ffb627';
+      else if (p >= -6) dsInputMeter.style.background = '#ff2e88';
+      else dsInputMeter.style.background = 'var(--cyan)';
+    }
+  });
+
+  hideStartOverlay(); // hide the canvas overlay
+  showStartOverlay('boot'); // show the attract screen
+}
 
 syncHud();
 </script>

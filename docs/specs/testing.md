@@ -125,7 +125,8 @@ Mechanisms (defined — both, they catch different failures):
 
 - **Format validators (defined)** — **pluginval at strictness level 10** as a CI gate on
   every commit that touches the plugin, plus `auval` (macOS runner) for AU and the
-  Steinberg VST3 validator. Tier-1 formats ([app → plugin formats](app.md#plugin-formats))
+  Steinberg VST3 validator. **AAX** additionally requires a Pro Tools smoke test and AAX
+  signing/distribution check before release. Tier-1 formats ([app → plugin formats](app.md#plugin-formats))
   gate the build; tier-2 validator failures file issues but don't block.
 - **Host matrix smoke test (defined)** — the tested-DAW list lives in
   [app → platform-specific details](app.md#platform-specific-details); per release, each

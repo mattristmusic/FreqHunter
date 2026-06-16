@@ -32,7 +32,7 @@ playable game itself** — the page *is* the game.
   - **Email-to-compete** — a lightweight **email signup unlocks [leaderboard](server-database.md)
     entry** for the free web player (anonymous play stays open; email to rank). This is also the
     launch/marketing list — one consent, one [privacy surface](server-database.md#privacy--legal).
-  - **Buy the plugin** — the conversion CTA: the paid VST3/AU/AUv3/CLAP plugin (DAW insert +
+  - **Buy the plugin** — the conversion CTA: the paid VST3/AU/AAX/AUv3/CLAP plugin (DAW insert +
     modes + cosmetics). Sold to players the free browser game has already converted.
   - The earlier **pre-release** phase (mailing-list signup alone, "get it on launch") has been
     retired now that the free build is embedded — the page ships on the launch layout above.

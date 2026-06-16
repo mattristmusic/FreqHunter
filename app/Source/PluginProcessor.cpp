@@ -11,8 +11,11 @@ GamifiedEQAudioProcessor::GamifiedEQAudioProcessor()
   #endif
                         .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
 #endif
-                       )
+                       ),
+#else
+     :
 #endif
+      apvts (*this, nullptr, "Parameters", createParameterLayout())
 {
 }
 
@@ -83,16 +86,53 @@ void GamifiedEQAudioProcessor::changeProgramName (int index, const juce::String&
     juce::ignoreUnused (index, newName);
 }
 
+juce::AudioProcessorValueTreeState::ParameterLayout GamifiedEQAudioProcessor::createParameterLayout()
+{
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
+
+    // The host bypass toggle. Handled manually in processBlock.
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID ("bypass", 1), "Bypass", false));
+
+    // True = Pink Noise, False = Host Insert.
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID ("sourceSelect", 1), "Source: Pink Noise", false));
+
+    // Pre-analysis trim for the host insert (db). Doesn't affect pink noise.
+    params.push_back (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID ("inputTrim", 1), "Input Trim",
+        juce::NormalisableRange<float> (-36.0f, 12.0f, 0.1f), 0.0f, " dB"));
+
+    // Trim for the built-in pink noise generator. Default matches decision 7.
+    params.push_back (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID ("noiseTrim", 1), "Pink Noise Trim",
+        juce::NormalisableRange<float> (-36.0f, 0.0f, 0.1f), -19.0f, " dB"));
+
+    // Auto-gain active state (persisted UI toggle).
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID ("autoGainEnabled", 1), "Auto Gain", true));
+
+    return { params.begin(), params.end() };
+}
+
+juce::AudioProcessorParameter* GamifiedEQAudioProcessor::getBypassParameter() const
+{
+    return apvts.getParameter ("bypass");
+}
+
 void GamifiedEQAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    // Known gap: progression is global profile state (docs/specs/app.md), not
-    // per-instance plugin state. Still unimplemented in the prototype.
-    juce::ignoreUnused (destData);
+    auto state = apvts.copyState();
+    std::unique_ptr<juce::XmlElement> xml (state.createXml());
+    copyXmlToBinary (*xml, destData);
 }
 
 void GamifiedEQAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    juce::ignoreUnused (data, sizeInBytes);
+    std::unique_ptr<juce::XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
+    if (xmlState != nullptr)
+        if (xmlState->hasTagName (apvts.state.getType()))
+            apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
 }
 
 void GamifiedEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
@@ -138,6 +178,28 @@ void GamifiedEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
     wetMixSmoothed.setCurrentAndTargetValue (targetBoostActive.load() ? 1.0f : 0.0f);
     sourceMixSmoothed.setCurrentAndTargetValue (targetPinkActive.load() ? 1.0f : 0.0f);
 
+    // Carrier-output duck smoother (SFX ducking, decision 5). Fast attack
+    // (~30 ms) so the duck drops promptly; moderate release (~60 ms) to
+    // recover smoothly after the SFX.
+    duckGainSmoothed.reset (sampleRate, 0.04);
+    duckGainSmoothed.setCurrentAndTargetValue (duckGainTarget.load());
+
+    // Pink-only highpass (decision 6 footnote): fixed 60 Hz 2nd-order biquad.
+    // Coefficients computed once here (corner is constant, no per-round rebuild).
+    // NEVER applied to the host insert — only the pink generator output.
+    pinkHighpass.prepare (spec);
+    pinkHighpass.reset();
+    *pinkHighpass.state = *juce::dsp::IIR::Coefficients<float>::makeHighPass (
+        sampleRate, 60.0f, 0.707f);
+
+    inputTrimGain.prepare (spec);
+    inputTrimGain.setRampDurationSeconds (0.02);
+
+    inputPeakFollower.prepare (spec);
+    inputPeakFollower.setLevelCalculationType (juce::dsp::BallisticsFilterLevelCalculationType::peak);
+    inputPeakFollower.setAttackTime (10.0f);
+    inputPeakFollower.setReleaseTime (100.0f);
+
     applyCurrentCoefficients();
 }
 
@@ -178,6 +240,12 @@ void GamifiedEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, numSamples);
 
+    // RT-safe APVTS sync: read host parameters into internal state
+    targetBoostActive.store (*apvts.getRawParameterValue ("bypass") == 0.0f);
+    targetPinkActive.store (*apvts.getRawParameterValue ("sourceSelect") != 0.0f);
+    inputTrimGain.setGainDecibels (*apvts.getRawParameterValue ("inputTrim"));
+    pinkTrimGain.store (juce::Decibels::decibelsToGain (apvts.getRawParameterValue ("noiseTrim")->load()));
+
     // Pick up a pending parameter set at the block boundary (lock-free hand-off
     // from the message thread) and ramp toward it.
     if (paramsDirty.exchange (false, std::memory_order_acquire))
@@ -199,6 +267,21 @@ void GamifiedEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
 
     const int numChannels = juce::jmin (buffer.getNumChannels(), dryBuffer.getNumChannels());
 
+    // Apply input trim to the host insert BEFORE peak metering and analysis
+    {
+        juce::dsp::AudioBlock<float> block (buffer);
+        auto ctx = juce::dsp::ProcessContextReplacing<float> (block);
+        inputTrimGain.process (ctx);
+    }
+
+    // Input peak meter (measures host insert only). Max absolute sample per block
+    // passed through the ballistics filter.
+    float maxAbs = 0.0f;
+    for (int ch = 0; ch < numChannels; ++ch)
+        maxAbs = juce::jmax (maxAbs, buffer.getMagnitude (ch, 0, numSamples));
+    
+    inputPeakDb.store (juce::Decibels::gainToDecibels (inputPeakFollower.processSample (0, maxAbs), -100.0f));
+
     // Source select (dsp.md -> audio source, LOCKED): replace the host carrier
     // with pink noise by an equal-power crossfade. The generator runs every block
     // (cheap, and stays warm so a switch never restarts/clicks); when fully on the
@@ -214,6 +297,14 @@ void GamifiedEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
             float* dst = pinkBuffer.getWritePointer (ch);
             for (int i = 0; i < numSamples; ++i)
                 dst[i] = nextPinkSample (state) * trim;
+        }
+
+        // Apply the pink-only highpass to the pink buffer (decision 6 footnote:
+        // tame sub-bass rumble on the generated pink bed; NEVER the host insert).
+        {
+            juce::dsp::AudioBlock<float> pinkBlock (pinkBuffer);
+            auto pinkCtx = juce::dsp::ProcessContextReplacing<float> (pinkBlock);
+            pinkHighpass.process (pinkCtx);
         }
 
         if (sourceMixSmoothed.isSmoothing())
@@ -281,9 +372,31 @@ void GamifiedEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
         }
     }
 
-    // Feed the spectrum analyzer with the final (post-filter) mono mix. RT-safe:
-    // writes into the preallocated ring and publishes the index; no FFT here.
-    pushAnalysis (buffer, numChannels, numSamples);
+    // Feed the spectrum analyzer with the pre-peaking carrier (no boost visible
+    // on the scope — the core "heard but never seen" rule). RT-safe: writes into
+    // the preallocated ring and publishes the index; no FFT here.
+    pushAnalysis (dryBuffer, numChannels, numSamples);
+
+    // Carrier-output duck (SFX ducking, decision 5). Applied AFTER the
+    // analysis capture so the scope trace doesn't dip during SFX. The duck
+    // is a brief gain dip triggered by fhControl:{cmd:"duck"} — the active
+    // carrier (pink or insert) ducks during gameplay.
+    duckGainSmoothed.setTargetValue (duckGainTarget.load());
+    if (duckGainSmoothed.isSmoothing())
+    {
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float g = duckGainSmoothed.getNextValue();
+            for (int ch = 0; ch < numChannels; ++ch)
+                buffer.getWritePointer (ch)[i] *= g;
+        }
+    }
+    else
+    {
+        const float g = duckGainSmoothed.getCurrentValue();
+        if (g < 1.0f)
+            buffer.applyGain (0, numSamples, g);
+    }
 }
 
 void GamifiedEQAudioProcessor::pushAnalysis (const juce::AudioBuffer<float>& buffer,
@@ -357,6 +470,11 @@ void GamifiedEQAudioProcessor::setPinkNoiseActive (bool shouldBeActive)
 void GamifiedEQAudioProcessor::setPinkNoiseTrimDb (float trimDb)
 {
     pinkTrimGain.store (juce::Decibels::decibelsToGain (trimDb));
+}
+
+void GamifiedEQAudioProcessor::setDuckGain (float linearGain)
+{
+    duckGainTarget.store (juce::jlimit (0.0f, 1.0f, linearGain));
 }
 
 float GamifiedEQAudioProcessor::nextPinkSample (PinkChannel& c)

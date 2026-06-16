@@ -7,10 +7,15 @@
 
 import {
   Account,
+  AccountProgress,
   ALL_TIME,
   BoardEntry,
   ConflictError,
+  MagicLink,
+  maxProfile,
   NewRun,
+  PROFILE_FLOOR,
+  ProfileSnapshot,
   Repository,
   RunRecord,
   Window,
@@ -29,14 +34,33 @@ interface Peak {
   achievedAt: Date;
 }
 
+interface MagicLinkRow extends MagicLink {
+  tokenHash: string;
+}
+
 export class MemoryRepository implements Repository {
   private accounts: Account[] = [];
   private runs: RunRecord[] = [];
   private dailySeeds = new Map<string, string>();
+  private magicLinks = new Map<string, MagicLinkRow>();
+  private progress = new Map<string, AccountProgress>();
+  private runTokens = new Set<string>();
   private nextAccountId = 1;
   private nextRunId = 1;
 
   async createAccount(username: string, email: string, passwordHash: string): Promise<Account> {
+    return this.insertAccount(username, email, passwordHash);
+  }
+
+  async createAccountPasswordless(username: string, email: string): Promise<Account> {
+    return this.insertAccount(username, email, null);
+  }
+
+  private async insertAccount(
+    username: string,
+    email: string,
+    passwordHash: string | null
+  ): Promise<Account> {
     if (await this.usernameTaken(username)) throw new ConflictError('username');
     if (await this.emailTaken(email)) throw new ConflictError('email');
     const account: Account = {
@@ -48,6 +72,48 @@ export class MemoryRepository implements Repository {
     };
     this.accounts.push(account);
     return account;
+  }
+
+  async createMagicLink(
+    tokenHash: string,
+    email: string,
+    username: string,
+    returnTo: string | null,
+    expiresAt: Date
+  ): Promise<void> {
+    this.magicLinks.set(tokenHash, { tokenHash, email, username, returnTo, expiresAt, usedAt: null });
+  }
+
+  async consumeMagicLink(tokenHash: string, now: Date): Promise<MagicLink | null> {
+    const row = this.magicLinks.get(tokenHash);
+    if (row == null || row.usedAt != null || now >= row.expiresAt) return null;
+    row.usedAt = now;
+    return row;
+  }
+
+  async getProgress(accountId: string): Promise<AccountProgress> {
+    return (
+      this.progress.get(accountId) ?? { verified: { ...PROFILE_FLOOR }, display: { ...PROFILE_FLOOR } }
+    );
+  }
+
+  async upsertProgress(
+    accountId: string,
+    update: { verified?: ProfileSnapshot; display?: ProfileSnapshot }
+  ): Promise<AccountProgress> {
+    const current = await this.getProgress(accountId);
+    const merged: AccountProgress = {
+      verified: update.verified ? maxProfile(current.verified, update.verified) : current.verified,
+      display: update.display ? maxProfile(current.display, update.display) : current.display,
+    };
+    this.progress.set(accountId, merged);
+    return merged;
+  }
+
+  async consumeRunToken(jti: string): Promise<boolean> {
+    if (this.runTokens.has(jti)) return false;
+    this.runTokens.add(jti);
+    return true;
   }
 
   async findAccountByEmail(email: string): Promise<Account | null> {
