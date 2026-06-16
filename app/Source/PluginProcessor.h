@@ -73,6 +73,7 @@ public:
     // SFX-triggered; outside an active round the carrier passes unducked.
     void setDuckGain (float linearGain);
     void setMasterMute (bool shouldMute) { masterMute.store (shouldMute); }
+    bool isMasterMuted() const noexcept { return masterMute.load(); }
 
     // Spectrum analyzer feed (visualization parity with the web build's
     // AnalyserNode). The audio thread writes the pre-peaking carrier into a

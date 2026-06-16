@@ -65,6 +65,8 @@ private:
     float lastNoiseTrim = -1000.0f;
     bool  lastSourcePink = false;
     bool  lastAutoGain = false;
+    bool  lastBoostActive = true;
+    bool  lastMuted = false;
 
     std::unique_ptr<juce::WebBrowserComponent> webView;
 

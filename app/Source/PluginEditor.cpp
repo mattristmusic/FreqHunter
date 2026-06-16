@@ -36,12 +36,14 @@ GamifiedEQAudioProcessorEditor::GamifiedEQAudioProcessorEditor (GamifiedEQAudioP
             .withInitialisationData ("fftSize",    kFftSize)
             .withInitialisationData ("profile",    profileStore.loadProfileJson())
             .withInitialisationData ("params", [this]() {
-                auto* p = new juce::DynamicObject();
-                p->setProperty ("inputTrim", processorRef.apvts.getRawParameterValue("inputTrim")->load());
-                p->setProperty ("noiseTrim", processorRef.apvts.getRawParameterValue("noiseTrim")->load());
-                p->setProperty ("sourceSelect", processorRef.apvts.getRawParameterValue("sourceSelect")->load() != 0.0f ? "pink" : "insert");
-                p->setProperty ("autoGain", processorRef.apvts.getRawParameterValue("autoGainEnabled")->load() != 0.0f);
-                return juce::var(p);
+                auto* paramsObj = new juce::DynamicObject();
+                paramsObj->setProperty ("inputTrim", processorRef.apvts.getRawParameterValue("inputTrim")->load());
+                paramsObj->setProperty ("noiseTrim", processorRef.apvts.getRawParameterValue("noiseTrim")->load());
+                paramsObj->setProperty ("sourceSelect", processorRef.apvts.getRawParameterValue("sourceSelect")->load() != 0.0f ? "pink" : "insert");
+                paramsObj->setProperty ("autoGain", processorRef.apvts.getRawParameterValue("autoGainEnabled")->load() != 0.0f);
+                paramsObj->setProperty ("boostActive", processorRef.apvts.getRawParameterValue("bypass")->load() == 0.0f);
+                paramsObj->setProperty ("mute", processorRef.isMasterMuted());
+                return juce::var (paramsObj);
             }())
             // JS -> C++ control (one channel, dispatched by cmd in handleControlEvent).
             .withEventListener (kControlEvent,
@@ -89,7 +91,6 @@ void GamifiedEQAudioProcessorEditor::timerCallback()
     std::memcpy (fftWork.data(), fftTime.data(), sizeof (float) * (size_t) kFftSize);
     fft.performFrequencyOnlyForwardTransform (fftWork.data());   // |X[k]| in [0 .. N/2]
 
-    const double sr        = processorRef.getCurrentSampleRate();
     const int    halfBins  = kFftSize / 2;
     const float  magScale  = 2.0f / (float) kFftSize;            // ~ full-scale normalisation
 
@@ -114,19 +115,28 @@ void GamifiedEQAudioProcessorEditor::timerCallback()
     const float noiseTrim = processorRef.apvts.getRawParameterValue ("noiseTrim")->load();
     const bool  sourcePink = processorRef.apvts.getRawParameterValue ("sourceSelect")->load() != 0.0f;
     const bool  autoGain = processorRef.apvts.getRawParameterValue ("autoGainEnabled")->load() != 0.0f;
+    const bool  boostActive = processorRef.apvts.getRawParameterValue ("bypass")->load() == 0.0f;
+    const bool  muted = processorRef.isMasterMuted();
 
-    if (inputTrim != lastInputTrim || noiseTrim != lastNoiseTrim || sourcePink != lastSourcePink || autoGain != lastAutoGain)
+    const bool inputTrimChanged = std::abs (inputTrim - lastInputTrim) > 1e-4f;
+    const bool noiseTrimChanged = std::abs (noiseTrim - lastNoiseTrim) > 1e-4f;
+
+    if (inputTrimChanged || noiseTrimChanged || sourcePink != lastSourcePink || autoGain != lastAutoGain || boostActive != lastBoostActive || muted != lastMuted)
     {
         lastInputTrim = inputTrim;
         lastNoiseTrim = noiseTrim;
         lastSourcePink = sourcePink;
         lastAutoGain = autoGain;
+        lastBoostActive = boostActive;
+        lastMuted = muted;
 
         auto* p = new juce::DynamicObject();
         p->setProperty ("inputTrim", inputTrim);
         p->setProperty ("noiseTrim", noiseTrim);
         p->setProperty ("sourceSelect", sourcePink ? "pink" : "insert");
         p->setProperty ("autoGain", autoGain);
+        p->setProperty ("boostActive", boostActive);
+        p->setProperty ("mute", muted);
         webView->emitEventIfBrowserIsVisible ("fhParams", juce::var (p));
     }
 }

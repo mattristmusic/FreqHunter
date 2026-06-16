@@ -1368,24 +1368,40 @@ if (isPlugin()) {
     transport.setAutoGain(e.target.checked);
   });
   
+  // Initialize parameters from C++ initialisationData if available
+  const init = window.__JUCE__.initialisationData;
+  if (init && init.params) {
+    const p = init.params;
+    if (p.sourceSelect !== undefined) { asSource.value = p.sourceSelect; dsSource.value = p.sourceSelect; }
+    if (p.inputTrim !== undefined) { dsInputTrim.value = p.inputTrim; dsInputTrimVal.textContent = parseFloat(p.inputTrim).toFixed(1); }
+    if (p.noiseTrim !== undefined) { dsNoiseTrim.value = p.noiseTrim; dsNoiseTrimVal.textContent = parseFloat(p.noiseTrim).toFixed(1); }
+    if (p.autoGain !== undefined) { dsAutoGain.checked = p.autoGain; }
+    if (p.boostActive !== undefined) { bypassed = !p.boostActive; updateBypassBtn(); }
+    if (p.mute !== undefined) { muted = p.mute; updateMuteBtn(); }
+  }
+
   // Listen for C++ updates
-  window.addEventListener('fhParams', e => {
-    if(e.detail.source !== undefined) { asSource.value=e.detail.source; dsSource.value=e.detail.source; }
-    if(e.detail.inputTrim !== undefined) { dsInputTrim.value=e.detail.inputTrim; dsInputTrimVal.textContent=parseFloat(e.detail.inputTrim).toFixed(1); }
-    if(e.detail.noiseTrim !== undefined) { dsNoiseTrim.value=e.detail.noiseTrim; dsNoiseTrimVal.textContent=parseFloat(e.detail.noiseTrim).toFixed(1); }
-    if(e.detail.autoGain !== undefined) { dsAutoGain.checked=e.detail.autoGain; }
-  });
-  
-  window.addEventListener('fhSpectrum', e => {
-    if(e.detail.peakDb !== undefined) {
-      let p = Math.max(-60, Math.min(6, e.detail.peakDb));
-      let pct = ((p - -60) / 66) * 100;
-      dsInputMeter.style.width = Math.max(0, Math.min(100, pct)) + '%';
-      if(p > -19 && p < -6) dsInputMeter.style.background = '#ffb627';
-      else if (p >= -6) dsInputMeter.style.background = '#ff2e88';
-      else dsInputMeter.style.background = 'var(--cyan)';
-    }
-  });
+  if (window.__JUCE__ && window.__JUCE__.backend) {
+    window.__JUCE__.backend.addEventListener('fhParams', e => {
+      if(e.sourceSelect !== undefined) { asSource.value=e.sourceSelect; dsSource.value=e.sourceSelect; }
+      if(e.inputTrim !== undefined) { dsInputTrim.value=e.inputTrim; dsInputTrimVal.textContent=parseFloat(e.inputTrim).toFixed(1); }
+      if(e.noiseTrim !== undefined) { dsNoiseTrim.value=e.noiseTrim; dsNoiseTrimVal.textContent=parseFloat(e.noiseTrim).toFixed(1); }
+      if(e.autoGain !== undefined) { dsAutoGain.checked=e.autoGain; }
+      if(e.boostActive !== undefined) { bypassed = !e.boostActive; updateBypassBtn(); }
+      if(e.mute !== undefined) { muted = e.mute; updateMuteBtn(); }
+    });
+    
+    window.__JUCE__.backend.addEventListener('fhSpectrum', e => {
+      if(e.peakDb !== undefined) {
+        let p = Math.max(-60, Math.min(6, e.peakDb));
+        let pct = ((p - -60) / 66) * 100;
+        dsInputMeter.style.width = Math.max(0, Math.min(100, pct)) + '%';
+        if(p > -19 && p < -6) dsInputMeter.style.background = '#ffb627';
+        else if (p >= -6) dsInputMeter.style.background = '#ff2e88';
+        else dsInputMeter.style.background = 'var(--cyan)';
+      }
+    });
+  }
 
   hideStartOverlay(); // hide the canvas overlay
   showStartOverlay('boot'); // show the attract screen
