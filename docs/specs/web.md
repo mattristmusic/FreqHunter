@@ -68,10 +68,12 @@ immediately. Order, as implemented in [`site/index.html`](../../site/index.html)
   profile rides with the [leaderboard / account work](server-database.md), post-pitch.
 - **Get the plugin (CTA)** — the conversion section, **directly under the game** (June 2026
   reorder: lead with the offer, then the community hook). **Streamlined to a minimal buy box**
-  headed simply **"Plugin"** (no kicker number, no explanatory paragraph): a **pricing card** with
-  just the one-time price, the three value pillars (**your own audio** as a DAW insert · every
-  **mode** · cosmetics), and a **stacked Buy + 14-day free-trial** button pair — nothing else in
-  the box. All the reference detail (**formats/platforms, trial terms, licence**) lives in
+  headed simply **"Plugin"** (no kicker number, no explanatory paragraph). A **product video** sits
+  to the left of the box in a two-column row (a placeholder embed until the real trailer/demo
+  exists; `youtube-nocookie` to limit tracking — note it in `privacy.html` before launch). The
+  **pricing card** itself holds just the one-time price, the three value pillars (**your own audio**
+  as a DAW insert · every **mode** · cosmetics), and a **stacked Buy + 14-day free-trial** button
+  pair — nothing else in the box. All the reference detail (**formats/platforms, trial terms, licence**) lives in
   **collapsible product-detail sections** below (native `<details>`, no JS) — *System
   Requirements*, *Authorization*, *Demo & Trial* — mirroring a real plugin storefront, each
   grounded in the [app](app.md)/[licensing](licensing.md) specs. ⚠️ Pre-launch the price is a representative placeholder shown in GBP (price **and**
