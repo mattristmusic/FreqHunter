@@ -67,20 +67,21 @@ immediately. Order, as implemented in [`site/index.html`](../../site/index.html)
   Progress is **session-only** for now (a page reload restarts the climb); a persisted free-tier
   profile rides with the [leaderboard / account work](server-database.md), post-pitch.
 - **Get the plugin (CTA)** — the conversion section, **directly under the game** (June 2026
-  reorder: lead with the offer, then the community hook). It presents the **paid plugin** as a
-  ship-ready offer: what it adds over the free browser build (**your own audio in your DAW**, the
-  **CUT** and other [modes](gameplay.md#game-modes-the-filter-type-ladder), cosmetics), then a
-  **pricing card** — one-time price, a checklist of what's unlocked, a **Buy** + **14-day free
-  trial** action pair, format/platform badges, and trust signals (3 seats, offline activation,
-  tax-included checkout) drawn from [monetization](monetization.md) + [licensing](licensing.md).
-  Below the card, **collapsible product-detail sections** (native `<details>`, no JS) — *System
-  Requirements*, *Authorization*, *Demo & Trial* — mirror a real plugin storefront, each grounded
-  in the [app](app.md)/[licensing](licensing.md) specs. ⚠️ Pre-launch the price is a representative
-  placeholder shown in GBP (pricing **and** currency are illustrative — the merchant-of-record
-  storefront localises; pricing is open, monetization Q10), the Buy/Trial buttons route to the
-  email capture below until a storefront + trial issuance exist, and there is deliberately **no
-  star-rating/review count** (it would be fabricated for an unreleased product). The visible copy
-  is intentionally ship-ready; the wiring is the placeholder.
+  reorder: lead with the offer, then the community hook). **Streamlined to a minimal buy box**
+  headed simply **"Plugin"** (no kicker number, no explanatory paragraph). A **product video** sits
+  to the left of the box in a two-column row (a placeholder embed until the real trailer/demo
+  exists; `youtube-nocookie` to limit tracking — note it in `privacy.html` before launch). The
+  **pricing card** itself holds just the one-time price, the three value pillars (**your own audio**
+  as a DAW insert · every **mode** · cosmetics), and a **stacked Buy + 14-day free-trial** button
+  pair — nothing else in the box. All the reference detail (**formats/platforms, trial terms, licence**) lives in
+  **collapsible product-detail sections** below (native `<details>`, no JS) — *System
+  Requirements*, *Authorization*, *Demo & Trial* — mirroring a real plugin storefront, each
+  grounded in the [app](app.md)/[licensing](licensing.md) specs. ⚠️ Pre-launch the price is a representative placeholder shown in GBP (price **and**
+  currency are illustrative — the merchant-of-record storefront localises; pricing is open,
+  monetization Q10), the Buy/Trial buttons route to the email capture below until a storefront +
+  trial issuance exist, and there's deliberately **no star-rating/review count** (it would be
+  fabricated for an unreleased product). The visible copy is intentionally ship-ready; the wiring
+  is the placeholder.
 - **Leaderboard** — the single **email-to-compete** capture; doubles as the launch list (one
   consent, one [privacy surface](server-database.md#privacy--legal)). **⚠️ The
   [leaderboard backend](server-database.md) is not built** (post-pitch milestone), so this is a

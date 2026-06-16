@@ -267,7 +267,8 @@
     text-shadow:0 0 10px rgba(57,255,20,.5);
   }
   .includes strong{color:var(--green)}
-  .buy-row{display:flex;gap:12px;flex-wrap:wrap}
+  .buy-row{display:grid;gap:12px;margin-top:4px}
+  .buy-row .bigbtn{width:100%;text-align:center}
   .bigbtn.ghost{
     color:var(--cyan);background:transparent;border:2px solid var(--cyan);
     box-shadow:0 0 16px rgba(25,240,212,.15);
@@ -286,7 +287,7 @@
   .trial-note strong{color:var(--green)}
   /* Product-detail accordions (Kazrog-style: System Requirements / Authorization / Demo),
      native <details> so they work with no JS and over file://. */
-  .specs{max-width:560px;margin:24px 0 0;border-top:1px solid var(--line)}
+  .specs{max-width:none;margin:28px 0 0;border-top:1px solid var(--line)}
   .specs details{border-bottom:1px solid var(--line)}
   .specs summary{
     list-style:none;cursor:pointer;padding:15px 2px;
@@ -302,6 +303,14 @@
   .specs .body ul{list-style:none;display:grid;gap:7px;margin-top:4px}
   .specs .body li{padding-left:18px;position:relative}
   .specs .body li::before{content:"\25B8";position:absolute;left:0;color:var(--cyan)}
+  /* Two-column row: product video (left) + buy box (right). Wraps to stacked on narrow screens. */
+  .plugin-row{display:flex;flex-wrap:wrap;gap:24px;align-items:center;margin-top:26px}
+  .plugin-row .media{flex:1 1 380px;min-width:260px}
+  .plugin-row .pricing{flex:1 1 360px;margin-top:0;max-width:none}
+  .video-embed{position:relative;width:100%;padding-top:56.25%;
+    border:2px solid var(--line);border-radius:6px;overflow:hidden;background:#04030c;
+    box-shadow:inset 0 0 60px rgba(123,92,255,.12)}
+  .video-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 
   /* footer */
   footer{padding:50px 0;text-align:center;border-top:1px solid var(--line)}
@@ -372,52 +381,45 @@
          at launch. The button copy is intentionally ship-ready; the wiring is the placeholder. -->
 <section id="get-the-plugin" aria-labelledby="h-plugin">
   <div class="wrap">
-    <span class="sec-num">01 / GET THE PLUGIN</span>
-    <h2 id="h-plugin">Take the Hunt Into Your DAW</h2>
-    <p>You've just played the whole game free, right here in the browser. The <strong>plugin</strong> turns that same hunt loose on the one thing a web page can't touch — <em>your own mixes</em>. Drop it on a track, chase the mud and harshness in real session audio, and go further than BOOST ever could.</p>
+    <h2 id="h-plugin">Plugin</h2>
 
-    <div class="grid two">
-      <div class="card"><h4>YOUR OWN AUDIO</h4><ul>
-        <li>Insert on any track — VST3 / AU / AUv3 / CLAP</li>
-        <li>Hunt boxiness, mud &amp; harshness in real mixes</li>
-        <li>Or flip to the built-in noise bed for clean reps</li>
-      </ul></div>
-      <div class="card"><h4>MORE WAYS TO HUNT</h4><ul>
-        <li><strong>CUT</strong> — hunt a notch instead of a boost</li>
-        <li>Shelves, pass filters &amp; the COMBO match-the-curve boss</li>
-        <li>Scope &amp; HUD skins to make the cabinet yours</li>
-      </ul></div>
-    </div>
+    <!-- Two-column row: a product video (left) + the buy box (right). Wraps to stacked on
+         narrow screens. -->
+    <div class="plugin-row">
+      <!-- PLACEHOLDER VIDEO — a random clip (Big Buck Bunny) standing in for the product
+           trailer/demo until the real FreqHunter trailer exists; swap the embed ID at launch.
+           Uses youtube-nocookie.com to limit tracking — note the third-party embed in
+           privacy.html before going live. -->
+      <div class="media">
+        <div class="video-embed">
+          <iframe src="https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?rel=0"
+                  title="FreqHunter — product trailer (placeholder)"
+                  loading="lazy" allowfullscreen
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe>
+        </div>
+      </div>
 
-    <!-- The offer + the action. Buttons look ship-ready; pre-launch they route to the #compete
-         launch-list (see the section comment above for the swap-at-launch checklist).
-         TODO(social proof): no rating/review count here yet — it would be fabricated for an
-         unreleased product. Wire a real rating (e.g. ★ + count) beside the title at launch. -->
-    <div class="pricing">
-      <span class="tag">▶ FREQ HUNTER — THE PLUGIN</span>
-      <div class="price-now">
-        <span class="amt">£35</span>
-        <span class="terms">one-time<br>no subscription</span>
+      <!-- Streamlined buy box: price + the three value pillars + two stacked buttons. The buttons
+           look ship-ready; pre-launch they route to the #compete launch-list (swap-at-launch
+           checklist in the section comment above). All the detail (formats, licence, demo/trial)
+           lives in the collapsed accordions below — not in the card.
+           TODO(social proof): no rating/review count yet — it'd be fabricated pre-launch; wire a
+           real one beside the heading at launch. -->
+      <div class="pricing">
+        <div class="price-now">
+          <span class="amt">£35</span>
+          <span class="terms">one-time<br>no subscription</span>
+        </div>
+        <ul class="includes">
+          <li>Hunt <strong>your own audio</strong> as a DAW insert</li>
+          <li>Every mode — <strong>CUT</strong>, shelves, passes &amp; COMBO</li>
+          <li>Scope &amp; HUD cosmetics</li>
+        </ul>
+        <div class="buy-row">
+          <a class="bigbtn play" href="#compete" data-cta="buy">▶ Buy Now — £35</a>
+          <a class="bigbtn ghost" href="#compete" data-cta="trial">Try Free for 14 Days</a>
+        </div>
       </div>
-      <ul class="includes">
-        <li>Hunt <strong>your own audio</strong> as a DAW insert</li>
-        <li>Every mode — <strong>CUT</strong>, shelves, passes &amp; COMBO</li>
-        <li>Scope &amp; HUD cosmetics</li>
-        <li>Your XP &amp; levels follow you across every instance</li>
-        <li>3 machines per licence &middot; activates offline</li>
-      </ul>
-      <div class="buy-row">
-        <a class="bigbtn play" href="#compete" data-cta="buy">▶ Buy Now — £35</a>
-        <a class="bigbtn ghost" href="#compete" data-cta="trial">Try free for 14 days</a>
-      </div>
-      <p class="trial-note">Includes a <strong>fully featured 14-day trial</strong> — the whole plugin, no card needed.</p>
-      <div class="badges">
-        <span class="badge">VST3</span><span class="badge">AU</span>
-        <span class="badge">AUv3</span><span class="badge">CLAP</span>
-        <span class="badge">Standalone</span>
-        <span class="badge">macOS</span><span class="badge">Windows</span>
-      </div>
-      <p class="reassure">Secure checkout, tax included &middot; the free browser game stays free forever.</p>
     </div>
 
     <!-- Product-detail accordions (Kazrog-style), grounded in the specs: System Requirements
@@ -447,7 +449,7 @@
         <summary>Demo &amp; Trial</summary>
         <div class="body"><ul>
           <li><strong>Free demo:</strong> the full 20-level game on the pink-noise bed, BOOST only — same as the browser build (your own audio, extra modes &amp; cosmetics stay locked)</li>
-          <li><strong>14-day trial:</strong> unlocks the whole plugin — DAW insert, every mode &amp; cosmetics</li>
+          <li><strong>14-day trial:</strong> unlocks the whole plugin — DAW insert, every mode &amp; cosmetics; <strong>no card needed</strong></li>
           <li>On expiry it falls back to the demo — <strong>never a hard wall, never a crash</strong></li>
         </ul></div>
       </details>
@@ -474,7 +476,6 @@
        privacy.html. -->
 <section id="compete" aria-labelledby="h-board">
   <div class="wrap">
-    <span class="sec-num">02 / LEADERBOARD</span>
     <h2 id="h-board">Climb the Board</h2>
     <p>Anonymous play stays open forever — but drop your email to be <strong>first on the board when it opens</strong>, and you'll get the launch link the day the plugin ships. One email, one list, no newsletter-of-the-week.</p>
     <!-- Read-only board view = the shared web/ leaderboard client, embedded like the game
