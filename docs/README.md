@@ -13,6 +13,7 @@ the free browser build) and most systems remain spec-only.
 | [overview.md](overview.md) | **Design source of truth.** Concept, game loop, scoring, difficulty progression, aesthetic. Read this first. |
 | [design-principles.md](design-principles.md) | The **decision lens**: design hierarchy, player journey, retention loops, archetypes, the "one more round?" test. |
 | [roadmap.md](roadmap.md) | Build plan: the 7-day workshop sprint to pitch + post-pitch milestones + future expansion. |
+| [business-planning.md](business-planning.md) | **Operations & go-to-market decisions**: branding, domain, hosting, legal (ToS/Privacy), marketing, distribution, launch readiness, support, accessibility, localization. Complements product specs. |
 | [specs/gameplay.md](specs/gameplay.md) | **Authoritative mechanics:** round state machine, scoring math, streak/XP economy, level progression. |
 | [specs/dsp.md](specs/dsp.md) | DSP Core: peaking EQ filter, target-frequency RNG, level→(Q,gain) mapping, audio source, real-time safety. |
 | [specs/app.md](specs/app.md) | Plugin application shell: JUCE host, parameter tree, plugin formats, WebView UI embedding, persistence. |
