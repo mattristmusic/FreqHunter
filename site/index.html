@@ -281,6 +281,27 @@
     color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:5px 10px;
   }
   .reassure{font-size:.76rem;color:var(--dim);margin:16px 0 0;line-height:1.6}
+  /* Plain trial reassurance under the buttons (oeksound-style "includes a trial" line). */
+  .trial-note{font-family:'VT323',monospace;font-size:1.2rem;color:var(--paper);margin:14px 0 0}
+  .trial-note strong{color:var(--green)}
+  /* Product-detail accordions (Kazrog-style: System Requirements / Authorization / Demo),
+     native <details> so they work with no JS and over file://. */
+  .specs{max-width:560px;margin:24px 0 0;border-top:1px solid var(--line)}
+  .specs details{border-bottom:1px solid var(--line)}
+  .specs summary{
+    list-style:none;cursor:pointer;padding:15px 2px;
+    font-family:'Press Start 2P',monospace;font-size:.68rem;color:var(--cyan);
+    display:flex;justify-content:space-between;align-items:center;gap:14px;
+  }
+  .specs summary::-webkit-details-marker{display:none}
+  .specs summary::after{content:"+";color:var(--magenta);font-family:'VT323',monospace;font-size:1.7rem;line-height:1}
+  .specs details[open] summary::after{content:"\2013"}
+  .specs summary:hover,.specs summary:focus-visible{color:var(--paper);outline:none}
+  .specs .body{padding:0 2px 18px;color:var(--dim);font-size:.92rem;line-height:1.6}
+  .specs .body strong{color:var(--paper)}
+  .specs .body ul{list-style:none;display:grid;gap:7px;margin-top:4px}
+  .specs .body li{padding-left:18px;position:relative}
+  .specs .body li::before{content:"\25B8";position:absolute;left:0;color:var(--cyan)}
 
   /* footer */
   footer{padding:50px 0;text-align:center;border-top:1px solid var(--line)}
@@ -342,8 +363,9 @@
      offline RSA key files; merchant-of-record checkout — see monetization.md + licensing.md).
 
      ⚠️ NOT actually purchasable yet — placeholders to swap at commercial launch:
-       • PRICE ($39) is a representative figure, pending the open pricing decision
-         (monetization.md Q10 — distribution channel & price). Set the real number at launch.
+       • PRICE (£35) is a representative figure, pending the open pricing decision
+         (monetization.md Q10 — distribution channel & price). Currency is illustrative too — the
+         merchant-of-record storefront localises per visitor. Set the real number at launch.
        • The BUY / TRIAL buttons route to the launch-list email capture (#compete, directly below)
          until a real storefront exists (licensing.md: Paddle / FastSpring / Gumroad TBD) and the
          signing endpoint can issue trial keys. Point them at the real checkout + trial activation
@@ -368,11 +390,13 @@
     </div>
 
     <!-- The offer + the action. Buttons look ship-ready; pre-launch they route to the #compete
-         launch-list (see the section comment above for the swap-at-launch checklist). -->
+         launch-list (see the section comment above for the swap-at-launch checklist).
+         TODO(social proof): no rating/review count here yet — it would be fabricated for an
+         unreleased product. Wire a real rating (e.g. ★ + count) beside the title at launch. -->
     <div class="pricing">
       <span class="tag">▶ FREQ HUNTER — THE PLUGIN</span>
       <div class="price-now">
-        <span class="amt">$39</span>
+        <span class="amt">£35</span>
         <span class="terms">one-time<br>no subscription</span>
       </div>
       <ul class="includes">
@@ -383,15 +407,50 @@
         <li>3 machines per licence &middot; activates offline</li>
       </ul>
       <div class="buy-row">
-        <a class="bigbtn play" href="#compete" data-cta="buy">▶ Buy Now — $39</a>
-        <a class="bigbtn ghost" href="#compete" data-cta="trial">Start 14-day free trial</a>
+        <a class="bigbtn play" href="#compete" data-cta="buy">▶ Buy Now — £35</a>
+        <a class="bigbtn ghost" href="#compete" data-cta="trial">Try free for 14 days</a>
       </div>
+      <p class="trial-note">Includes a <strong>fully featured 14-day trial</strong> — the whole plugin, no card needed.</p>
       <div class="badges">
         <span class="badge">VST3</span><span class="badge">AU</span>
         <span class="badge">AUv3</span><span class="badge">CLAP</span>
+        <span class="badge">Standalone</span>
         <span class="badge">macOS</span><span class="badge">Windows</span>
       </div>
-      <p class="reassure">No card for the trial &middot; secure checkout, tax included &middot; the free browser game stays free forever.</p>
+      <p class="reassure">Secure checkout, tax included &middot; the free browser game stays free forever.</p>
+    </div>
+
+    <!-- Product-detail accordions (Kazrog-style), grounded in the specs: System Requirements
+         (app.md formats/platforms), Authorization (licensing.md — offline RSA key, 3 seats),
+         and Demo & Trial (licensing.md entitlement states). Collapsed by default; native
+         <details>, no JS. ⚠️ Exact min-OS versions are placeholders — pin at launch. -->
+    <div class="specs">
+      <details>
+        <summary>System Requirements</summary>
+        <div class="body"><ul>
+          <li><strong>Formats:</strong> VST3, AU, AUv3, CLAP &amp; Standalone</li>
+          <li><strong>macOS:</strong> Universal (Apple Silicon + Intel) <span class="dim">— min version TBD</span></li>
+          <li><strong>Windows:</strong> 64-bit <span class="dim">— min version TBD</span></li>
+          <li>Runs in any modern 64-bit DAW; no internet needed after activation</li>
+        </ul></div>
+      </details>
+      <details>
+        <summary>Authorization</summary>
+        <div class="body"><ul>
+          <li><strong>One-time purchase</strong>, perpetual licence — no subscription</li>
+          <li>Unlocked by a signed key file, <strong>verified offline</strong> — no per-launch server check</li>
+          <li><strong>3 machines</strong> per licence, with self-service seat moves</li>
+          <li>Online <em>or</em> offline (file-exchange) activation for studio machines</li>
+        </ul></div>
+      </details>
+      <details>
+        <summary>Demo &amp; Trial</summary>
+        <div class="body"><ul>
+          <li><strong>Free demo:</strong> the full 20-level game on the pink-noise bed, BOOST only — same as the browser build (your own audio, extra modes &amp; cosmetics stay locked)</li>
+          <li><strong>14-day trial:</strong> unlocks the whole plugin — DAW insert, every mode &amp; cosmetics</li>
+          <li>On expiry it falls back to the demo — <strong>never a hard wall, never a crash</strong></li>
+        </ul></div>
+      </details>
     </div>
   </div>
 </section>

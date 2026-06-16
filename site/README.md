@@ -63,12 +63,16 @@ anything. The only external dependency is Google Fonts.
   Pick a hosted provider (Buttondown/Mailchimp-class per the spec), replace the form
   action, and fill in the provider TODO in `privacy.html`.
 - **Plugin buy link + price** — the *Get the plugin* CTA is a **ship-ready pricing card**
-  (one-time price, a Buy + a 14-day free-trial button, format badges, trust signals), but the
-  plugin isn't purchasable yet: the **price (`$39`) is a representative placeholder** (pricing is
-  open — [monetization Q10](../docs/specs/monetization.md#open-business-model-questions)), and
-  **both buttons route to the email capture** (`#compete`) until a storefront + trial issuance
-  exist. At launch, point Buy at the real store/checkout and Trial at the trial download/activation
-  ([licensing](../docs/specs/licensing.md)), and set the real price.
+  (one-time price, a Buy + a 14-day free-trial button, format badges, trust signals) with
+  **collapsible product-detail sections** below it (native `<details>`: *System Requirements*,
+  *Authorization*, *Demo & Trial*) — modelled on real plugin storefronts (Kazrog, oeksound). But
+  the plugin isn't purchasable yet: the **price (`£35`) is a representative placeholder** shown in
+  GBP (price + currency are illustrative — the storefront localises; pricing is open —
+  [monetization Q10](../docs/specs/monetization.md#open-business-model-questions)), and **both
+  buttons route to the email capture** (`#compete`) until a storefront + trial issuance exist.
+  There's deliberately **no fabricated star-rating** (a commented hook marks where a real one
+  goes post-launch). At launch, point Buy at the real store/checkout and Trial at the trial
+  download/activation ([licensing](../docs/specs/licensing.md)), and set the real price.
 - **Contact email** — `hello@example.com` appears in the `index.html` footer and in
   `privacy.html`; replace with the real address.
 - **Social links** — none yet; placeholder comments mark the spot in the `index.html`

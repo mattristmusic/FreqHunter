@@ -73,9 +73,14 @@ immediately. Order, as implemented in [`site/index.html`](../../site/index.html)
   **pricing card** — one-time price, a checklist of what's unlocked, a **Buy** + **14-day free
   trial** action pair, format/platform badges, and trust signals (3 seats, offline activation,
   tax-included checkout) drawn from [monetization](monetization.md) + [licensing](licensing.md).
-  ⚠️ Pre-launch the price is a representative placeholder (pricing is open — monetization Q10)
-  and the Buy/Trial buttons route to the email capture below until a storefront + trial issuance
-  exist; the button copy is intentionally ship-ready, the wiring is the placeholder.
+  Below the card, **collapsible product-detail sections** (native `<details>`, no JS) — *System
+  Requirements*, *Authorization*, *Demo & Trial* — mirror a real plugin storefront, each grounded
+  in the [app](app.md)/[licensing](licensing.md) specs. ⚠️ Pre-launch the price is a representative
+  placeholder shown in GBP (pricing **and** currency are illustrative — the merchant-of-record
+  storefront localises; pricing is open, monetization Q10), the Buy/Trial buttons route to the
+  email capture below until a storefront + trial issuance exist, and there is deliberately **no
+  star-rating/review count** (it would be fabricated for an unreleased product). The visible copy
+  is intentionally ship-ready; the wiring is the placeholder.
 - **Leaderboard** — the single **email-to-compete** capture; doubles as the launch list (one
   consent, one [privacy surface](server-database.md#privacy--legal)). **⚠️ The
   [leaderboard backend](server-database.md) is not built** (post-pitch milestone), so this is a
