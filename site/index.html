@@ -540,6 +540,18 @@
       f.style.height=Math.ceil(d.height)+'px';
     }
   });
+
+  // Prevent iframes from capturing scroll while the page is scrolling.
+  // Disables pointer-events on all frames during scroll, re-enables 200ms after
+  // scrolling stops so the game stays fully interactive once the user settles.
+  var scrollTimer=null;
+  window.addEventListener('scroll',function(){
+    frames.forEach(function(f){f.style.pointerEvents='none';});
+    clearTimeout(scrollTimer);
+    scrollTimer=setTimeout(function(){
+      frames.forEach(function(f){f.style.pointerEvents='';});
+    },200);
+  },{passive:true});
 })();
 </script>
 
