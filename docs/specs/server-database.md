@@ -27,13 +27,12 @@ usernames, submit scores, and see a ranked board.
 
 ### Infrastructure — hosted stack
 
-✅ **DECIDED (June 2026):**
+🔒 **LOCKED (June 2026):**
 
-- **Database:** [**Supabase PostgreSQL**](https://supabase.com/) — managed Postgres with serverless scale, pay-as-you-go pricing (perfect for indie scale), automatic backups, and built-in connection pooling. Migrations already exist in `server/migrations/`.
-- **Backend hosting:** [**Railway.app**](https://railway.app/) — simple, pay-as-you-go deployment for Node.js apps. One click to deploy the backend; automatic redeploys on push. No vendor lock-in (OCI-compatible). Free tier available for prototyping.
-- **Alternative:** Vercel (also simple, generous free tier) or Fly.io (global edge, if latency matters later).
-- **Private key storage:** RSA private key lives in a **managed secret store** (Railway's built-in secrets, or Supabase's SQL secrets, or Vercel KMS — pick at deploy time). Never in the repo, never in a plain `.env` file. Readable only by the signing endpoint route.
-- **No payment processing backend needed.** **Stripe Checkout** (client-facing) + webhook verification (server-side) handle everything; we never hold card data.
+- **Database:** [**Supabase PostgreSQL**](https://supabase.com/) — managed Postgres with serverless scale, pay-as-you-go pricing (perfect for indie scale), automatic backups, and built-in connection pooling. Migrations already exist in `server/migrations/`. Built-in auth (magic links already integrated), real-time subscriptions (future), and Row-Level Security (auth boundary). **Locked choice — no alternatives considered at deploy time.**
+- **Backend hosting:** [**Railway.app**](https://railway.app/) — simple, pay-as-you-go deployment for Node.js apps. One click to deploy the backend; automatic redeploys on push. No vendor lock-in (OCI-compatible).
+- **Private key storage:** RSA private key lives in **Railway's managed secrets** (encrypted at rest, injected at runtime). Never in the repo, never in a plain `.env` file. Readable only by the signing endpoint route.
+- **Payment processing:** **Stripe Checkout** (client-facing) + webhook verification (server-side) handle everything; we never hold card data.
 
 ## Identity
 

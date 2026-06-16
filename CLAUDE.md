@@ -121,10 +121,10 @@ browser build (June 2026 — no third-party UI-runtime license, offline-capable)
 
 ### Infrastructure & Production Stack
 
-**Production deployment** (decided June 2026):
+🔒 **LOCKED (June 2026):**
 
-- **Backend:** [Railway.app](https://railway.app/) (Node.js, pay-as-you-go, simple one-click deploys)
-- **Database:** [Supabase PostgreSQL](https://supabase.com/) (serverless, pay-per-request, migrations in `server/migrations/`)
+- **Database:** [Supabase PostgreSQL](https://supabase.com/) (serverless, pay-per-request, migrations in `server/migrations/`, built-in auth + magic links, Row-Level Security for access control)
+- **Backend hosting:** [Railway.app](https://railway.app/) (Node.js, pay-as-you-go, one-click deploy)
 - **Payment processor:** [Stripe](https://stripe.com/) — Stripe Checkout for plugin purchases; webhook integration triggers license key generation
 - **License signing:** RSA private key stored securely in Railway's managed secrets (never in code/git)
 
