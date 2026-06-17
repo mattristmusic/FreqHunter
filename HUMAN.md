@@ -41,3 +41,13 @@ Then open:
 
 http://localhost:8000/site/ — the marketing page with the embedded game, or
 http://localhost:8000/web/ — the bare game.
+
+
+------------------Dev Server-----------------
+
+cd /Users/mattrist/FreqHunter/FreqHunter && python3 -m http.server 8099
+
+cd /Users/mattrist/FreqHunter/FreqHunter/server &&npx tsx devserver.mts
+
+http://localhost:8099/web/index.html?api=http://localhost:8000
+
