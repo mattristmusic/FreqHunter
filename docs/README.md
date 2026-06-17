@@ -25,6 +25,7 @@ the free browser build) and most systems remain spec-only.
 | [specs/testing.md](specs/testing.md) | Verification strategy: unit tests for scoring/curve math, DSP correctness, real-time-safety checks, plugin validators, regression. |
 | [specs/golden-tables.md](specs/golden-tables.md) | Frozen reference values (ruleset v1) for the XP/Q/gain curves — what the unit tests pin against. |
 | [specs/telemetry.md](specs/telemetry.md) | Curve-tuning metrics: guess-error/tier/time-to-commit/drop-off to tune the fixed curve (not runtime DDA). Spec stage. |
+| [specs/business-analytics.md](specs/business-analytics.md) | **Analytics dashboard suite** (post-launch, phased): metrics (DAU, adoption, retention, level drop-off) and revenue (MRR, ARPU, cohorts, churn) dashboards for internal team + investors. Telemetry collection, Supabase schema, Stripe integration, Next.js frontend. Three phases: MVP (weeks 1–3), Advanced (weeks 4–6), Predictive (6+). |
 | [design/design-system.md](design/design-system.md) | Visual design system: palette, typography, motion, component language. |
 | [design/wireframes/README.md](design/wireframes/README.md) | Screen-by-screen wireframes. |
 | [pitch/freq_hunter_spec.html](pitch/freq_hunter_spec.html) | The styled HTML pitch deck (spec v0.3 — refreshed June 2026 to match the locked specs). The presentation artifact. |

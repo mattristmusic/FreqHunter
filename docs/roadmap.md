@@ -24,6 +24,11 @@ on top. See [app spec](specs/app.md) for the integration details each day depend
 - **Online leaderboard** — fully implemented reference service (`server/` directory) with Postgres migrations, daily seeds, magic-link auth, profile sync, and token-gated survival runs.
 - **Marketing / web presence** — public landing site, which also **hosts the free browser
   build** (the shared UI front-end). See [web spec](specs/web.md).
+- **Business Analytics Dashboard Suite** — internal + investor-facing dashboards (Metrics: DAU, adoption, retention, difficulty tuning; Revenue: MRR, ARPU, conversion, cohorts, churn). Three phases:
+  - **Phase 1 (Weeks 1–3 post-launch):** MVP telemetry ingestion, basic DAU + revenue charts, Stripe sync
+  - **Phase 2 (Weeks 4–6):** Level drop-off tuning insights, cohort retention curves, nightly aggregation
+  - **Phase 3 (6+ weeks):** Churn prediction, A/B test tracking, optional public metrics page
+  - See [business-analytics spec](specs/business-analytics.md) for full technical plan.
 - **Pure-web/WASM build (future)** — the DSP Core is kept UI-decoupled so the engine stays
   portable beyond the JUCE shell (the browser build already runs it in JS). See
   [app spec](specs/app.md).
