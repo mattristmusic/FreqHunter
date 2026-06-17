@@ -1,6 +1,6 @@
-IDE Commands:
+# IDE Commands:
 
-# -----------------------CMake--------------------------
+# CMake
 
 /Applications/CMake.app/Contents/bin/cmake
 
@@ -14,7 +14,7 @@ cd /Users/mattrist/FreqHunter/FreqHunter/app
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 
-# ------------------Build Installers---------------------
+# Build Installers
 
 After building the plugin, create OS-native installers:
 
@@ -33,7 +33,7 @@ cd ../packaging/linux && bash build-appimage.sh
 Output: build/FreqHunter_Installers/
 See: docs/specs/installers.md
 
-# -------------------- Web Testing -----------------------
+# Web Testing
 
 python3 -m http.server 8000
 
@@ -43,7 +43,7 @@ http://localhost:8000/site/ — the marketing page with the embedded game, or
 http://localhost:8000/web/ — the bare game.
 
 
-# ----------------------Dev Server-------------------------
+# Dev Server
 
 cd /Users/mattrist/FreqHunter/FreqHunter && python3 -m http.server 8099
 
