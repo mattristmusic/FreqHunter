@@ -125,7 +125,11 @@ later if wanted.
 - **Public leaderboard view** — a read-only web view of the ranked board once the
   [server](server-database.md) exists; the natural "share my rank" landing surface.
   Post-pitch, with the backend.
+- **Affiliate / referral program** — partner links to the plugin purchase page, tracked
+  and commissioned via the [affiliate-links spec](affiliate-links.md). Extends the
+  customer-acquisition funnel beyond organic/email signups.
 
 ## Related
 
-- [Design system](../design/design-system.md) · [Pitch deck](../pitch/freq_hunter_spec.html) · [Overview](../overview.md)
+- [Design system](../design/design-system.md) · [Pitch deck](../pitch/freq_hunter_spec.html) ·
+  [Monetization spec](monetization.md) · [Affiliate-links spec](affiliate-links.md) · [Overview](../overview.md)

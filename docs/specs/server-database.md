@@ -452,4 +452,4 @@ separate badge tables until badges ship.
 
 - [App spec](app.md) (local global profile, persistence) · [DSP spec](dsp.md)
   (target selection, seed determinism) · [Telemetry spec](telemetry.md) (metrics, shared
-  GDPR surface) · [Overview](../overview.md)
+  GDPR surface) · [Affiliate-links spec](affiliate-links.md) (referral tracking, Stripe metadata) · [Overview](../overview.md)

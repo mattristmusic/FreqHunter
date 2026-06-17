@@ -304,4 +304,5 @@ playtest's web-free / plugin-paid pivot re-opens two that the prior free-core mo
   [DSP spec](dsp.md) (audio sources — pink-noise = free web, insert = paid plugin) ·
   [Web spec](web.md) (the site that hosts the free build) ·
   [Server & database](server-database.md) (free, email-gated leaderboard — the stickiness engine) ·
+  [Affiliate links spec](affiliate-links.md) (partner referral program) ·
   [Roadmap](../roadmap.md) · [Overview](../overview.md)
