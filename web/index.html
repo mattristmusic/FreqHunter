@@ -965,15 +965,20 @@ function prefersReducedMotion(){
 // Draw a peaking-EQ bell centred on fHz with this level's q/gain (same Gaussian the
 // reveal uses, extracted so the guess cursor and the level-intro sweep share one shape:
 // the player moves the bell they'll later see revealed). col is a CSS colour; alpha
-// fades it; lw is the stroke width.
+// fades it; lw is the stroke width. Curves are referenced to a vertically-centred 0 dB
+// line: positive gain rises ABOVE it (boost), negative gain dips BELOW it (CUT mode) —
+// so CUT is achieved later just by passing a negative gain, no new drawing code.
+function plotMidY(){ return PAD.t + (cv.height-PAD.b - PAD.t)/2; } // 0 dB reference (vertical centre)
+const DB_SPAN = 18;   // dB mapped to a full half-height deflection (covers the 18 dB L1 boost / a symmetric cut)
 function drawBell(fHz,q,gain,col,alpha,lw){
-  const base=cv.height-PAD.b;
+  const top=PAD.t, base=cv.height-PAD.b, zeroY=plotMidY(), half=(base-top)/2;
   ctx2.save(); ctx2.globalAlpha=(alpha==null?1:alpha);
   ctx2.beginPath();
   for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
     const f=xToFreq(x), oct=Math.log2(f/fHz);
-    const bw=1/(q*1.6), mag=gain*Math.exp(-(oct*oct)/(2*bw*bw));
-    const y=base-(mag/18)*(base-PAD.t)*0.8;
+    const bw=1/(q*1.6), mag=gain*Math.exp(-(oct*oct)/(2*bw*bw));   // signed: + boost up, − cut down
+    let y=zeroY-(mag/DB_SPAN)*half*0.9;
+    y=Math.max(top,Math.min(base,y));                              // clamp inside the plot
     if(x===PAD.l) ctx2.moveTo(x,y); else ctx2.lineTo(x,y);
   }
   ctx2.strokeStyle=col; ctx2.lineWidth=(lw||2);
@@ -1024,6 +1029,14 @@ function draw(){
     ctx2.fillStyle='#8a86b8'; ctx2.fillText(f>=1000?(f/1000)+'k':f, x, h-8);
   });
   ctx2.strokeStyle='rgba(123,92,255,.3)'; ctx2.beginPath(); ctx2.moveTo(PAD.l,base); ctx2.lineTo(cv.width-PAD.r,base); ctx2.stroke();
+  // 0 dB reference (vertical centre): boosts rise above it, cuts dip below it. The cyan
+  // FFT trace below is signal energy from the floor — this line is the EQ-curve datum.
+  const zeroY=plotMidY();
+  ctx2.strokeStyle='rgba(123,92,255,.28)'; ctx2.lineWidth=1; ctx2.setLineDash([2,5]);
+  ctx2.beginPath(); ctx2.moveTo(PAD.l,zeroY); ctx2.lineTo(cv.width-PAD.r,zeroY); ctx2.stroke();
+  ctx2.setLineDash([]);
+  ctx2.fillStyle='#8a86b8'; ctx2.font="12px 'VT323',monospace"; ctx2.textAlign='left';
+  ctx2.fillText('0 dB', PAD.l+4, zeroY-4);
 
   // live carrier trace (pre-filter, glowing cyan) — playfield, no boost leak
   var spec = transport.getSpectrumData();
