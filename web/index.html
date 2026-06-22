@@ -992,8 +992,11 @@ function drawBell(fHz,q,gain,col,alpha,lw){
 // move, then it fades and the round begins. Teaches "there's a movable peak to find".
 let sweep=null;            // {t0,dur,q,gain} while the level-intro sweep is animating
 const SWEEP_MS=1150;       // quick — feels like a transition SFX, not a tutorial
-// position 0->1->0 (low->high->low) with eased ends + turnaround (raised cosine)
-function sweepPos(p){ return 0.5-0.5*Math.cos(2*Math.PI*p); }
+// position 0->1->0 (low->high->low): a smootherstep S-curve UP then a mirror S-curve DOWN.
+// Each leg eases in AND out — a slight hang at the bottom, a swoosh through the mids, a
+// gentle settle at the top, then the mirror back down (smooth, zero-velocity turnaround).
+function smootherstep(t){ return t*t*t*(t*(t*6-15)+10); }
+function sweepPos(p){ const t = p<0.5 ? p*2 : (1-p)*2; return smootherstep(t); }
 function sweepFreqAt(p){ return FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT, sweepPos(p)); }
 function playLevelSweep(onDone){
   const q=levelQ(S.level), gain=levelGain(S.level);
