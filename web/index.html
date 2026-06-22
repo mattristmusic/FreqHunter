@@ -999,14 +999,9 @@ const SWEEP_LAND_FADE_MS=1400; // give-away tail: park on the target and fade sl
 // gentle settle at the top, then the mirror back down (smooth, zero-velocity turnaround).
 function smootherstep(t){ return t*t*t*(t*(t*6-15)+10); }
 function sweepPos(p){ const t = p<0.5 ? p*2 : (1-p)*2; return smootherstep(t); }
-// A sweep is a {dur, freq(p), fade(p)} config. The plain scan returns to the bottom and
-// reveals nothing (used in ranked play); the give-away scans the range, then settles ON
-// the round's target and fades slowly there — a free first guess for new players.
-function makeScanSweep(){
-  return { dur:SWEEP_TRAVEL_MS,
-    freq:p=>FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT, sweepPos(p)),
-    fade:p=>Math.min(1, p/0.12, (1-p)/0.22) };
-}
+// The intro sweep is a {dur, freq(p), fade(p)} config: it scans the range (low->high->
+// target), then settles ON the round's target and fades slowly there — a free first guess
+// for new players. Plays on the first round of every run (including after a game over).
 function makeGiveawaySweep(targetHz){
   const dur=SWEEP_TRAVEL_MS+SWEEP_LAND_FADE_MS, split=SWEEP_TRAVEL_MS/dur;
   const lo=Math.log(FMIN_TGT), hi=Math.log(FMAX_TGT), tg=Math.log(targetHz);
@@ -1208,11 +1203,11 @@ function newRound(){
   if(S.sweepPending){
     // Intro sweep first (INSERT COIN): the player hears+sees the movable peak, THEN the
     // round's hidden target is armed. Input is gated during the sweep, and the round timer
-    // is (re)started after it so the demo doesn't count against the player. On the very
-    // first round of a run the sweep lands on the target and fades slowly there — a
-    // give-away first guess to onboard new players (ranked runs included).
+    // is (re)started after it so the demo doesn't count against the player. The sweep lands
+    // on the target and fades slowly there — a give-away first guess on the first round of
+    // every run (including the restart after a game over).
     S.sweepPending=false;
-    const cfg = S.firstRound ? makeGiveawaySweep(S.target) : makeScanSweep();
+    const cfg = makeGiveawaySweep(S.target);
     playLevelSweep(cfg, ()=>{ if(S.phase==='playing'){ S.roundStartMs=Date.now(); arm(); } });
   } else {
     arm();
@@ -1350,7 +1345,7 @@ function startGame(){
   running=true; transport.setBedGain(0.5);   // ramp the bed up
   sfxStart();
   syncHud();
-  sweep=null; S.sweepPending=true;   // open the run with the one-time intro sweep (INSERT COIN only)
+  sweep=null; S.sweepPending=true;   // open every run (incl. after game over) with the intro give-away sweep
   newRound();
 }
 
