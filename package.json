@@ -1,0 +1,23 @@
+{
+  "name": "freqhunter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FreqHunter — marketing site + embedded browser game + leaderboard API, deployed as one Vercel project",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build-static.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "typescript": "^5.7.2"
+  }
+}

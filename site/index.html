@@ -357,7 +357,7 @@
 <section id="play" class="play" aria-label="Play FreqHunter free">
   <div class="wrap">
     <div class="cabinet">
-      <iframe id="gameFrame" class="game-frame" src="../web/index.html"
+      <iframe id="gameFrame" class="game-frame" data-fh-src="../web/index.html"
               title="FreqHunter — play the free browser build"
               loading="lazy" allow="autoplay"></iframe>
     </div>
@@ -490,8 +490,8 @@
          foot of this file. PREVIEW (sample data) until the backend exists — point it at the
          live server by adding ?api=https://<host> to the src (see web/leaderboard.html). -->
     <div class="cabinet">
-      <iframe id="boardFrame" class="board-frame" src="../web/leaderboard.html"
-              title="FreqHunter — daily &amp; all-time leaderboard (preview)"
+      <iframe id="boardFrame" class="board-frame" data-fh-src="../web/leaderboard.html"
+              title="FreqHunter — daily &amp; all-time leaderboard"
               loading="lazy"></iframe>
     </div>
     <div class="cta">
@@ -538,6 +538,19 @@
     .map(function(id){return document.getElementById(id);})
     .filter(Boolean);
   if(!frames.length) return;
+
+  // Point the embedded game + board at this deployment's own leaderboard API.
+  // The API runs same-origin at /v1/* (see vercel.json), so we pass the current
+  // origin as ?api=… — the web/ build reads it (cfg('api',…)) and goes live
+  // instead of falling back to its sample-data preview. Set here (not as a
+  // static src) because the origin is only known at runtime.
+  frames.forEach(function(f){
+    var rel=f.getAttribute('data-fh-src');
+    if(!rel || f.src) return;
+    var u=new URL(rel, location.href);
+    u.searchParams.set('api', location.origin);
+    f.src=u.toString();
+  });
   window.addEventListener('message',function(e){
     var f=null;
     for(var i=0;i<frames.length;i++){ if(e.source===frames[i].contentWindow){ f=frames[i]; break; } }

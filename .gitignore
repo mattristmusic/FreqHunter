@@ -4,3 +4,8 @@ build/
 # Server (Node)
 server/node_modules/
 server/dist/
+
+# Root (Vercel deploy)
+node_modules/
+public/
+.vercel/
