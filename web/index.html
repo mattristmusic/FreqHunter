@@ -1209,11 +1209,10 @@ function newRound(){
     // Intro sweep first (INSERT COIN): the player hears+sees the movable peak, THEN the
     // round's hidden target is armed. Input is gated during the sweep, and the round timer
     // is (re)started after it so the demo doesn't count against the player. On the very
-    // first round of an UNRANKED run the sweep lands on the target and fades slowly there —
-    // a give-away first guess to onboard new players. Ranked runs keep the plain scan so
-    // the target stays hidden (a revealed target would corrupt the leaderboard).
+    // first round of a run the sweep lands on the target and fades slowly there — a
+    // give-away first guess to onboard new players (ranked runs included).
     S.sweepPending=false;
-    const cfg = (S.firstRound && !S.ranked) ? makeGiveawaySweep(S.target) : makeScanSweep();
+    const cfg = S.firstRound ? makeGiveawaySweep(S.target) : makeScanSweep();
     playLevelSweep(cfg, ()=>{ if(S.phase==='playing'){ S.roundStartMs=Date.now(); arm(); } });
   } else {
     arm();
