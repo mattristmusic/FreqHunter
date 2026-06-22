@@ -982,13 +982,14 @@ function drawBell(fHz,q,gain,col,alpha,lw){
 }
 
 // ---------- level-intro sweep (quick, SFX-like) ----------
-// A bell glides low->high across the spectrum while the boost is driven across the
+// A bell sweeps up the spectrum and back down while the boost is driven across the
 // frequency range on the bed: the player HEARS the resonance move while SEEING the bell
 // move, then it fades and the round begins. Teaches "there's a movable peak to find".
 let sweep=null;            // {t0,dur,q,gain} while the level-intro sweep is animating
-const SWEEP_MS=720;        // quick — feels like a transition SFX, not a tutorial
-function sweepEase(p){ return p<0.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2; } // easeInOutQuad
-function sweepFreqAt(p){ return FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT, sweepEase(p)); }
+const SWEEP_MS=1150;       // quick — feels like a transition SFX, not a tutorial
+// position 0->1->0 (low->high->low) with eased ends + turnaround (raised cosine)
+function sweepPos(p){ return 0.5-0.5*Math.cos(2*Math.PI*p); }
+function sweepFreqAt(p){ return FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT, sweepPos(p)); }
 function playLevelSweep(onDone){
   const q=levelQ(S.level), gain=levelGain(S.level);
   if(prefersReducedMotion()){ if(onDone) onDone(); return; }
@@ -1054,7 +1055,8 @@ function draw(){
   // reads as a quick flourish; the cyan trace stays untouched (analyzer taps pre-peaking).
   if(sweep){
     const p=Math.min(1,(performance.now()-sweep.t0)/sweep.dur);
-    const fade=Math.sin(Math.PI*p);
+    // quick fade-in, hold full through the up+down, fade out only at the very end
+    const fade=Math.min(1, p/0.12, (1-p)/0.22);
     drawBell(sweepFreqAt(p), sweep.q, sweep.gain, '#19f0d4', 0.85*fade, 2.5);
   }
   // guess cursor: a bell sized by THIS level's Q/gain (the shape being hunted) plus a
