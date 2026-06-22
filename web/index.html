@@ -986,27 +986,53 @@ function drawBell(fHz,q,gain,col,alpha,lw){
   ctx2.shadowBlur=0; ctx2.restore();
 }
 
-// ---------- level-intro sweep (quick, SFX-like) ----------
+// ---------- intro sweep (quick, SFX-like — once per run, on INSERT COIN) ----------
 // A bell sweeps up the spectrum and back down while the boost is driven across the
 // frequency range on the bed: the player HEARS the resonance move while SEEING the bell
-// move, then it fades and the round begins. Teaches "there's a movable peak to find".
-let sweep=null;            // {t0,dur,q,gain} while the level-intro sweep is animating
-const SWEEP_MS=1150;       // quick — feels like a transition SFX, not a tutorial
+// move, then it fades and the first round begins. Teaches "there's a movable peak to
+// find". Plays only on the initial play after INSERT COIN — not on every level-up.
+let sweep=null;            // {t0,dur,q,gain,freq,fade} while the intro sweep is animating
+const SWEEP_TRAVEL_MS=1150;    // the up+down scan across the spectrum
+const SWEEP_LAND_FADE_MS=1400; // give-away tail: park on the target and fade slowly
 // position 0->1->0 (low->high->low): a smootherstep S-curve UP then a mirror S-curve DOWN.
 // Each leg eases in AND out — a slight hang at the bottom, a swoosh through the mids, a
 // gentle settle at the top, then the mirror back down (smooth, zero-velocity turnaround).
 function smootherstep(t){ return t*t*t*(t*(t*6-15)+10); }
 function sweepPos(p){ const t = p<0.5 ? p*2 : (1-p)*2; return smootherstep(t); }
-function sweepFreqAt(p){ return FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT, sweepPos(p)); }
-function playLevelSweep(onDone){
+// A sweep is a {dur, freq(p), fade(p)} config. The plain scan returns to the bottom and
+// reveals nothing (used in ranked play); the give-away scans the range, then settles ON
+// the round's target and fades slowly there — a free first guess for new players.
+function makeScanSweep(){
+  return { dur:SWEEP_TRAVEL_MS,
+    freq:p=>FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT, sweepPos(p)),
+    fade:p=>Math.min(1, p/0.12, (1-p)/0.22) };
+}
+function makeGiveawaySweep(targetHz){
+  const dur=SWEEP_TRAVEL_MS+SWEEP_LAND_FADE_MS, split=SWEEP_TRAVEL_MS/dur;
+  const lo=Math.log(FMIN_TGT), hi=Math.log(FMAX_TGT), tg=Math.log(targetHz);
+  return { dur,
+    freq:p=>{
+      if(p>=split) return targetHz;                 // parked on the target
+      const tp=p/split;                             // 0..1 across the scan: low->high->target
+      const cur = tp<0.5 ? lo+(hi-lo)*smootherstep(tp*2)
+                         : hi+(tg-hi)*smootherstep((tp-0.5)*2);
+      return Math.exp(cur);
+    },
+    fade:p=>{
+      if(p<0.12) return p/0.12;                     // quick fade-in
+      if(p<split) return 1;                         // full through the scan
+      return 1-smootherstep((p-split)/(1-split));   // slow fade while parked on the target
+    } };
+}
+function playLevelSweep(cfg, onDone){
   const q=levelQ(S.level), gain=levelGain(S.level);
   if(prefersReducedMotion()){ if(onDone) onDone(); return; }
-  sweep={t0:performance.now(),dur:SWEEP_MS,q,gain};
+  sweep={t0:performance.now(),dur:cfg.dur,q,gain,freq:cfg.freq,fade:cfg.fade};
   transport.setBoostActive(true);   // make the gliding boost audible on the bed
   (function step(){
     if(!sweep) return;              // cancelled (e.g. game over / restart)
     const p=Math.min(1,(performance.now()-sweep.t0)/sweep.dur);
-    transport.setBoost(sweepFreqAt(p), q, gain);   // glide the boost across the range
+    transport.setBoost(sweep.freq(p), q, gain);   // glide the boost along the sweep path
     if(p<1){ requestAnimationFrame(step); }
     else { sweep=null; if(onDone) onDone(); }
   })();
@@ -1066,14 +1092,12 @@ function draw(){
     if(lab){ ctx2.fillStyle=col; ctx2.font="14px 'VT323',monospace"; ctx2.textAlign='center';
       ctx2.fillText(lab, Math.max(24,Math.min(cv.width-24,x)), base-7-(dy||0)); }
   };
-  // level-intro sweep: a bell glides across while the boost is heard moving, then fades.
-  // Input is gated while it plays (see onMove/onClick). The fade rises then falls so it
-  // reads as a quick flourish; the cyan trace stays untouched (analyzer taps pre-peaking).
+  // intro sweep: a bell glides along the sweep path while the boost is heard moving.
+  // Input is gated while it plays (see onMove/onClick); the cyan trace stays untouched
+  // (analyzer taps pre-peaking). freq/fade come from the active sweep config.
   if(sweep){
     const p=Math.min(1,(performance.now()-sweep.t0)/sweep.dur);
-    // quick fade-in, hold full through the up+down, fade out only at the very end
-    const fade=Math.min(1, p/0.12, (1-p)/0.22);
-    drawBell(sweepFreqAt(p), sweep.q, sweep.gain, '#19f0d4', 0.85*fade, 2.5);
+    drawBell(sweep.freq(p), sweep.q, sweep.gain, '#19f0d4', 0.85*sweep.fade(p), 2.5);
   }
   // guess cursor: a bell sized by THIS level's Q/gain (the shape being hunted) plus a
   // thin centre line so the exact pick stays crisp even when a high-level bell is flat.
@@ -1182,11 +1206,14 @@ function newRound(){
     if(S.firstRound){ S.firstRound=false; pulseBypass(); }
   };
   if(S.sweepPending){
-    // Quick low->high sweep first (every level start): the player hears+sees the movable
-    // peak, THEN the round's hidden target is armed. Input is gated during the sweep, and
-    // the round timer is (re)started after it so the demo doesn't count against the player.
+    // Intro sweep first (INSERT COIN): the player hears+sees the movable peak, THEN the
+    // round's hidden target is armed. Input is gated during the sweep, and the round timer
+    // is (re)started after it so the demo doesn't count against the player. On the very
+    // first round of a run the sweep lands on the target and fades slowly there — a
+    // give-away first guess to onboard new players (ranked runs included).
     S.sweepPending=false;
-    playLevelSweep(()=>{ if(S.phase==='playing'){ S.roundStartMs=Date.now(); arm(); } });
+    const cfg = S.firstRound ? makeGiveawaySweep(S.target) : makeScanSweep();
+    playLevelSweep(cfg, ()=>{ if(S.phase==='playing'){ S.roundStartMs=Date.now(); arm(); } });
   } else {
     arm();
   }
@@ -1237,7 +1264,6 @@ function commitGuess(f){
     if(S.level<MAX_LEVEL){
       S.xp -= xpToAdvance(S.level); // surplus carries (prototype choice)
       S.level++;
-      S.sweepPending=true;          // the next round opens with this level's intro sweep
       S.health=HEALTH_MAX;          // refill on level-up only
       setTimeout(()=>{ banner.style.color='#39ff14'; banner.style.textShadow='0 0 24px #39ff14'; banner.innerHTML='<span class="brow1">LEVEL '+S.level+'!</span>'; banner.classList.add('show'); sfxLevel(); }, 700);
     } else {
@@ -1324,7 +1350,7 @@ function startGame(){
   running=true; transport.setBedGain(0.5);   // ramp the bed up
   sfxStart();
   syncHud();
-  sweep=null; S.sweepPending=true;   // open the run with this level's intro sweep
+  sweep=null; S.sweepPending=true;   // open the run with the one-time intro sweep (INSERT COIN only)
   newRound();
 }
 
