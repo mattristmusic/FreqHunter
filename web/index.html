@@ -986,11 +986,12 @@ function drawBell(fHz,q,gain,col,alpha,lw){
   ctx2.shadowBlur=0; ctx2.restore();
 }
 
-// ---------- level-intro sweep (quick, SFX-like) ----------
+// ---------- intro sweep (quick, SFX-like — once per run, on INSERT COIN) ----------
 // A bell sweeps up the spectrum and back down while the boost is driven across the
 // frequency range on the bed: the player HEARS the resonance move while SEEING the bell
-// move, then it fades and the round begins. Teaches "there's a movable peak to find".
-let sweep=null;            // {t0,dur,q,gain} while the level-intro sweep is animating
+// move, then it fades and the first round begins. Teaches "there's a movable peak to
+// find". Plays only on the initial play after INSERT COIN — not on every level-up.
+let sweep=null;            // {t0,dur,q,gain} while the intro sweep is animating
 const SWEEP_MS=1150;       // quick — feels like a transition SFX, not a tutorial
 // position 0->1->0 (low->high->low): a smootherstep S-curve UP then a mirror S-curve DOWN.
 // Each leg eases in AND out — a slight hang at the bottom, a swoosh through the mids, a
@@ -1237,7 +1238,6 @@ function commitGuess(f){
     if(S.level<MAX_LEVEL){
       S.xp -= xpToAdvance(S.level); // surplus carries (prototype choice)
       S.level++;
-      S.sweepPending=true;          // the next round opens with this level's intro sweep
       S.health=HEALTH_MAX;          // refill on level-up only
       setTimeout(()=>{ banner.style.color='#39ff14'; banner.style.textShadow='0 0 24px #39ff14'; banner.innerHTML='<span class="brow1">LEVEL '+S.level+'!</span>'; banner.classList.add('show'); sfxLevel(); }, 700);
     } else {
@@ -1324,7 +1324,7 @@ function startGame(){
   running=true; transport.setBedGain(0.5);   // ramp the bed up
   sfxStart();
   syncHud();
-  sweep=null; S.sweepPending=true;   // open the run with this level's intro sweep
+  sweep=null; S.sweepPending=true;   // open the run with the one-time intro sweep (INSERT COIN only)
   newRound();
 }
 
