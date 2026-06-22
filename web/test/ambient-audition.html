@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreqHunter — Ambient Bed Audition</title>
+<!--
+  GENERATIVE BED AUDITION HARNESS
+  ================================
+  Use this to prototype and tune the ambient carrier synthesis for FreqHunter.
+  Adjust level and seed to hear how the spectral density progression sounds,
+  then hit LOCK PARAMS to dump the current deriveParams() output to the console.
+
+  IMPORTANT: Must be served over HTTP — ES module imports don't work over file://.
+  From the web/ directory:
+    python3 -m http.server 8080
+  Then open: http://localhost:8080/test/ambient-audition.html
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#070612; --bg2:#0d0a24;
+  --cyan:#19f0d4; --magenta:#ff2e88; --amber:#ffb627;
+  --violet:#7b5cff; --green:#39ff14; --paper:#e9e6ff;
+  --dim:#8a86b8; --line:rgba(123,92,255,.25);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--paper);font-family:'Space Mono',monospace;
+  min-height:100vh;padding:28px;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.15) 0,rgba(0,0,0,.15) 1px,transparent 1px,transparent 3px);
+  mix-blend-mode:multiply}
+h1{font-family:'Press Start 2P',monospace;font-size:clamp(.8rem,2.5vw,1.2rem);
+  color:var(--cyan);text-shadow:0 0 18px rgba(25,240,212,.5);margin-bottom:6px}
+.sub{font-family:'VT323',monospace;font-size:1.1rem;color:var(--dim);margin-bottom:28px}
+
+/* ===== SCOPE ===== */
+.scopewrap{
+  border:2px solid var(--line);border-radius:5px;overflow:hidden;
+  background:#04030c;box-shadow:inset 0 0 60px rgba(123,92,255,.12);
+  margin-bottom:22px;position:relative}
+canvas{display:block;width:100%;height:auto}
+.scope-label{position:absolute;top:8px;left:12px;font-family:'VT323',monospace;
+  font-size:1rem;color:var(--dim);pointer-events:none}
+
+/* ===== CONTROLS ===== */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-bottom:22px}
+.panel{border:2px solid var(--line);border-radius:6px;padding:16px;
+  background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9))}
+.panel h2{font-family:'Press Start 2P',monospace;font-size:.55rem;color:var(--magenta);
+  margin-bottom:14px;letter-spacing:.06em}
+
+/* Rows inside panels */
+.row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.row label{font-family:'Press Start 2P',monospace;font-size:.5rem;color:var(--dim);
+  min-width:80px;white-space:nowrap}
+.row input[type=range]{flex:1;min-width:80px;accent-color:var(--cyan)}
+.row .val{font-family:'VT323',monospace;font-size:1.1rem;color:var(--paper);
+  min-width:48px;text-align:right}
+.row input[type=text]{flex:1;font-family:'VT323',monospace;font-size:1rem;
+  background:#05040f;color:var(--paper);border:1px solid var(--line);
+  padding:5px 8px;border-radius:3px}
+.row input[type=text]:focus{outline:none;border-color:var(--cyan)}
+
+/* Buttons */
+.btn{font-family:'Press Start 2P',monospace;font-size:.55rem;letter-spacing:.04em;
+  padding:10px 14px;border:2px solid var(--line);border-radius:4px;cursor:pointer;
+  background:linear-gradient(160deg,rgba(13,10,36,.9),rgba(7,6,18,.9));color:var(--paper);
+  transition:transform .1s,border-color .12s,box-shadow .12s;line-height:1.5}
+.btn:hover{transform:translateY(-2px);border-color:var(--cyan);color:var(--cyan);
+  box-shadow:0 0 14px rgba(25,240,212,.25)}
+.btn.on{border-color:var(--green);color:var(--green);box-shadow:0 0 16px rgba(57,255,20,.4)}
+.btn.danger{border-color:var(--amber);color:var(--amber)}
+.btn.ab-a{border-color:var(--cyan);color:var(--cyan)}
+.btn.ab-b{border-color:var(--magenta);color:var(--magenta)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+
+/* A/B comparison */
+.ab-panel{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ab-panel .ab-side{display:flex;flex-direction:column;gap:8px}
+.ab-panel .ab-head{font-family:'Press Start 2P',monospace;font-size:.5rem;letter-spacing:.08em;
+  padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ab-panel .ab-head.a{color:var(--cyan)}
+.ab-panel .ab-head.b{color:var(--magenta)}
+
+/* Params table */
+.params-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:8px}
+.params-table td{padding:3px 8px;border-bottom:1px solid rgba(123,92,255,.1)}
+.params-table td:first-child{font-family:'Press Start 2P',monospace;font-size:.45rem;
+  color:var(--dim);white-space:nowrap}
+.params-table td:last-child{font-family:'VT323',monospace;font-size:1rem;color:var(--cyan);
+  text-align:right}
+
+details summary{cursor:pointer;font-family:'Press Start 2P',monospace;font-size:.5rem;
+  color:var(--dim);letter-spacing:.06em;padding:4px 0;user-select:none}
+details summary:hover{color:var(--cyan)}
+details[open] summary{color:var(--cyan)}
+
+/* Status bar */
+#status{font-family:'VT323',monospace;font-size:1.05rem;color:var(--dim);
+  margin-top:18px;min-height:1.4em}
+#status .ok{color:var(--green)} #status .err{color:var(--magenta)}
+</style>
+</head>
+<body>
+
+<h1>GENERATIVE BED AUDITION</h1>
+<p class="sub">FreqHunter ambient carrier — tune spectral density per level</p>
+
+<div class="scopewrap">
+  <canvas id="scope" width="800" height="280"></canvas>
+  <span class="scope-label" id="scopeLabel">— STOPPED —</span>
+</div>
+
+<div class="controls">
+
+  <!-- TRANSPORT -->
+  <div class="panel">
+    <h2>TRANSPORT</h2>
+    <div class="btn-row">
+      <button class="btn" id="playBtn">▶ PLAY</button>
+      <button class="btn" id="randBtn">↺ NEW SEED</button>
+      <button class="btn danger" id="lockBtn">⬛ LOCK PARAMS</button>
+    </div>
+  </div>
+
+  <!-- LEVEL + SEED -->
+  <div class="panel">
+    <h2>GAME STATE</h2>
+    <div class="row">
+      <label>LEVEL</label>
+      <input type="range" id="levelSlider" min="1" max="20" value="1" step="1">
+      <span class="val" id="levelVal">1</span>
+    </div>
+    <div class="row">
+      <label>SEED</label>
+      <input type="text" id="seedInput" value="0000000000000001" placeholder="hex seed">
+    </div>
+  </div>
+
+  <!-- A/B COMPARISON -->
+  <div class="panel">
+    <h2>A / B COMPARE</h2>
+    <div class="ab-panel">
+      <div class="ab-side">
+        <span class="ab-head a">SLOT A</span>
+        <div class="row" style="gap:6px">
+          <label>LVL</label>
+          <input type="range" id="abASlider" min="1" max="20" value="1" step="1" style="flex:1">
+          <span class="val" id="abAVal">1</span>
+        </div>
+        <button class="btn ab-a" id="abABtn">▶ PLAY A</button>
+      </div>
+      <div class="ab-side">
+        <span class="ab-head b">SLOT B</span>
+        <div class="row" style="gap:6px">
+          <label>LVL</label>
+          <input type="range" id="abBSlider" min="1" max="20" value="20" step="1" style="flex:1">
+          <span class="val" id="abBVal">20</span>
+        </div>
+        <button class="btn ab-b" id="abBBtn">▶ PLAY B</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- DERIVED PARAMETERS (read-only, updated live) -->
+<div class="panel" style="margin-bottom:22px">
+  <details>
+    <summary>DERIVED PARAMETERS (current level + seed)</summary>
+    <table class="params-table" id="paramTable">
+      <tbody></tbody>
+    </table>
+  </details>
+</div>
+
+<div id="status"></div>
+
+<script type="module">
+import { GenerativeBed, deriveParams } from '../src/audio/ambient.mjs';
+
+// ---- State ----
+let actx = null;
+let bed = null;
+let analyser = null;
+let freqData = null;
+let animFrame = null;
+let playing = false;
+let currentSeed = 1n;
+let currentLevel = 1;
+
+// ---- DOM refs ----
+const playBtn    = document.getElementById('playBtn');
+const randBtn    = document.getElementById('randBtn');
+const lockBtn    = document.getElementById('lockBtn');
+const levelSlider = document.getElementById('levelSlider');
+const levelVal   = document.getElementById('levelVal');
+const seedInput  = document.getElementById('seedInput');
+const abASlider  = document.getElementById('abASlider');
+const abAVal     = document.getElementById('abAVal');
+const abBSlider  = document.getElementById('abBSlider');
+const abBVal     = document.getElementById('abBVal');
+const abABtn     = document.getElementById('abABtn');
+const abBBtn     = document.getElementById('abBBtn');
+const lockBtnEl  = document.getElementById('lockBtn');
+const scopeLabel = document.getElementById('scopeLabel');
+const statusEl   = document.getElementById('status');
+const cv         = document.getElementById('scope');
+const ctx2d      = cv.getContext('2d');
+
+// ---- Helpers ----
+function parseSeed(hex) {
+  const s = hex.replace(/^0x/i, '').trim().replace(/[^0-9a-fA-F]/g, '').slice(0, 16);
+  if (!s) return 1n;
+  return BigInt('0x' + s) & ((1n << 64n) - 1n);
+}
+
+function randomSeed() {
+  const hi = BigInt(Math.floor(Math.random() * 2**32));
+  const lo = BigInt(Math.floor(Math.random() * 2**32));
+  return (hi << 32n) | lo;
+}
+
+function seedToHex(seed) {
+  return seed.toString(16).padStart(16, '0');
+}
+
+function setStatus(msg, cls = '') {
+  statusEl.innerHTML = cls ? `<span class="${cls}">${msg}</span>` : msg;
+}
+
+// ---- Audio init ----
+function ensureAudio() {
+  if (actx) return;
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = actx.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.80;
+  freqData = new Uint8Array(analyser.frequencyBinCount);
+
+  const outGain = actx.createGain();
+  outGain.gain.value = 0.7;
+  analyser.connect(outGain);
+  outGain.connect(actx.destination);
+
+  bed = new GenerativeBed(actx);
+  bed.getOutputNode().connect(analyser);
+  bed.setParams(currentSeed, currentLevel);
+  bed.start();
+}
+
+function applyParams() {
+  if (!bed) return;
+  bed.setParams(currentSeed, currentLevel);
+  updateParamTable();
+}
+
+// ---- Play / Stop ----
+function play() {
+  ensureAudio();
+  if (actx.state === 'suspended') actx.resume();
+  bed.setGain(0.5, 0.08);
+  playing = true;
+  playBtn.textContent = '⏹ STOP';
+  playBtn.classList.add('on');
+  scopeLabel.textContent = `L${currentLevel}  seed ${seedToHex(currentSeed).slice(0, 8)}…`;
+  startScope();
+  setStatus('Playing — level ' + currentLevel, 'ok');
+}
+
+function stop() {
+  if (!bed) return;
+  bed.setGain(0, 0.08);
+  playing = false;
+  playBtn.textContent = '▶ PLAY';
+  playBtn.classList.remove('on');
+  scopeLabel.textContent = '— STOPPED —';
+  setStatus('Stopped');
+}
+
+playBtn.addEventListener('click', () => playing ? stop() : play());
+
+// ---- Seed ----
+randBtn.addEventListener('click', () => {
+  currentSeed = randomSeed();
+  seedInput.value = seedToHex(currentSeed);
+  applyParams();
+  if (playing) scopeLabel.textContent = `L${currentLevel}  seed ${seedToHex(currentSeed).slice(0, 8)}…`;
+});
+
+seedInput.addEventListener('change', () => {
+  currentSeed = parseSeed(seedInput.value);
+  seedInput.value = seedToHex(currentSeed);
+  applyParams();
+});
+
+// ---- Level slider ----
+levelSlider.addEventListener('input', () => {
+  currentLevel = parseInt(levelSlider.value, 10);
+  levelVal.textContent = currentLevel;
+  applyParams();
+  if (playing) {
+    scopeLabel.textContent = `L${currentLevel}  seed ${seedToHex(currentSeed).slice(0, 8)}…`;
+    setStatus('Level ' + currentLevel, 'ok');
+  }
+});
+
+// ---- A/B sliders ----
+abASlider.addEventListener('input', () => { abAVal.textContent = abASlider.value; });
+abBSlider.addEventListener('input', () => { abBVal.textContent = abBSlider.value; });
+
+abABtn.addEventListener('click', () => {
+  currentLevel = parseInt(abASlider.value, 10);
+  levelSlider.value = currentLevel;
+  levelVal.textContent = currentLevel;
+  applyParams();
+  if (!playing) play();
+  else {
+    scopeLabel.textContent = `A → L${currentLevel}  seed ${seedToHex(currentSeed).slice(0, 8)}…`;
+    setStatus('A: level ' + currentLevel, 'ok');
+  }
+});
+
+abBBtn.addEventListener('click', () => {
+  currentLevel = parseInt(abBSlider.value, 10);
+  levelSlider.value = currentLevel;
+  levelVal.textContent = currentLevel;
+  applyParams();
+  if (!playing) play();
+  else {
+    scopeLabel.textContent = `B → L${currentLevel}  seed ${seedToHex(currentSeed).slice(0, 8)}…`;
+    setStatus('B: level ' + currentLevel, 'ok');
+  }
+});
+
+// ---- Lock params ----
+lockBtnEl.addEventListener('click', () => {
+  const p = deriveParams(currentSeed, currentLevel);
+  const out = JSON.stringify(p, (k, v) =>
+    typeof v === 'bigint' ? v.toString() : v, 2);
+  console.log('=== LOCKED PARAMS (level', currentLevel, 'seed', seedToHex(currentSeed), ') ===');
+  console.log(out);
+  setStatus('Params logged to console (F12 → Console)', 'ok');
+});
+
+// ---- Param table ----
+function updateParamTable() {
+  const p = deriveParams(currentSeed, currentLevel);
+  const rows = [
+    ['DRONE ROOT',  p.droneRoot.toFixed(1) + ' Hz'],
+    ['DRONE V2',    p.droneV2.toFixed(1) + ' Hz'],
+    ['DRONE LFO',   p.dLFOhz.toFixed(3) + ' Hz'],
+    ['FM CARRIER',  p.fcHz.toFixed(1) + ' Hz'],
+    ['FM MOD RATIO',p.fmRatio.toFixed(3)],
+    ['FM DEPTH',    p.fmdHz.toFixed(1) + ' Hz'],
+    ['FM LFO',      p.fLFOhz.toFixed(3) + ' Hz'],
+    ['FM LFO DEPTH',p.fLFOdep.toFixed(1) + ' Hz'],
+    ['PING FREQ',   p.pingHz.toFixed(1) + ' Hz'],
+    ['PING INTERVAL',Math.round(p.pingMs) + ' ms'],
+    ['PING DECAY',  p.pingDecay.toFixed(4)],
+    ['PING DUR',    p.pingDur.toFixed(2) + ' s'],
+  ];
+  const tbody = document.querySelector('#paramTable tbody');
+  tbody.innerHTML = rows.map(([k, v]) =>
+    `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+}
+
+updateParamTable();
+
+// ---- Spectrum scope ----
+const FMIN = 20, FMAX = 20000;
+const DB_FLOOR = -90, DB_CEIL = -10;
+
+function freqToX(f, w) {
+  return w * Math.log(f / FMIN) / Math.log(FMAX / FMIN);
+}
+
+function drawScope() {
+  const w = cv.width, h = cv.height;
+  ctx2d.clearRect(0, 0, w, h);
+
+  // Background
+  ctx2d.fillStyle = '#04030c';
+  ctx2d.fillRect(0, 0, w, h);
+
+  // Grid lines (frequency markers)
+  ctx2d.strokeStyle = 'rgba(123,92,255,.12)';
+  ctx2d.lineWidth = 1;
+  [31.5,63,125,250,500,1000,2000,4000,8000,16000].forEach(f => {
+    const x = freqToX(f, w);
+    ctx2d.beginPath(); ctx2d.moveTo(x, 0); ctx2d.lineTo(x, h); ctx2d.stroke();
+    if (f >= 100) {
+      ctx2d.fillStyle = 'rgba(138,134,184,.35)';
+      ctx2d.font = '10px Space Mono,monospace';
+      const label = f >= 1000 ? (f / 1000) + 'k' : String(f);
+      ctx2d.fillText(label, x + 3, h - 6);
+    }
+  });
+
+  if (!analyser || !freqData) {
+    ctx2d.fillStyle = 'rgba(25,240,212,.3)';
+    ctx2d.font = 'bold 14px Space Mono,monospace';
+    ctx2d.textAlign = 'center';
+    ctx2d.fillText('PRESS ▶ PLAY TO SEE SPECTRUM', w / 2, h / 2);
+    ctx2d.textAlign = 'left';
+    return;
+  }
+
+  analyser.getByteFrequencyData(freqData);
+  const nyquist = actx.sampleRate / 2;
+  const binHz = nyquist / freqData.length;
+
+  // Glow pass
+  ctx2d.save();
+  ctx2d.shadowBlur = 10;
+  ctx2d.shadowColor = '#19f0d4';
+  ctx2d.strokeStyle = 'rgba(25,240,212,.4)';
+  ctx2d.lineWidth = 1;
+  ctx2d.beginPath();
+  let first = true;
+  for (let i = 1; i < freqData.length; i++) {
+    const f = i * binHz;
+    if (f < FMIN || f > FMAX) continue;
+    const db = (freqData[i] / 255) * (DB_CEIL - DB_FLOOR) + DB_FLOOR;
+    const x = freqToX(f, w);
+    const y = h - (db - DB_FLOOR) / (DB_CEIL - DB_FLOOR) * h;
+    if (first) { ctx2d.moveTo(x, y); first = false; } else ctx2d.lineTo(x, y);
+  }
+  ctx2d.stroke();
+  ctx2d.restore();
+
+  // Crisp main trace
+  ctx2d.strokeStyle = '#19f0d4';
+  ctx2d.lineWidth = 1.5;
+  ctx2d.shadowBlur = 0;
+  ctx2d.beginPath();
+  first = true;
+  for (let i = 1; i < freqData.length; i++) {
+    const f = i * binHz;
+    if (f < FMIN || f > FMAX) continue;
+    const db = (freqData[i] / 255) * (DB_CEIL - DB_FLOOR) + DB_FLOOR;
+    const x = freqToX(f, w);
+    const y = h - (db - DB_FLOOR) / (DB_CEIL - DB_FLOOR) * h;
+    if (first) { ctx2d.moveTo(x, y); first = false; } else ctx2d.lineTo(x, y);
+  }
+  ctx2d.stroke();
+}
+
+function startScope() {
+  function loop() {
+    resizeCanvas();
+    drawScope();
+    animFrame = requestAnimationFrame(loop);
+  }
+  if (animFrame) cancelAnimationFrame(animFrame);
+  loop();
+}
+
+function resizeCanvas() {
+  const w = cv.parentElement ? cv.parentElement.clientWidth : cv.offsetWidth;
+  if (!w) return;
+  const h = Math.round(w * 0.35);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+drawScope();
+
+// Initial seed display
+seedInput.value = seedToHex(currentSeed);
+setStatus('Ready — click ▶ PLAY, then adjust Level and Seed to audition.');
+</script>
+</body>
+</html>

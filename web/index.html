@@ -461,6 +461,7 @@
           <select id="dsSource">
             <option value="insert">DAW INSERT</option>
             <option value="pink">PINK NOISE</option>
+            <option value="generative">GENERATIVE</option>
           </select>
         </div>
 
@@ -495,6 +496,7 @@
           <select id="asSource" style="text-align:center">
             <option value="insert">DAW INSERT</option>
             <option value="pink">PINK NOISE</option>
+            <option value="generative">GENERATIVE</option>
           </select>
         </div>
 
@@ -608,7 +610,8 @@ const S = {
   prevTarget:null, mastered:false, firstRound:true, sweepPending:false,
   // ranked survival (web build only): a server-seeded draw + the recorded
   // guesses that the server replays to score & rank the run on GAME OVER.
-  ranked:false, runToken:null, seq:null, guesses:[], roundStartMs:null
+  ranked:false, runToken:null, seq:null, guesses:[], roundStartMs:null,
+  ambientSeed:null  // BigInt — derived once per run; stable across level-ups
 };
 let advanceTimer=null;   // auto-advance / game-over timer (cancellable on a skip-click)
 let introTimer=null;     // first-round clean→boost intro timer
@@ -744,15 +747,155 @@ function sfxVictory(){
   setTimeout(()=>{ blip(1319,0.55,'square',0.3); blip(1568,0.55,'square',0.28); blip(2093,0.55,'square',0.22); },650);
 }
 
+// ---------- GenerativeBed (three-layer ambient carrier synth) ----------
+// Mirrors web/src/audio/ambient.mjs — same algorithm, classic-script form so the
+// main game runs over file:// without ES-module restrictions.
+class GenerativeBed {
+  constructor(actx) {
+    this._a = actx; this._started = false;
+    this._pingBuf = null; this._pingMs = 5000; this._pingTimer = null;
+
+    this._out = actx.createGain(); this._out.gain.value = 0;
+
+    this._dMix = actx.createGain(); this._dMix.gain.value = 0.22;
+    this._fMix = actx.createGain(); this._fMix.gain.value = 0.20;
+    this._pMix = actx.createGain(); this._pMix.gain.value = 0.14;
+    this._dMix.connect(this._out); this._fMix.connect(this._out); this._pMix.connect(this._out);
+
+    // Drone: two detuned sines + amplitude LFO
+    this._d1 = actx.createOscillator(); this._d1.type = 'sine';
+    this._d2 = actx.createOscillator(); this._d2.type = 'sine';
+    this._d1a = actx.createGain(); this._d1a.gain.value = 0.55;
+    this._d2a = actx.createGain(); this._d2a.gain.value = 0.45;
+    this._d1.connect(this._d1a); this._d1a.connect(this._dMix);
+    this._d2.connect(this._d2a); this._d2a.connect(this._dMix);
+    this._dLFO = actx.createOscillator(); this._dLFO.type = 'sine';
+    this._dLFOD = actx.createGain();
+    this._dLFO.connect(this._dLFOD); this._dLFOD.connect(this._dMix.gain);
+    this._d1.frequency.value = 80; this._d2.frequency.value = 120;
+    this._dLFO.frequency.value = 0.06; this._dLFOD.gain.value = 0.04;
+
+    // FM: carrier modulated by modulator, plus depth LFO
+    this._fc = actx.createOscillator(); this._fc.type = 'sine';
+    this._fm = actx.createOscillator(); this._fm.type = 'sine';
+    this._fmdD = actx.createGain();
+    this._fm.connect(this._fmdD); this._fmdD.connect(this._fc.frequency);
+    this._fcA = actx.createGain(); this._fcA.gain.value = 0.5;
+    this._fc.connect(this._fcA); this._fcA.connect(this._fMix);
+    this._fc.frequency.value = 120; this._fm.frequency.value = 120; this._fmdD.gain.value = 50;
+    this._fLFO = actx.createOscillator(); this._fLFO.type = 'sine';
+    this._fLFOD = actx.createGain();
+    this._fLFO.connect(this._fLFOD); this._fLFOD.connect(this._fmdD.gain);
+    this._fLFO.frequency.value = 0.08; this._fLFOD.gain.value = 20;
+  }
+
+  getOutputNode() { return this._out; }
+
+  setParams(seed, level) {
+    // Derive parameters from seed + level using splitmix64 (same as ambient.mjs)
+    const t = (level - 1) / 19;
+    let s = (seed ^ 0xAB1E5EEDn) & FH_MASK64;
+    if (s === 0n) s = 1n;
+    const draw = () => { const r = fhSplitmix64(s); s = r.state; return Number(r.value >> 11n) * 2**-53; };
+    const L = (a, b, x) => a + (b - a) * Math.max(0, Math.min(1, x));
+
+    const drootM = 0.80 + draw() * 0.40,  dratio = 1.50 + draw() * 0.60;
+    const fcM    = 0.70 + draw() * 0.60,  frOff  = (draw() - 0.5) * 0.60;
+    const fiOff  = (draw() - 0.5) * 1.00, pfM    = 0.60 + draw() * 0.80;
+    const piM    = 0.75 + draw() * 0.50,  dLFOhz = 0.03 + draw() * 0.12;
+    const fLFOhz = 0.05 + draw() * 0.15;
+
+    const droneRoot = 65 * (2 ** t) * drootM;
+    const droneV2   = droneRoot * Math.max(1.02, dratio);
+    const dLFOdepth = L(0.04, 0.14, t);
+    const fcHz      = L(100, 250, t) * fcM;
+    const fmRatio   = Math.max(0.25, L(1.0, 3.7, t) + frOff);
+    const fmdHz     = fcHz * Math.max(0.1, L(0.4, 5.5, t) + fiOff);
+    const fLFOdep   = fcHz * L(0.15, 0.40, t);
+    const pingHz    = L(280, 900, t) * pfM;
+    const pingMs    = L(10000, 1200, t) * piM;
+    const pingDecay = L(0.925, 0.780, t);
+    const pingDur   = L(2.0, 0.8, t);
+
+    const a = this._a, now = a.currentTime, R = 0.10;
+    this._d1.frequency.setTargetAtTime(droneRoot, now, R);
+    this._d2.frequency.setTargetAtTime(droneV2,   now, R);
+    this._dLFO.frequency.setTargetAtTime(dLFOhz,  now, R);
+    this._dLFOD.gain.setTargetAtTime(dLFOdepth * 0.22, now, R);
+    this._fc.frequency.setTargetAtTime(fcHz,           now, R);
+    this._fm.frequency.setTargetAtTime(fcHz * fmRatio, now, R);
+    this._fmdD.gain.setTargetAtTime(fmdHz,             now, R);
+    this._fLFO.frequency.setTargetAtTime(fLFOhz,       now, R);
+    this._fLFOD.gain.setTargetAtTime(fLFOdep,          now, R);
+
+    this._pingBuf = this._makeKS(pingHz, pingDecay, pingDur);
+    this._pingMs  = pingMs;
+  }
+
+  _makeKS(freq, decay, durSec) {
+    const sr = this._a.sampleRate, N = Math.max(2, Math.round(sr / freq));
+    const len = Math.round(durSec * sr), buf = this._a.createBuffer(1, len, sr);
+    const d = buf.getChannelData(0), dl = new Float32Array(N);
+    for (let i = 0; i < N; i++) dl[i] = (Math.random() * 2 - 1) * 0.7;
+    let pos = 0;
+    for (let n = 0; n < len; n++) {
+      const out = 0.5 * (dl[pos] + dl[(pos + N - 1) % N]) * decay;
+      d[n] = out; dl[pos] = out; pos = (pos + 1) % N;
+    }
+    return buf;
+  }
+
+  start() {
+    if (this._started) return;
+    this._started = true;
+    const now = this._a.currentTime;
+    [this._d1, this._d2, this._dLFO, this._fc, this._fm, this._fLFO].forEach(o => o.start(now));
+    this._schedulePing();
+  }
+
+  _schedulePing() {
+    if (!this._started) return;
+    const ms = this._pingMs * (0.70 + Math.random() * 0.60);
+    this._pingTimer = setTimeout(() => {
+      if (this._pingBuf) {
+        try {
+          const src = this._a.createBufferSource();
+          src.buffer = this._pingBuf; src.connect(this._pMix);
+          src.start(this._a.currentTime);
+        } catch (_) {}
+      }
+      this._schedulePing();
+    }, ms);
+  }
+
+  setGain(g, tc) {
+    tc = tc !== undefined ? tc : 0.05;
+    const now = this._a.currentTime;
+    this._out.gain.cancelScheduledValues(now);
+    this._out.gain.setTargetAtTime(g, now, tc);
+  }
+
+  destroy() { if (this._pingTimer) clearTimeout(this._pingTimer); }
+}
+
 // ---------- WebAudioTransport (browser build — full carrier graph) ----------
 var WebAudioTransport = {
-  _actx:null, _noiseSrc:null, _hp:null, _peaking:null, _master:null, _outGain:null,
+  _actx:null, _noiseSrc:null, _noiseGain:null, _genBed:null, _genGain:null,
+  _hp:null, _peaking:null, _master:null, _outGain:null,
   _analyser:null, _freqData:null,
   buildAudio: function(){
     var a = new (window.AudioContext||window.webkitAudioContext)();
     this._actx=a;
+
+    // Pink noise source
     this._noiseSrc=a.createBufferSource();
     this._noiseSrc.buffer=WebAudioTransport._makePink(a,3); this._noiseSrc.loop=true;
+    this._noiseGain=a.createGain(); this._noiseGain.gain.value=1; // default: pink active
+
+    // Generative bed source
+    this._genBed=new GenerativeBed(a);
+    this._genGain=a.createGain(); this._genGain.gain.value=0;    // starts silent
+
     this._analyser=a.createAnalyser(); this._analyser.fftSize=2048; this._analyser.smoothingTimeConstant=0.82;
     this._freqData=new Uint8Array(this._analyser.frequencyBinCount);
     this._peaking=a.createBiquadFilter(); this._peaking.type='peaking';
@@ -762,10 +905,18 @@ var WebAudioTransport = {
     this._outGain=a.createGain(); this._outGain.gain.value=muted?0:1; this._outGain.connect(a.destination);
     sfxBus=a.createGain(); sfxBus.gain.value=1; sfxBus.connect(this._outGain);
     sfxCtx=a;
-    this._noiseSrc.connect(this._hp);
+
+    // Both sources → hp (Web Audio mixes by summing connections to the same input)
+    this._noiseSrc.connect(this._noiseGain); this._noiseGain.connect(this._hp);
+    this._genBed.getOutputNode().connect(this._genGain); this._genGain.connect(this._hp);
+
+    // Chain: hp → analyser tap (pre-peaking — scope never sees the boost)
     this._hp.connect(this._analyser);
+    // Chain: hp → peaking → master → outGain → destination
     this._hp.connect(this._peaking); this._peaking.connect(this._master); this._master.connect(this._outGain);
+
     this._noiseSrc.start();
+    this._genBed.start();
   },
   _makePink: function(ctx, secs){
     var len=ctx.sampleRate*secs, buf=ctx.createBuffer(1,len,ctx.sampleRate), o=buf.getChannelData(0);
@@ -792,7 +943,22 @@ var WebAudioTransport = {
     this._peaking.gain.cancelScheduledValues(this._actx.currentTime);
     this._peaking.gain.setTargetAtTime(g,this._actx.currentTime,0.02);
   },
-  setSource: function(kind){ /* browser build is pink-only; no-op */ },
+  setSource: function(kind){
+    if(!this._actx) return;
+    var t=this._actx.currentTime, fade=0.10;
+    if(kind==='generative'){
+      this._noiseGain.gain.setTargetAtTime(0, t, fade);
+      this._genGain.gain.setTargetAtTime(1, t, fade);
+    } else {
+      this._noiseGain.gain.setTargetAtTime(1, t, fade);
+      this._genGain.gain.setTargetAtTime(0, t, fade);
+    }
+  },
+  setGenerativeParams: function(seed, level){
+    if(!this._genBed) return;
+    this._genBed.setParams(seed, level);
+    this.setSource('generative');
+  },
   setPinkTrim: function(db){ /* browser build has no user-facing trim */ },
   setInputTrim: function(db){ /* browser build has no insert path */ },
   setAutoGain: function(on){ /* browser build has no insert path */ },
@@ -851,6 +1017,10 @@ var PluginBridgeTransport = {
   },
   setSource: function(kind){
     window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setSource',kind:kind});
+  },
+  setGenerativeParams: function(seed, level){
+    var seedHex = BigInt.asUintN(64, seed).toString(16).padStart(16,'0');
+    window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setGenerative',seed:seedHex,level:level});
   },
   setPinkTrim: function(db){
     window.__JUCE__.backend.emitEvent('fhControl',{cmd:'setPinkTrim',db:db});
@@ -1239,6 +1409,8 @@ function commitGuess(f){
       S.level++;
       S.sweepPending=true;          // the next round opens with this level's intro sweep
       S.health=HEALTH_MAX;          // refill on level-up only
+      // Re-parameterize ambient bed for increased density at new level
+      if(S.ambientSeed != null) transport.setGenerativeParams(S.ambientSeed, S.level);
       setTimeout(()=>{ banner.style.color='#39ff14'; banner.style.textShadow='0 0 24px #39ff14'; banner.innerHTML='<span class="brow1">LEVEL '+S.level+'!</span>'; banner.classList.add('show'); sfxLevel(); }, 700);
     } else {
       // TOP OF THE LADDER — cleared level 20, the whole game. Park XP at the wall and keep
@@ -1320,6 +1492,12 @@ function startGame(){
     }
     FH.prefetchRun();   // queue a token for the next run
   }
+
+  // Ambient seed — fresh random each run (aesthetic, not gameplay-critical).
+  // Same seed → same harmonic world throughout the run; level scales density.
+  { var _h=BigInt(Math.floor(Math.random()*4294967296)), _l=BigInt(Math.floor(Math.random()*4294967296));
+    S.ambientSeed = BigInt.asUintN(64, (_h<<32n)|_l);
+    transport.setGenerativeParams(S.ambientSeed, S.level); }
 
   running=true; transport.setBedGain(0.5);   // ramp the bed up
   sfxStart();
