@@ -605,7 +605,7 @@ function xpToAdvance(l){ return Math.round(150 * Math.pow(2500/150,(l-1)/19)); }
 const S = {
   started:false, level:1, xp:0, score:0, streak:0, health:HEALTH_MAX,
   target:null, guess:null, phase:'idle', // idle|playing|revealed|gameover
-  prevTarget:null, mastered:false, firstRound:true,
+  prevTarget:null, mastered:false, firstRound:true, sweepPending:false,
   // ranked survival (web build only): a server-seeded draw + the recorded
   // guesses that the server replays to score & rank the run on GAME OVER.
   ranked:false, runToken:null, seq:null, guesses:[], roundStartMs:null
@@ -956,6 +956,62 @@ function evtX(e){
   return (cx-r.left)*(cv.width/r.width);
 }
 
+// honor the OS "reduce motion" pref — skip the level-intro sweep animation when set
+function prefersReducedMotion(){
+  try{ return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  catch(e){ return false; }
+}
+
+// Draw a peaking-EQ bell centred on fHz with this level's q/gain (same Gaussian the
+// reveal uses, extracted so the guess cursor and the level-intro sweep share one shape:
+// the player moves the bell they'll later see revealed). col is a CSS colour; alpha
+// fades it; lw is the stroke width. Curves are referenced to a vertically-centred 0 dB
+// line: positive gain rises ABOVE it (boost), negative gain dips BELOW it (CUT mode) —
+// so CUT is achieved later just by passing a negative gain, no new drawing code.
+function plotMidY(){ return PAD.t + (cv.height-PAD.b - PAD.t)/2; } // 0 dB reference (vertical centre)
+const DB_SPAN = 18;   // dB mapped to a full half-height deflection (covers the 18 dB L1 boost / a symmetric cut)
+function drawBell(fHz,q,gain,col,alpha,lw){
+  const top=PAD.t, base=cv.height-PAD.b, zeroY=plotMidY(), half=(base-top)/2;
+  ctx2.save(); ctx2.globalAlpha=(alpha==null?1:alpha);
+  ctx2.beginPath();
+  for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
+    const f=xToFreq(x), oct=Math.log2(f/fHz);
+    const bw=1/(q*1.6), mag=gain*Math.exp(-(oct*oct)/(2*bw*bw));   // signed: + boost up, − cut down
+    let y=zeroY-(mag/DB_SPAN)*half*0.9;
+    y=Math.max(top,Math.min(base,y));                              // clamp inside the plot
+    if(x===PAD.l) ctx2.moveTo(x,y); else ctx2.lineTo(x,y);
+  }
+  ctx2.strokeStyle=col; ctx2.lineWidth=(lw||2);
+  ctx2.shadowColor=col; ctx2.shadowBlur=8; ctx2.stroke();
+  ctx2.shadowBlur=0; ctx2.restore();
+}
+
+// ---------- level-intro sweep (quick, SFX-like) ----------
+// A bell sweeps up the spectrum and back down while the boost is driven across the
+// frequency range on the bed: the player HEARS the resonance move while SEEING the bell
+// move, then it fades and the round begins. Teaches "there's a movable peak to find".
+let sweep=null;            // {t0,dur,q,gain} while the level-intro sweep is animating
+const SWEEP_MS=1150;       // quick — feels like a transition SFX, not a tutorial
+// position 0->1->0 (low->high->low): a smootherstep S-curve UP then a mirror S-curve DOWN.
+// Each leg eases in AND out — a slight hang at the bottom, a swoosh through the mids, a
+// gentle settle at the top, then the mirror back down (smooth, zero-velocity turnaround).
+function smootherstep(t){ return t*t*t*(t*(t*6-15)+10); }
+function sweepPos(p){ const t = p<0.5 ? p*2 : (1-p)*2; return smootherstep(t); }
+function sweepFreqAt(p){ return FMIN_TGT*Math.pow(FMAX_TGT/FMIN_TGT, sweepPos(p)); }
+function playLevelSweep(onDone){
+  const q=levelQ(S.level), gain=levelGain(S.level);
+  if(prefersReducedMotion()){ if(onDone) onDone(); return; }
+  sweep={t0:performance.now(),dur:SWEEP_MS,q,gain};
+  transport.setBoostActive(true);   // make the gliding boost audible on the bed
+  (function step(){
+    if(!sweep) return;              // cancelled (e.g. game over / restart)
+    const p=Math.min(1,(performance.now()-sweep.t0)/sweep.dur);
+    transport.setBoost(sweepFreqAt(p), q, gain);   // glide the boost across the range
+    if(p<1){ requestAnimationFrame(step); }
+    else { sweep=null; if(onDone) onDone(); }
+  })();
+}
+
 // ---------- draw loop ----------
 const GRID=[20,50,100,200,500,1000,2000,5000,10000,20000];
 function draw(){
@@ -976,6 +1032,14 @@ function draw(){
     ctx2.fillStyle='#8a86b8'; ctx2.fillText(f>=1000?(f/1000)+'k':f, x, h-8);
   });
   ctx2.strokeStyle='rgba(123,92,255,.3)'; ctx2.beginPath(); ctx2.moveTo(PAD.l,base); ctx2.lineTo(cv.width-PAD.r,base); ctx2.stroke();
+  // 0 dB reference (vertical centre): boosts rise above it, cuts dip below it. The cyan
+  // FFT trace below is signal energy from the floor — this line is the EQ-curve datum.
+  const zeroY=plotMidY();
+  ctx2.strokeStyle='rgba(123,92,255,.28)'; ctx2.lineWidth=1; ctx2.setLineDash([2,5]);
+  ctx2.beginPath(); ctx2.moveTo(PAD.l,zeroY); ctx2.lineTo(cv.width-PAD.r,zeroY); ctx2.stroke();
+  ctx2.setLineDash([]);
+  ctx2.fillStyle='#8a86b8'; ctx2.font="12px 'VT323',monospace"; ctx2.textAlign='left';
+  ctx2.fillText('0 dB', PAD.l+4, zeroY-4);
 
   // live carrier trace (pre-filter, glowing cyan) — playfield, no boost leak
   var spec = transport.getSpectrumData();
@@ -1002,22 +1066,26 @@ function draw(){
     if(lab){ ctx2.fillStyle=col; ctx2.font="14px 'VT323',monospace"; ctx2.textAlign='center';
       ctx2.fillText(lab, Math.max(24,Math.min(cv.width-24,x)), base-7-(dy||0)); }
   };
-  if(S.phase==='playing' && mouseX!=null){
-    drawCross(mouseX,'#ff2e88', fmtHz(xToFreq(mouseX))+'Hz');
+  // level-intro sweep: a bell glides across while the boost is heard moving, then fades.
+  // Input is gated while it plays (see onMove/onClick). The fade rises then falls so it
+  // reads as a quick flourish; the cyan trace stays untouched (analyzer taps pre-peaking).
+  if(sweep){
+    const p=Math.min(1,(performance.now()-sweep.t0)/sweep.dur);
+    // quick fade-in, hold full through the up+down, fade out only at the very end
+    const fade=Math.min(1, p/0.12, (1-p)/0.22);
+    drawBell(sweepFreqAt(p), sweep.q, sweep.gain, '#19f0d4', 0.85*fade, 2.5);
+  }
+  // guess cursor: a bell sized by THIS level's Q/gain (the shape being hunted) plus a
+  // thin centre line so the exact pick stays crisp even when a high-level bell is flat.
+  if(S.phase==='playing' && mouseX!=null && !sweep){
+    const f=xToFreq(mouseX);
+    drawBell(f, levelQ(S.level), levelGain(S.level), 'rgba(255,46,136,.55)');
+    drawCross(mouseX,'#ff2e88', fmtHz(f)+'Hz');
   }
   if(S.phase==='revealed'){
     // locked vague reveal: target marker + illustrative boost bell, no ±cents readout
     const t=S.target;
-    const q=levelQ(S.level), g=levelGain(S.level);
-    ctx2.beginPath();
-    for(let x=PAD.l;x<=cv.width-PAD.r;x+=2){
-      const f=xToFreq(x); const oct=Math.log2(f/t);
-      const bw=1/(q*1.6); const mag=g*Math.exp(-(oct*oct)/(2*bw*bw));
-      const y=base-(mag/18)*(base-PAD.t)*0.8;
-      if(x===PAD.l) ctx2.moveTo(x,y); else ctx2.lineTo(x,y);
-    }
-    ctx2.strokeStyle='rgba(123,92,255,.7)'; ctx2.lineWidth=2;
-    ctx2.shadowColor='#7b5cff'; ctx2.shadowBlur=8; ctx2.stroke(); ctx2.shadowBlur=0;
+    drawBell(t, levelQ(S.level), levelGain(S.level), 'rgba(123,92,255,.7)');
     drawCross(freqToX(t),'#39ff14','TARGET '+fmtHz(t));
     if(S.guess!=null) drawCross(freqToX(S.guess),'#ffb627','YOU '+fmtHz(S.guess), 18);
   }
@@ -1104,23 +1172,23 @@ function newRound(){
   }
   S.target=f; S.prevTarget=f; S.guess=null; S.phase='playing';
   S.roundStartMs=Date.now();   // commit-time clock for this round (recorded per guess)
-  // HIDE snapshot: send all three params together so the C++ applies them atomically
-  transport.setBoost(f, levelQ(S.level), levelGain(S.level));
   banner.classList.remove('show');
   renderControls('playing');
-  if(S.firstRound){
-    // Ease the very first round in: begin CLEAN (no boost), then introduce the boost a
-    // beat later so the BYPASS (?) A/B button explains itself. (The scope shows the
-    // carrier either way — the boost is HEARD, never drawn; this is an audible reveal.)
-    S.firstRound=false;
-    transport.setBoostActive(false); updateBypassBtn();
-    introTimer=setTimeout(()=>{
-      introTimer=null;
-      if(S.phase!=='playing') return;
-      transport.setBoostActive(true); updateBypassBtn(); pulseBypass();
-    }, 1900);
-  } else {
+  // Land on the HIDE snapshot: send all three params together so the C++ applies them
+  // atomically, then arm the boost (and introduce the A/B BYPASS button once).
+  const arm=()=>{
+    transport.setBoost(S.target, levelQ(S.level), levelGain(S.level));
     transport.setBoostActive(true); updateBypassBtn();
+    if(S.firstRound){ S.firstRound=false; pulseBypass(); }
+  };
+  if(S.sweepPending){
+    // Quick low->high sweep first (every level start): the player hears+sees the movable
+    // peak, THEN the round's hidden target is armed. Input is gated during the sweep, and
+    // the round timer is (re)started after it so the demo doesn't count against the player.
+    S.sweepPending=false;
+    playLevelSweep(()=>{ if(S.phase==='playing'){ S.roundStartMs=Date.now(); arm(); } });
+  } else {
+    arm();
   }
 }
 
@@ -1169,6 +1237,7 @@ function commitGuess(f){
     if(S.level<MAX_LEVEL){
       S.xp -= xpToAdvance(S.level); // surplus carries (prototype choice)
       S.level++;
+      S.sweepPending=true;          // the next round opens with this level's intro sweep
       S.health=HEALTH_MAX;          // refill on level-up only
       setTimeout(()=>{ banner.style.color='#39ff14'; banner.style.textShadow='0 0 24px #39ff14'; banner.innerHTML='<span class="brow1">LEVEL '+S.level+'!</span>'; banner.classList.add('show'); sfxLevel(); }, 700);
     } else {
@@ -1200,6 +1269,7 @@ function commitGuess(f){
 
 function gameOver(){
   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
+  sweep=null; S.sweepPending=false;   // cancel any in-flight level-intro sweep
   S.phase='gameover';
   running=false; transport.setBedGain(0.0001);   // kill the bed on game over (SFX bus is separate)
   banner.classList.remove('show');
@@ -1254,6 +1324,7 @@ function startGame(){
   running=true; transport.setBedGain(0.5);   // ramp the bed up
   sfxStart();
   syncHud();
+  sweep=null; S.sweepPending=true;   // open the run with this level's intro sweep
   newRound();
 }
 
@@ -1297,8 +1368,9 @@ function pulseBypass(){
 // clamp guesses/crosshair to the in-range axis (subs below FMIN_TGT are out of range)
 function clampGuessX(x){ return Math.max(freqToX(FMIN_TGT), Math.min(freqToX(FMAX_TGT), x)); }
 function skipReveal(){ if(S.phase==='revealed'){ if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;} newRound(); } }
-function onMove(e){ if(S.phase!=='playing')return; mouseX=clampGuessX(evtX(e)); }
+function onMove(e){ if(sweep||S.phase!=='playing')return; mouseX=clampGuessX(evtX(e)); }
 function onClick(e){
+  if(sweep) return;                                   // ignore input while the intro sweep plays
   if(S.phase==='revealed'){ skipReveal(); return; }   // click during the dwell skips to next round
   if(S.phase!=='playing')return;
   // locked guess input: one click commits (touch: drag to aim, lift to commit)
@@ -1310,6 +1382,7 @@ cv.addEventListener('click',onClick);
 cv.addEventListener('touchmove',e=>{onMove(e);e.preventDefault();},{passive:false});
 cv.addEventListener('touchstart',e=>{onMove(e);},{passive:true});
 cv.addEventListener('touchend',e=>{
+  if(sweep) return;                                   // ignore taps while the intro sweep plays
   if(S.phase==='revealed'){ skipReveal(); return; }
   if(S.phase==='playing'&&mouseX!=null) commitGuess(xToFreq(mouseX));
 });
